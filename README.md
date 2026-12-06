@@ -6,6 +6,8 @@ A free, beginner-first course on how robots work. No robotics background needed:
 
 **[Start reading online](https://robotics-from-scratch.robotics-site.workers.dev)**, no install. Progress is saved in your browser.
 
+For the AI side (machine learning, LLMs, RAG, agents), see the sister course [AI Engineering from Scratch](https://github.com/joey114132/ai-engineering-roadmap-guide).
+
 ![Six lesson clips playing at once: a three-ring gimbal whose reported angles flip at 90 degrees, two arms tracing tip loops of different width, two cars braking to a stop line (MPC overshoots less than clipped LQR), two drones riding out a gust, two grippers under the same twist (one box turns), and robots at a crossing (one group deadlocks, the other finishes)](docs/img/hero-clips.gif)
 
 *Every motion here is computed by a lesson's own code.*
