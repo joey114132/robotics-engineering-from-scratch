@@ -1,18 +1,24 @@
 # Robotics Engineering from Scratch
 
-[![Read the course online at robotics-from-scratch.robotics-site.workers.dev: free, nothing to install, English and Korean](docs/img/banner-online.png)](https://robotics-from-scratch.robotics-site.workers.dev)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Lessons: 87](https://img.shields.io/badge/lessons-87-brightgreen)](ROADMAP.md)
+![Languages: English and Korean](https://img.shields.io/badge/lang-EN%20%C2%B7%20KO-orange)
+[![Read online](https://img.shields.io/badge/read-online-0a7ea4)](https://robotics-from-scratch.robotics-site.workers.dev)
+[![GitHub stars](https://img.shields.io/github/stars/joey114132/robotics-engineering-from-scratch?style=flat)](https://github.com/joey114132/robotics-engineering-from-scratch/stargazers)
 
-A free, beginner-first course on how robots work. No robotics background needed: you build each idea yourself in small Python programs, watch it move, then see how real tools do it.
-
-**[Start reading online](https://robotics-from-scratch.robotics-site.workers.dev)**, no install. Progress is saved in your browser.
-
-For the AI side (machine learning, LLMs, RAG, agents), see the sister course [AI Engineering from Scratch](https://github.com/joey114132/ai-engineering-roadmap-guide).
+A free robotics course for anyone who can write a little Python. You build each idea yourself in a small program, and every motion you see on screen is computed by that lesson's own code. No robot and no robotics background needed.
 
 ![Six lesson clips playing at once: a three-ring gimbal whose reported angles flip at 90 degrees, two arms tracing tip loops of different width, two cars braking to a stop line (MPC overshoots less than clipped LQR), two drones riding out a gust, two grippers under the same twist (one box turns), and robots at a crossing (one group deadlocks, the other finishes)](docs/img/hero-clips.gif)
 
 *Every motion here is computed by a lesson's own code.*
 
-87 short lessons (about 15 minutes each) in 17 phases: robot arms, wheeled and walking robots, drones, cameras and sensors, path planning, robot learning, robot teams and safety. Full list: [ROADMAP.md](ROADMAP.md).
+**[Start reading online](https://robotics-from-scratch.robotics-site.workers.dev)** with nothing to install, or open the first lesson, [What Is a Robot](phases/00-start-here/01-what-is-a-robot/docs/en.md), right here on GitHub. If the course helps you, a star helps other learners find it.
+
+87 short lessons (about 15 minutes each) in 17 phases: robot arms, wheeled and walking robots, drones, cameras and sensors, path planning, robot learning, robot teams and safety, in English and Korean. Progress is saved in your browser. Full list: [ROADMAP.md](ROADMAP.md).
+
+[![Read the course online at robotics-from-scratch.robotics-site.workers.dev: free, nothing to install, English and Korean](docs/img/banner-online.png)](https://robotics-from-scratch.robotics-site.workers.dev)
+
+For the AI side (machine learning, LLMs, RAG, agents), see the sister course [AI Engineering from Scratch](https://github.com/joey114132/ai-engineering-roadmap-guide).
 
 ## Questions you will be able to answer
 
@@ -121,8 +127,6 @@ Forks and pull requests are welcome, from a typo to a whole new lesson. Run the 
 
 MIT, see [LICENSE](LICENSE). The lesson shape follows [rohitg00/ai-engineering-from-scratch](https://github.com/rohitg00/ai-engineering-from-scratch) (MIT). The text, code and figures here are original. The Bolt mascot picture below, the 17 phase covers, the social card and banner background and the Bolt animation are AI-generated (Higgsfield), from the Bolt mascot. Models and prompts are in [docs/img/AI-ART.md](docs/img/AI-ART.md). The lesson figures are drawn in code, not generated.
 
-To regenerate the pictures above, run `python3 scripts/readme_roadmap.py`, `node scripts/render_excalidraw.cjs docs/img/roadmap.excalidraw`, `node scripts/readme_shots.cjs cli home cli-home` and `node scripts/social_card.cjs` (the social card and the banner at the top).
+To regenerate the pictures above, run `python3 scripts/readme_roadmap.py`, `node scripts/render_excalidraw.cjs docs/img/roadmap.excalidraw`, `node scripts/readme_shots.cjs cli home cli-home` and `node scripts/social_card.cjs` (the social card and the banner).
 
 <img src="docs/img/hero-bolt.jpg" width="360" alt="Bolt, the course mascot, waves in a toy robotics workshop while a small arm lifts a hex nut and a drone drifts past">
-
-If the course helps you, a star helps other learners find it.
