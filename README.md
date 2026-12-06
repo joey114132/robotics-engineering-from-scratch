@@ -12,7 +12,7 @@ A free robotics course for anyone who can write a little Python. You build each 
 
 *Every motion here is computed by a lesson's own code.*
 
-**[Start reading online](https://robotics-from-scratch.robotics-site.workers.dev)** with nothing to install, or open the first lesson, [What Is a Robot](phases/00-start-here/01-what-is-a-robot/docs/en.md), right here on GitHub. If the course helps you, a star helps other learners find it.
+**[Start reading online](https://robotics-from-scratch.robotics-site.workers.dev)** with nothing to install, or open the first lesson, [What Is a Robot](phases/00-start-here/01-what-is-a-robot/docs/en.md), right here on GitHub. Star this repo if you found it useful.
 
 87 short lessons (about 15 minutes each) in 17 phases: robot arms, wheeled and walking robots, drones, cameras and sensors, path planning, robot learning, robot teams and safety, in English and Korean. Progress is saved in your browser. Full list: [ROADMAP.md](ROADMAP.md).
 
