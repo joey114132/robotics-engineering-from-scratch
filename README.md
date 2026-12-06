@@ -18,7 +18,7 @@ A free robotics course for anyone who can write a little Python. You build each 
 
 [![Read the course online at robotics-from-scratch.robotics-site.workers.dev: free, nothing to install, English and Korean](docs/img/banner-online.png)](https://robotics-from-scratch.robotics-site.workers.dev)
 
-For the AI side (machine learning, LLMs, RAG, agents), see the sister course [AI Engineering from Scratch](https://github.com/joey114132/ai-engineering-roadmap-guide).
+For the AI side (machine learning, LLMs, RAG, agents), see the sister course [AI Engineering in Motion](https://github.com/joey114132/ai-engineering-roadmap-guide).
 
 ## Questions you will be able to answer
 
