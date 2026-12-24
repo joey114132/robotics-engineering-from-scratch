@@ -187,7 +187,7 @@ def check_motion(d: Path) -> list[str]:
         return errs + [f"fun.json invalid: {e}"]
     errs += [f"fun.json {lang}.clip caption is empty" for lang in ("en", "ko") if not str((fun.get(lang) or {}).get("clip", "")).strip()]
     for lang in ("en", "ko"):   # the Build It box leaves the reader at the repo root, so a mission command must work from there
-        for path in re.findall(r"python3 (\S+\.py)", str((fun.get(lang) or {}).get("mission", ""))):
+        for path in re.findall(r"python3 (?:-m pytest )?([^\s`-]\S*?)(?=[\s`]|$)", str((fun.get(lang) or {}).get("mission", ""))):
             if not (ROOT / path).exists():
                 errs.append(f"fun.json {lang}.mission: `python3 {path}` does not run from the repo root")
     return errs

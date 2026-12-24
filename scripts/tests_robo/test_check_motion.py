@@ -55,4 +55,5 @@ def test_a_mission_command_runs_from_the_repo_root(tmp_path, monkeypatch):
         return [e for e in c.check_motion(d) if "mission" in e]
 
     assert len(errs("python3 code/main.py")) == 2 and len(errs("cd code && python3 main.py")) == 2
-    assert errs("python3 phases/01-a/01-b/code/main.py") == []
+    assert len(errs("python3 -m pytest code/tests -q")) == 2
+    assert errs("python3 phases/01-a/01-b/code/main.py") == [] and errs("python3 -m pytest phases/01-a/01-b/code -q") == []
