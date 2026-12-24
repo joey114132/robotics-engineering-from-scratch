@@ -1,12 +1,12 @@
 {
   "en": {
     "hook": "Spin a pen on a desk and every point on it draws a circle. That is all turning a point is.",
-    "mission": "Turn a point by half a turn and see where it lands. Run `cd code && python3 main.py`. Then turn the point (1, 0) by half a turn (`math.pi`) and guess where it lands before you run it.",
+    "mission": "Turn a point by half a turn and see where it lands. Run `python3 phases/00-start-here/05-turning-a-point/code/main.py`. Then turn the point (1, 0) by half a turn (`math.pi`) and guess where it lands before you run it.",
     "clip": "A drone turns in place about 150 degrees. The amber ball in front of its nose follows the nose around a circle. The faint amber ball marks where it started."
   },
   "ko": {
     "hook": "책상 위에서 펜을 돌리면 펜 위의 모든 점이 원을 그려요. 점을 돌린다는 것은 그게 전부예요.",
-    "mission": "점을 반 바퀴 돌리면 어디에 놓이는지 봅니다. `cd code && python3 main.py`를 실행하세요. 이어서 점 (1, 0)을 반 바퀴(`math.pi`) 돌리고 어디에 놓일지 먼저 예측한 뒤 실행하세요.",
+    "mission": "점을 반 바퀴 돌리면 어디에 놓이는지 봅니다. `python3 phases/00-start-here/05-turning-a-point/code/main.py`를 실행하세요. 이어서 점 (1, 0)을 반 바퀴(`math.pi`) 돌리고 어디에 놓일지 먼저 예측한 뒤 실행하세요.",
     "clip": "드론이 제자리에서 약 150도 돕니다. 드론 앞쪽의 호박색 공은 앞머리를 따라 원을 그립니다. 흐린 호박색 공은 출발 자리를 표시합니다."
   },
   "toy": "blocks-turn-point",

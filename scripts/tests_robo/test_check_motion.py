@@ -39,3 +39,20 @@ def test_check_lessons_ignores_leftover_motion_and_three_keys(course):
     del fun["three"]
     (d / "fun.json").write_text(json.dumps(fun, ensure_ascii=False))
     assert not any("three" in e or "3D" in e for e in checks.check_lesson(d))   # the scene name is the website's concern
+
+
+def test_a_mission_command_runs_from_the_repo_root(tmp_path, monkeypatch):
+    # the Build It box leaves the reader at the repo root, so `python3 code/main.py` would fail there
+    import json
+    import check_lessons as c
+    d = tmp_path / "phases" / "01-a" / "01-b"
+    (d / "code").mkdir(parents=True)
+    (d / "code" / "main.py").write_text("")
+    monkeypatch.setattr(c, "ROOT", tmp_path)
+
+    def errs(cmd):
+        (d / "fun.json").write_text(json.dumps({k: {"clip": "x", "mission": f"Run `{cmd}`."} for k in ("en", "ko")}))
+        return [e for e in c.check_motion(d) if "mission" in e]
+
+    assert len(errs("python3 code/main.py")) == 2 and len(errs("cd code && python3 main.py")) == 2
+    assert errs("python3 phases/01-a/01-b/code/main.py") == []

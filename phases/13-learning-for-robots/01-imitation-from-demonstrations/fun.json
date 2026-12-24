@@ -1,12 +1,12 @@
 {
   "en": {
     "hook": "I cannot write the scoring rules, so I watch you drive and copy you. Lazy, but it works once I have seen enough.",
-    "mission": "Change how many demonstrations you test and see how many the closest-examples rule needs to reach 90%. In `code/main.py` change `(1, 3, 10, 30)` to `(2, 5, 20)`, guess how many demos 3-NN needs to reach 90%, then run `python3 code/main.py`.",
+    "mission": "Change how many demonstrations you test and see how many the closest-examples rule needs to reach 90%. In `code/main.py` change `(1, 3, 10, 30)` to `(2, 5, 20)`, guess how many demos 3-NN needs to reach 90%, then run `python3 phases/13-learning-for-robots/01-imitation-from-demonstrations/code/main.py`.",
     "clip": "Two rovers learned from the same ten demonstrations, the grey lines, and now drive alone. The green one copies the closest examples and goes around the pillar to the goal. The blue one uses one straight rule and runs into the pillar's grey keep-out disc, where it stops. Played 1.5 times slower."
   },
   "ko": {
     "hook": "점수 규칙을 못 쓰겠다고요? 그럼 운전하는 걸 보고 따라 할게요. 게으른 방법이지만 충분히 보면 꽤 통해요.",
-    "mission": "시연 수를 바꿔 가며 가장 가까운 예시를 따라 하는 방식이 90%에 닿으려면 몇 개가 필요한지 보세요. `code/main.py`의 `(1, 3, 10, 30)`을 `(2, 5, 20)`으로 바꾸고 3-NN이 90%에 닿으려면 시연이 몇 개 필요할지 짐작한 뒤 `python3 code/main.py`를 실행하세요.",
+    "mission": "시연 수를 바꿔 가며 가장 가까운 예시를 따라 하는 방식이 90%에 닿으려면 몇 개가 필요한지 보세요. `code/main.py`의 `(1, 3, 10, 30)`을 `(2, 5, 20)`으로 바꾸고 3-NN이 90%에 닿으려면 시연이 몇 개 필요할지 짐작한 뒤 `python3 phases/13-learning-for-robots/01-imitation-from-demonstrations/code/main.py`를 실행하세요.",
     "clip": "두 로버가 같은 시연 10개(회색 선)를 보고 배운 뒤 혼자 달립니다. 초록 로버는 가장 가까운 예시를 따라 해서 기둥을 돌아 목표에 닿습니다. 파랑 로버는 직선 규칙 하나를 써서 기둥 주위의 회색 금지 원판에 들어가 멈춥니다."
   },
   "toy": null,

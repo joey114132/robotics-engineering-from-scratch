@@ -1,12 +1,12 @@
 {
   "en": {
     "hook": "Two textbooks, two ways to read the same table, one arm, and nobody complains when I mix them up. I find that rude.",
-    "mission": "Put the arm in its zero pose and see whether the two readings still disagree. In `code/main.py` change `q = [0.5, 0.8]` to `q = [0.0, 0.0]`. Do `craig` and `wrong` still disagree? Predict, then run `python3 code/main.py`.",
+    "mission": "Put the arm in its zero pose and see whether the two readings still disagree. In `code/main.py` change `q = [0.5, 0.8]` to `q = [0.0, 0.0]`. Do `craig` and `wrong` still disagree? Predict, then run `python3 phases/02-manipulator-kinematics/01-dh-vs-urdf-origins/code/main.py`.",
     "clip": "Two small arms get the same table and the same joint angles. The green arm reads the table one way and the blue arm reads it the other way. Both start identical, then bend. The blue hand ends about 31 cm from the amber ball that the right reading reaches."
   },
   "ko": {
     "hook": "교과서 둘이 같은 표를 서로 다르게 읽는데 팔은 하나예요. 제가 둘을 섞어 써도 아무도 뭐라 하지 않는 게 저는 좀 괘씸해요.",
-    "mission": "팔을 zero pose에 놓으면 두 읽기가 여전히 다른지 봅니다. `code/main.py`에서 `q = [0.5, 0.8]`을 `q = [0.0, 0.0]`으로 바꾸세요. `craig`와 `wrong`이 여전히 다를지 예측한 다음 `python3 code/main.py`를 실행하세요.",
+    "mission": "팔을 zero pose에 놓으면 두 읽기가 여전히 다른지 봅니다. `code/main.py`에서 `q = [0.5, 0.8]`을 `q = [0.0, 0.0]`으로 바꾸세요. `craig`와 `wrong`이 여전히 다를지 예측한 다음 `python3 phases/02-manipulator-kinematics/01-dh-vs-urdf-origins/code/main.py`를 실행하세요.",
     "clip": "작은 로봇 팔 두 대가 같은 표와 같은 관절 각도를 받습니다. 초록 팔은 표를 한 방식으로 읽고 파란 팔은 다른 방식으로 읽습니다. 둘은 똑같이 시작했다가 팔을 굽힙니다. 파란 손은 맞게 읽었을 때 손이 닿는 주황색 공에서 약 31 cm 벗어납니다."
   },
   "toy": null,
