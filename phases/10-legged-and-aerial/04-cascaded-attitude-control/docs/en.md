@@ -27,6 +27,8 @@ Picture a hovering drone pushed by a gust for a second. A simple rule leans and 
 
 A real drone fights wind all day, so it must resist the push and still stay level.
 
+Plain control leans 0.1 / 0.9 = 0.11 rad: gust torque over `kp`.
+
 The fix is the memory: while the drone is not level, it keeps adding push until the push matches the gust.
 
 ![Single PD loop on angle leaves a steady lean](../assets/diagram-single-pd.png)
@@ -83,6 +85,9 @@ The last test checks stability against a ready-made SciPy tool.
 
 ## Exercises
 
-1. Make the memory stronger and watch the swing after the gust grow.
-2. Limit the torque and watch what the memory does.
-3. Weaken the turning-speed loop, keep a strong memory, and watch the drone start to swing.
+1. Change the memory `ki` from `0.5` to `2.0`. The swing after the gust shrinks: the lowest tilt goes from -3.91 to -2.1 degrees. Why?
+2. Clip the torque: use this as `ctrl`'s `return` line, then use 0.10. Watch the peak.
+   ```python
+   return float(np.clip(k_w * e_w + k_i * z[0], -0.12, 0.12))
+   ```
+3. Try `kd = 0.04`, `ki = 2.0`: the drone swings out of control.

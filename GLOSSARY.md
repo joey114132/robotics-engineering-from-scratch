@@ -57,12 +57,12 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Cost weights** | numbers saying how much error hurts and how much effort hurts. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/en.md) |
 | **Count** | one step an encoder reports, here one slot edge passing the reader. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/en.md) |
 | **Counterexample** | one state where the slope is positive, so this energy-like number fails the test. Another number might still work. | [03-09](phases/03-dynamics-and-control/09-lyapunov-stability/docs/en.md) |
-| **Covariance (`P`)** | how unsure the estimate is. For one number it is the spread squared. | [07-02](phases/07-state-estimation/02-kalman-filter/docs/en.md) |
+| **Covariance (`P`)** | how unsure the estimate is: the spread squared. A reading shrinks it by an amount the noise sizes set, not the number read. | [07-02](phases/07-state-estimation/02-kalman-filter/docs/en.md) |
 | **CPR** | counts per revolution, the number of steps in one full turn. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/en.md) |
 | **Crossover** | the speed of change, in cycles per second (Hz), where gyro and accelerometer count equally. | [07-04](phases/07-state-estimation/04-complementary-filter/docs/en.md) |
 | **Curvature (`k`)** | how sharply a path bends. A tight turn has a large curvature. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/en.md) |
 | **DAgger** | the learner drives, the expert marks the right move at the spots it reached, and the marks join the training data. | [13-02](phases/13-learning-for-robots/02-behaviour-cloning-pitfalls/docs/en.md) |
-| **Damped least squares** | a way of finding joint speeds that allows a small error so the speeds never pass a cap. | [02-04](phases/02-manipulator-kinematics/04-singularities/docs/en.md) |
+| **Damped least squares** | a way of finding joint speeds that gives up some accuracy so the speeds never pass a cap. | [02-04](phases/02-manipulator-kinematics/04-singularities/docs/en.md) |
 | **Damper** | a brake that pushes against speed with a torque proportional to it. | [03-01](phases/03-dynamics-and-control/01-the-sampling-limit/docs/en.md) |
 | **Damping (`D`)** | resistance to speed. | [03-03](phases/03-dynamics-and-control/03-impedance-control/docs/en.md) |
 | **Damping gain (`kd`)** | how strongly the damper brakes. | [03-01](phases/03-dynamics-and-control/01-the-sampling-limit/docs/en.md) |
@@ -190,7 +190,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Kinetic energy** | the energy something has because it is moving. | [03-07](phases/03-dynamics-and-control/07-deriving-arm-dynamics/docs/en.md) |
 | **Lag** | the delay before the wheels follow a steering command. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/en.md) |
 | **Lagrange equation** | a rule that turns the arm's energy of motion into joint torques (the maths is in the fold). | [03-07](phases/03-dynamics-and-control/07-deriving-arm-dynamics/docs/en.md) |
-| **Landmark** | a post at a known place that the robot measures. | [07-05](phases/07-state-estimation/05-extended-kalman-filter/docs/en.md) |
+| **Landmark** | a post at a known place that the robot measures. A bearing (direction) difference is wrapped into -180° to 180°, so 359° means -1°. | [07-05](phases/07-state-estimation/05-extended-kalman-filter/docs/en.md) |
 | **Latency** | the delay between measuring something and the motor acting on it. | [04-04](phases/04-actuators-and-sensors/04-latency-budget/docs/en.md) |
 | **Law of cosines** | a rule that gives a triangle's angle from its three side lengths. | [02-02](phases/02-manipulator-kinematics/02-inverse-kinematics-2link/docs/en.md) |
 | **Learned policy** | a trained model that turns what the robot sees into an action. | [16-03](phases/16-capstones/03-learned-policy-with-safety-wrapper/docs/en.md) |
@@ -279,7 +279,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **rad/s** | radians per second, a spin speed. One full turn is about 6.28 radians. | [08-01](phases/08-mobile-robots/01-differential-drive-and-odometry/docs/en.md) |
 | **Radian** | an angle unit where a full turn is about 6.28. Code uses this unit. | [00-03](phases/00-start-here/03-angles-and-radians/docs/en.md) |
 | **Radian (rad)** | an angle unit where one full turn is about 6.28. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
-| **RANSAC** | try planes from random points and keep the one with the most points near it. | [06-03](phases/06-perception-and-calibration/03-depth-and-point-clouds/docs/en.md) |
+| **RANSAC** | try planes from random points, keep the one with most points near it. Half bad points: 35 tries give 99% odds of a clean one. | [06-03](phases/06-perception-and-calibration/03-depth-and-point-clouds/docs/en.md) |
 | **Rate limit** | a cap on how much a command may change in one tick. | [13-04](phases/13-learning-for-robots/04-learned-policy-safety-wrapper/docs/en.md) |
 | **Ray** | the line of sight through a pixel. Every point on it lands on that pixel. | [06-01](phases/06-perception-and-calibration/01-pinhole-camera/docs/en.md) |
 | **Reach band** | the ring of targets the arm can touch: no closer than the difference of the two link lengths and no farther than their sum. | [02-02](phases/02-manipulator-kinematics/02-inverse-kinematics-2link/docs/en.md) |
@@ -326,7 +326,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Slope (`vdot`)** | how fast the energy-like number changes as the system moves. | [03-09](phases/03-dynamics-and-control/09-lyapunov-stability/docs/en.md) |
 | **Speed** | how far something moves in one second. | [00-06](phases/00-start-here/06-time-steps/docs/en.md) |
 | **Speed-first update** | an integrator that updates the speed first, then moves using the new speed. | [12-02](phases/12-simulation-and-sim-to-real/02-timestep-and-solver/docs/en.md) |
-| **Spread** | how far apart the motions' axes point. | [06-04](phases/06-perception-and-calibration/04-hand-eye-calibration/docs/en.md) |
+| **Spread** | how far apart the motions' axes point. Its warning number, second singular value over first, nears zero when axes are parallel. | [06-04](phases/06-perception-and-calibration/04-hand-eye-calibration/docs/en.md) |
 | **Stable** | a loop that settles instead of buzzing or blowing up. | [03-04](phases/03-dynamics-and-control/04-pid-and-tuning/docs/en.md) |
 | **Stale observation** | a camera picture older than the wrapper allows. | [16-03](phases/16-capstones/03-learned-policy-with-safety-wrapper/docs/en.md) |
 | **Stance** | the time one foot stays on the ground. | [10-02](phases/10-legged-and-aerial/02-walking-by-foot-placement/docs/en.md) |

@@ -14,7 +14,7 @@ A camera is bolted to a robot arm's hand. The arm must know where the camera sit
 - **Rotation axis**: the line a rotation spins about.
 - **Translation**: a straight-line shift, as opposed to a turn.
 - **Transform (`X`)**: how the camera is turned and shifted relative to the gripper.
-- **Spread**: how far apart the motions' axes point.
+- **Spread**: how far apart the motions' axes point. Its warning number, second singular value over first, nears zero when axes are parallel.
 
 ## The Problem
 
@@ -28,7 +28,7 @@ Without knowing where the camera sits, a robot cannot turn what it sees into a p
 
 *Each motion is measured twice, by the joints (A) and by the camera (B). The fixed mounting X links the two.*
 
-Compare how the hand moved (joint angles) with how the world seemed to move in the camera.
+Compare how the hand moved (joint angles) with how the world seemed to move in the camera. SVD, a matrix tool, lines up A's and B's turn axes to find the camera's turn, `R_X`. Least squares finds its shift, `t_X`.
 
 With one axis, two things stay hidden: how the camera is turned about that line, and where it sits along it.
 

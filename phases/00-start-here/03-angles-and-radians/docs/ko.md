@@ -6,9 +6,9 @@
 
 ## 쉽게 말하면
 
-거리를 마일이나 킬로미터로 쓸 수 있듯이 회전도 두 가지 방법으로 셀 수 있어요. degree는 한 바퀴를 아주 많은 작은 조각으로 나눠요. radian은 반지름이 하나인 원의 가장자리를 따라 얼마나 걸었는지를 세요.
+거리를 마일이나 킬로미터로 쓸 수 있듯이 회전도 두 가지 방법으로 셀 수 있어요. degree는 한 바퀴를 아주 많은 작은 조각으로 나눠요. radian은 반지름의 길이가 하나인 원의 가장자리를 따라 얼마나 걸었는지를 세요.
 
-Python의 sin과 cos는 radian을 받아요. degree를 변환하지 않고 넣으면 경고 없이 틀린 답이 나와요.
+Python의 sin과 cos(뜻은 다음 레슨에서 봐요)는 radian을 받아요. degree를 변환하지 않고 넣으면 경고 없이 틀린 답이 나와요.
 
 ## 핵심 용어
 
@@ -86,5 +86,9 @@ Python에는 같은 변환이 `math.radians`와 `math.degrees`로 있고 numpy�
 ## 연습 문제
 
 1. 45도와 270도를 변환해서 왼쪽 그림과 맞는지 확인하세요.
-2. 720도와 -450도에 `wrap_turn`을 쓰면 어떻게 될지 예측한 다음 돌려 보세요.
+2. `wrap_turn(deg_to_rad(720))`과 `wrap_turn(deg_to_rad(-450))`이 얼마일지 예측한 다음 돌려 보세요.
+
+   ```bash
+   (cd phases/00-start-here/03-angles-and-radians/code && python3 -c "from main import *; print(wrap_turn(deg_to_rad(720)), wrap_turn(deg_to_rad(-450)))")
+   ```
 3. `math.cos(90)`과 `math.cos(deg_to_rad(90))`을 비교하고 차이를 설명하세요.

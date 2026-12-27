@@ -50,7 +50,7 @@
  {
   "id": 5,
   "stage": "post",
-  "question": "You inject the same stuck sensor after the joint has settled. What happens?",
+  "question": "You inject the same stuck sensor after the joint has completely stopped, at 2 seconds. What happens?",
   "options": [
    "The loop goes unstable and the joint buzzes",
    "The joint drifts slowly to the hard stop",

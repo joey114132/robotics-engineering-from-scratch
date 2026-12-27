@@ -24,7 +24,15 @@ You want a robot arm's hand to move straight, and to know how hard each motor mu
 
 ## The Concept
 
-To move a hand straight or press on a table, each joint needs the right speed and force. The Jacobian, recalculated for each pose, turns joint speeds into hand speed. Flipped on its side, it turns a force applied by the hand into the push each motor must make.
+An arm with links of 0.5 m and 0.4 m, shoulder at 0 and elbow at 90 degrees, has this Jacobian table:
+
+```text
+          shoulder  elbow
+tip x      -0.4     -0.4
+tip y       0.5      0
+```
+
+Turn only the shoulder at 1 rad/s and the tip moves at -0.4 m/s in x and 0.5 m/s in y. To check a table by nudging, the step matters: too big and the path curves, too tiny (1e-12 rad) and rounding noise wins.
 
 ![One matrix, used twice](../assets/diagram-bridge.png)
 
@@ -44,7 +52,7 @@ To move a hand straight or press on a table, each joint needs the right speed an
 
 <details><summary>The math (optional)</summary>
 
-`v = J @ qd` and `tau = J^T F` (Craig, Ch. 5, Sec. 5.7, 5.9, 5.10). Tip power `F . (J q-dot)` equals joint power `tau . q-dot`. To hold a 2 kg block the tip pushes up with `F = 2 * 9.81 = 19.6` N, and `tau` is the torque the motors supply. Stretched flat the tip is 0.9 m out and the shoulder needs 19.6 x 0.9 = 17.7 N m; nearly over the base it needs about 1 N m. The step size has a best value between rounding noise and curvature. The clip draws 0.03 m of bar per N m. The straight move is 0.1 m/s.
+`v = J @ qd` and `tau = J^T F` (Craig, Ch. 5, Sec. 5.7, 5.9, 5.10). Tip power `F . (J q-dot)` equals joint power `tau . q-dot`. To hold a 2 kg block the tip pushes up with `F = 2 * 9.81 = 19.6` N, and `tau` is the torque the motors supply. Stretched flat the tip is 0.9 m out and the shoulder needs 19.6 x 0.9 = 17.7 N m; nearly over the base it needs about 1 N m. The clip draws 0.03 m of bar per N m. The straight move is 0.1 m/s.
 
 </details>
 

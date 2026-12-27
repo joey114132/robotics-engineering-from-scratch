@@ -65,10 +65,10 @@
   "question": "host loop로 구동하는 관절의 D를 골랐습니다. 또 어느 조건을 확인해야 합니까?",
   "options": [
    "D가 K보다 커서 관절이 절대 떨지 않는 것",
-   "dt*D/J가 loop의 샘플링 한계 밑인 것",
+   "K와 D를 함께 봐도 loop의 한계 밑인 것",
    "damper 토크가 중력 토크보다 작은 것"
   ],
   "answer": 1,
-  "explanation": "host loop는 damper 명령을 한 tick 동안 그대로 두므로 dt*D/J가 레슨 03/01의 한계를 넘으면 관절이 떨리거나 발산합니다."
+  "explanation": "host loop는 명령을 한 tick 동안 그대로 두므로 spring과 damper를 함께 봐야 합니다. dt^2 K/J + 2 dt D/J가 4보다 작아야 합니다. D만 검사하면 너무 뻣뻣한 spring을 놓칩니다."
  }
 ]

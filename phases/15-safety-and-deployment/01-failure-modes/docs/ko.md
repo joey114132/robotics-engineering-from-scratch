@@ -97,6 +97,6 @@ rank fault        peak|q| final err limit at alarm at  warned first
 
 ## 연습 문제
 
-1. 관절이 안정된 뒤에 stuck 센서를 넣으세요. 무슨 일이 생기나요?
+1. `code/main.py`의 `ranked()`를 `ranked(t_fault=2.0)`으로 바꿔 관절이 완전히 멈춘 뒤에 센서가 얼어붙게 하세요. `stuck`은 어떻게 되나요?
 2. 이 루프가 처음 흔들리기 시작하는 delay를 찾으세요.
 3. 실제 각도의 두 배를 읽는 센서를 넣고 순위를 매기세요.

@@ -41,7 +41,7 @@ def closes(W, tol=1e-9):
 
 
 if __name__ == "__main__":
-    ang = np.radians([90, 210, 330])
-    pts = np.c_[np.cos(ang), np.sin(ang)]
-    for mu in (0.0, 0.1, 0.3):
-        print(mu, round(epsilon(contact_wrenches(pts, -pts, mu)), 4))
+    mu = 0.3  # a box 2 wide held by two fingers; the right one sits `offset` higher
+    for offset in (0.0, 0.4, 0.8):
+        W = contact_wrenches([[-1, 0], [1, offset]], [[1, 0], [-1, 0]], mu)
+        print(f"offset {offset} epsilon {epsilon(W):.4f}")

@@ -25,7 +25,7 @@ P, I, D 세 부분을 가진 컨트롤러가 장난감 자동차를 정지선에
 
 ## 개념
 
-로봇 관절 대부분은 PID 제어를 쓰므로 각 부분이 무엇을 하고 어디서 실패하는지 알아야 합니다. P는 오차에 비례해서 밀고 D는 속도에 비례해서 브레이크를 겁니다. I는 오차를 시간에 따라 쌓습니다.
+로봇 관절 대부분은 PID 제어를 씁니다. P는 오차에 비례해서 밀고 D는 속도에 비례해서 브레이크를 겁니다. I는 오차를 시간에 따라 쌓습니다.
 
 ![세 항과 하나의 한계](../assets/diagram-pid-structure.png)
 
@@ -52,6 +52,8 @@ P, I, D 세 부분을 가진 컨트롤러가 장난감 자동차를 정지선에
 ![올린 gain은 명령을 떨게 합니다](../assets/fig-raised-gains.png)
 
 *gain이 너무 높으면 명령이 단계마다 뒤집힙니다.*
+
+loop 검사는 숫자 하나입니다. 가장 나쁜 움직임 패턴이 tick마다 몇 배가 되는지입니다. 1보다 크면 점점 커집니다.
 
 <details><summary>The math (optional)</summary>
 
@@ -95,6 +97,16 @@ ROS 2의 control toolbox에는 만들어진 anti-windup이 있습니다. 이 레
 
 ## 연습 문제
 
-1. clamp를 빼고 overshoot를 보세요.
-2. 명령이 단계마다 뒤집힐 때까지 `kd`를 올려 보세요.
+1. clamp를 빼 보세요. 아래를 실행한 다음 `True`를 `False`로 바꾸세요.
+
+```bash
+(cd phases/03-dynamics-and-control/04-pid-and-tuning/code && python3 -c "from main import *; print(overshoot(simulate(1,2,100,300,20,1e-3,12000,q_des=2,umax=20,anti_windup=True)[0],2))")
+```
+
+2. 명령이 단계마다 뒤집힐 때까지 `kd`(아래의 `2`)를 올려 숫자가 99가 되게 하세요.
+
+```bash
+(cd phases/03-dynamics-and-control/04-pid-and-tuning/code && python3 -c "from main import *; u=simulate(0.02,0.1,400,0,2,1e-3,400,umax=5)[1]; print((u[-100:-1]*u[-99:]<0).sum())")
+```
+
 3. 윙윙거림이 멈출 때까지 `kd`를 낮춰 보세요.

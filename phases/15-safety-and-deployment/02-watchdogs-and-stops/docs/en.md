@@ -25,7 +25,7 @@ Your control program crashes while the arm is moving, and the arm keeps its last
 
 ## The Concept
 
-Software crashes, so a real robot must stop on its own when its software goes quiet. The arm keeps moving during the timeout, then needs more distance to brake. Both together must fit in the room left before the hard stop. A long timeout is dangerous, and a very short one stops the arm for no reason.
+The arm keeps moving during the timeout, then needs more distance to brake. Both together must fit in the room left before the hard stop. Braking takes `v x v / (2a)`: at 2 rad/s with `a = 8` that is 0.25 rad. With 0.5 rad of room, 0.25 rad is left: at most 0.125 s of timeout. A long timeout is dangerous, and a very short one stops the arm for no reason.
 
 ![Watchdog flow](../assets/diagram-watchdog-flow.png)
 
@@ -64,7 +64,7 @@ def stop_distance(v, a):
 def max_timeout(room, v, a):
     t = (room - stop_distance(v, a)) / v
     if t <= 0:
-        raise ValueError("braking alone needs more room than is free")
+        raise ValueError(f"braking alone needs {stop_distance(v, a):.3f} but only {room:.3f} is free")
     return t
 ```
 

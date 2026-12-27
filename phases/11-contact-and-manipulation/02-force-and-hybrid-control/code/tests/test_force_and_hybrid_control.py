@@ -71,3 +71,14 @@ def test_tool_log_pairs_each_force_with_the_position_it_was_measured_at():
     r = m.tool(np.array([0, 1]), ke=5000.0)
     surface = m.Y0 + m.BUMP * np.sin(2 * np.pi * r["x"] / m.LAM)
     assert np.allclose(r["f"], 5000.0 * np.maximum(r["y"] - surface, 0.0))
+
+
+def test_main_prints_the_hybrid_force_range_on_the_bumpy_surface():
+    import pathlib
+    import subprocess
+    import sys
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "main.py"
+    out = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, check=True).stdout
+    assert 'position only: force 0.0 to 20.0 N' in out
+    assert 'hybrid: force 7.3 to 12.7 N' in out

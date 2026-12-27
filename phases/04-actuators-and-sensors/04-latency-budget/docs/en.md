@@ -27,13 +27,13 @@ Every real robot loop has delays from sensor to motor, and they limit how hard y
 
 *Each stage from sensor to motor adds a little delay.*
 
-The small delays add up. Control code that corrects hard with old information overshoots, and the next late correction overshoots more. How much delay a loop can take is its delay margin.
+The small delays add up. Correcting hard with old information overshoots, again and again, more each time. How much delay a loop can take is its delay margin: the phase margin (allowed lateness, as an angle) divided by the crossover (how fast the loop reacts). A delay shifts the signal later without changing its size.
 
 ![Delay spends margin](../assets/diagram-delay-margin.png)
 
 *The loop starts with a fixed margin; delay spends part of it, and with none left the arm swings.*
 
-More braking is not always safer. Past a point the loop reacts faster, and the same delay then spoils more of each swing. Too little braking fails too.
+More braking is not always safer. Past a point the loop reacts faster, so the same delay spoils more of each swing. Too little braking fails too.
 
 [![Same delay, different kd](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 

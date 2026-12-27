@@ -23,11 +23,13 @@ A camera sees a cup, yet the gripper closes a few centimetres to the side. The d
 
 ## The Concept
 
-To grab what it sees, a robot must turn each pixel into a 3D point, and that needs a distance.
+To grab what it sees, a robot turns pixels into 3D points, which needs distance.
 
 ![Project to a pixel, unproject with depth](../assets/diagram-pinhole-pipeline.png)
 
 *Projection turns a 3D point into a pixel and loses the depth.*
+
+A point's pixel sits `fx*x/z` from the principal point, where `fx` is the focal length in pixels, `x` is sideways and `z` is distance. Twice as far, half the offset. So one pixel of error is `z/fx` metres sideways.
 
 A pixel is only a line of sight. Every point along that line lands on the same pixel, so the distance decides which point you mean. Use the wall's distance for a pixel on the cup's rim and the point slides along the line.
 
@@ -37,7 +39,7 @@ A pixel is only a line of sight. Every point along that line lands on the same p
 
 ![Two ways to read the wrong depth](../assets/diagram-pinhole-failure.png)
 
-*Look at which point the pixel lands on, depending on where the depth is read.*
+*Where the depth is read decides which point the pixel lands on.*
 
 ![Error against distance and offset](../assets/fig-pinhole-error.png)
 

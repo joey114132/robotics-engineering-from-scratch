@@ -23,13 +23,13 @@ Now someone carries the rover to another corner. Every old guess is now far off.
 
 ## The Problem
 
-Picture a robot in a building with two look-alike hallways. One best guess cannot say "either hallway". A crowd of guesses can point at both. But it can also bunch up too early on the wrong one.
+Picture a building with two look-alike hallways. One best guess cannot say "either hallway". A crowd of guesses can point at both. But it can also bunch up too early on the wrong one.
 
 ## The Concept
 
 A robot needs this to know where it is on a map, and to recover when carried away.
 
-It keeps hundreds of guesses of where it might be. Guesses that fit what it measures are copied; the rest are dropped. Then all guesses move as far as the robot drove.
+It copies the guesses that fit, drops the rest, then moves them all, each with a little random jitter (motion noise). With too little jitter they crowd one spot.
 
 ![Particle filter cycle](../assets/diagram-pf-cycle.png)
 
@@ -39,7 +39,7 @@ It keeps hundreds of guesses of where it might be. Guesses that fit what it meas
 
 *The guesses gather on the star.*
 
-If someone carries the robot away, every guess is far from the truth.
+If someone carries the robot away, every guess is wrong.
 
 ![Kidnap diagram](../assets/diagram-pf-kidnap.png)
 
@@ -53,7 +53,7 @@ The fix: scatter a few random guesses at every step. One lands near the truth, a
 
 ![Error after kidnap](../assets/fig-pf-kidnap.png)
 
-*Orange never recovers. Blue does.*
+*Orange never recovers. Green does.*
 
 <details><summary>The math (optional)</summary>
 
@@ -73,7 +73,7 @@ def systematic_resample(w, rng):
     return np.minimum(idx, n - 1)
 ```
 
-`pf_step()` chains predict, weight, resample and optional injection.
+`pf_step()` chains predict, weight, resample and optional injection. It subtracts the largest log weight before `exp`, so weights do not all become 0.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -94,5 +94,9 @@ Sources: Nav2 `nav2_amcl` README, github.com/ros-navigation/navigation2, opened 
 ## Exercises
 
 1. Change the number of guesses; watch how fast they settle.
-2. Turn the random guesses off and carry the robot again.
+2. Carry the robot: add this after `truth = move(...)`. Run with and without `inject=0.05` in `pf_step(...)`:
+
+   ```python
+   if t == 20: truth[0, :2] = 8.0, 8.0
+   ```
 3. Put all the posts in a row. In which direction do the guesses fail to settle?

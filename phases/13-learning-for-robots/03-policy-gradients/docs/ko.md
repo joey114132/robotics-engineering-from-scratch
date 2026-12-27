@@ -22,7 +22,9 @@
 
 ## 개념
 
-전문가가 없을 때 로봇이 배울 수 있는 길은 점수를 받으며 시행착오를 겪는 것뿐입니다. 자동차는 무작위로 움직여 보고 점수가 좋았던 움직임 쪽으로 조향을 밉니다. 모든 시도가 높은 점수를 받으면 모든 움직임이 위로 밀려서 진짜 차이가 묻힙니다. 다른 시도들의 평균 점수를 빼면 해결됩니다.
+전문가가 없을 때 로봇이 배울 수 있는 길은 점수를 받으며 시행착오를 겪는 것뿐입니다. 모든 시도가 높은 점수를 받으면 모든 움직임이 위로 밀려서 진짜 차이가 묻힙니다. 다른 시도들의 평균 점수를 빼면 해결됩니다.
+
+마지막 점수만 보고 판단하지 마세요. baseline이 없어도 마지막은 있을 때만큼 높게 끝날 수 있습니다. update 20 뒤의 가장 낮은 점수를 비교하세요. `main.py`는 baseline이 없으면 32.72, 있으면 43.31을 찍습니다.
 
 ![REINFORCE 루프](../assets/diagram-reinforce-loop.png)
 
@@ -52,7 +54,7 @@ policy는 Gaussian(종 모양으로 무작위하게 고르는 분포)이고 자�
 
 ## 만들기
 
-자동차는 직선 위에서 목표를 향해 조향합니다. 시도마다의 baseline은 다른 시도들의 reward-to-go 평균입니다.
+시도마다의 baseline은 다른 시도들의 reward-to-go 평균입니다.
 
 ```python
 G = np.array([reward_to_go(r) for _, _, r in eps])
@@ -60,12 +62,11 @@ b = (G.sum(0) - G) / (batch - 1) if baseline else np.zeros_like(G)
 g += sum(score(theta, x, a) * (G[i, t] - b[i, t]) for t, (x, a) in enumerate(zip(xs, acts)))
 ```
 
-테스트는 미는 방향을 느리고 단순한 계산과 대조합니다.
-
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/03-policy-gradients -q
 python3 phases/13-learning-for-robots/03-policy-gradients/code/figure.py
+python3 phases/13-learning-for-robots/03-policy-gradients/code/main.py
 ```
 
 ## 실제 도구로 보기
@@ -80,6 +81,6 @@ python3 phases/13-learning-for-robots/03-policy-gradients/code/figure.py
 
 ## 연습 문제
 
-1. 모든 시도의 점수에 똑같이 큰 보너스를 더해 보세요. 두 방법의 차이가 어떻게 변하나요?
-2. 한 번 더 돌려 보세요. baseline이 여전히 도움이 되나요?
+1. `code/main.py`에서 `BONUS`를 `3.0`에서 `6.0`으로 올리세요. 모든 걸음에 똑같은 점수를 더 주는 것입니다. 두 방법의 차이가 어떻게 변하나요?
+2. `code/main.py`의 `default_rng(0)`을 `default_rng(1)`, `default_rng(2)`로 바꿔 보세요. baseline이 여전히 도움이 되나요?
 3. 모든 시도의 평균을 baseline으로 쓰세요. 시도가 둘뿐일 때 편향되나요(잘못된 쪽으로 치우치나요)?

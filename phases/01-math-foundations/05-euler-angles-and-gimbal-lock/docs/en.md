@@ -24,11 +24,13 @@ A camera on a robot reports three angles, roll, pitch and yaw. As it tilts throu
 
 ## The Concept
 
-Many robot sensors report orientation as three angles, and near one pose those numbers stop making sense. Picture three rings, as in the first diagram; looking straight down, two line up.
+Many robot sensors report orientation as three angles, and near one pose those numbers stop making sense.
 
 ![Rings lose a direction](../assets/diagram-gimbal-rings.png)
 
 *Straight down, two rings line up and a direction is lost.*
+
+Straight down, only yaw minus roll is still defined; straight up, only yaw plus roll. Use that pair, not each angle alone.
 
 [![Two rigs, one pose](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 

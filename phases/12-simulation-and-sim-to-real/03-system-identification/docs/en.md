@@ -25,7 +25,7 @@ You build a simulated arm from design-file numbers and a guess for friction. It 
 
 ## The Concept
 
-To trust a simulator you need real numbers, and a recording of the real arm can supply them. A computer finds the hidden numbers that make the simulated arm match the recording. But if the arm only moved at one steady speed, rub and drag look the same, so the computer cannot split them. Speeding up and slowing down can.
+To trust a simulator you need real numbers. A computer finds the hidden numbers that make the simulated arm match a recording. But if the arm only moved at one steady speed, rub and drag look the same, so the computer cannot split them. Speeding up and slowing down can. With other noise, the slow run gives a different wrong answer each time.
 
 ![From a recorded run to fitted motor parameters](../assets/diagram-id-pipeline.png)
 
@@ -80,6 +80,6 @@ Sources: SciPy 1.11.4 docstring, checked 2026-11-09.
 
 ## Exercises
 
-1. Add more noise. When does the inertia go wrong?
+1. Change `0.01` in `record(...)` to `0.3`. Does `J` or `b` fail first?
 2. Treat gravity as an unknown too and fit one more number.
-3. Find the shortest recording where the speed changes enough to separate rub from drag.
+3. Shorten the recording with `experiment(a, T=2.0)`, then `T=1.0`, and watch `b`.

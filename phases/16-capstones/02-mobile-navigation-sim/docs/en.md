@@ -12,7 +12,7 @@ A rover follows a route using where it believes it is. It builds that belief by 
 
 - **Odometry**: working out position by adding up wheel turns.
 - **Belief (`est`)**: where the rover thinks it is, which can drift from the truth.
-- **A\***: a search that finds the shortest route on a grid.
+- **A-star**: also written as an A with a star, a search that finds the shortest route on a grid.
 - **Pure pursuit**: steering toward a point a little way ahead on the route.
 - **Landmark**: a post at a known spot that the rover can see to correct its position.
 - **Pose**: position plus the direction the rover faces.
@@ -23,15 +23,15 @@ Your rover drives a clean route and ends pressed against a wall, yet its screen 
 
 ## The Concept
 
-A robot never knows exactly where it is, so a good plan needs a way to correct its position. A planner finds a clear route on a grid whose walls are made thicker by the rover's size. The rover follows it by its belief about where it is.
+A robot never knows exactly where it is, so a good plan needs a way to correct its position. A planner finds a clear route on a grid whose walls are made thicker by the rover's size. It never steps diagonally past the corner of a wall, where the body scrapes. The rover follows it by its belief about where it is.
 
 ![Navigation chain: A* route, shortcuts, pure pursuit, position guess](../assets/diagram-nav-system.png)
 
-*A\* plans a route, a trimming step shortens it, and pure pursuit follows it.*
+*`A*` plans a route, a trimming step shortens it, and pure pursuit follows it.*
 
 ![Same wheel error, with and without landmark fixes](../assets/diagram-nav-broken.png)
 
-*Same wheel error in both rows, but only the bottom row uses landmark posts.*
+*Same wheel error on both sides, but only the right column uses landmark posts.*
 
 [![Two rovers](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
@@ -47,7 +47,7 @@ A robot never knows exactly where it is, so a good plan needs a way to correct i
 
 <details><summary>The math (optional)</summary>
 
-Drive straight at 0.6 m/s with speed read 3% high and turn rate read 0.03 rad/s off. After 10 s the facing is wrong by `0.03 × 10 = 0.3` rad. The belief is off by 0.015 m after 1 s, 0.26 m after 5 s and 0.97 m after 10 s, because the facing error turns each later metre sideways. With a correction each second it is only 0.012 m off after 10 s. A\* gives 77 waypoints (21.1 m), shortcuts keep 6 (19.8 m). Without a correction the belief ends 4.7 m off and the rover hits a wall. With a correction each second it stays within 0.11 m, and the goal error is 0.15 m.
+Drive straight at 0.6 m/s with speed read 3% high and turn rate read 0.03 rad/s off. After 10 s the facing is wrong by `0.03 × 10 = 0.3` rad. The belief is off by 0.015 m after 1 s, 0.26 m after 5 s and 0.97 m after 10 s, because the facing error turns each later metre sideways. With a correction each second it is only 0.012 m off after 10 s. `A*` gives 77 waypoints (21.1 m), shortcuts keep 6 (19.8 m). Without a correction the belief ends 4.7 m off and the rover hits a wall. With a correction each second it stays within 0.11 m, and the goal error is 0.15 m.
 
 </details>
 

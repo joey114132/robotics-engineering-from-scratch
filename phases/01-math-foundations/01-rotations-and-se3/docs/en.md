@@ -2,7 +2,7 @@
 
 > Learn how to describe where something is and which way it faces, and why the order of two turns matters.
 
-**Type:** Build   **Prerequisites:** none   **Time:** ~15 minutes
+**Type:** Build   **Prerequisites:** 00/05, 00/07   **Time:** ~15 minutes
 
 ## In Plain Words
 
@@ -25,7 +25,14 @@ A camera on a mast sees a cup, and the arm needs the cup's position from its own
 
 ## The Concept
 
-A robot must know where each part is and which way it faces.
+A true rotation has unit-length columns at right angles and determinant +1. A pose is one 4x4 table. This one turns a quarter about z, then shifts by (1, 2, 0), so (1, 0, 0) lands on (1, 3, 0):
+
+```text
+[ 0 -1  0  1 ]
+[ 1  0  0  2 ]
+[ 0  0  1  0 ]
+[ 0  0  0  1 ]
+```
 
 ![A transform and its inverse](../assets/diagram-transform-chain.png)
 
@@ -41,7 +48,7 @@ Turning then shifting lands somewhere different from shifting then turning.
 
 *The same two turns in a different order point the nose in different directions.*
 
-Rounding errors slowly stop a rotation matrix from being a true rotation, so long programs repair it from time to time.
+Rounding errors slowly spoil a rotation matrix, so programs repair it.
 
 ![Drift with and without repair](../assets/fig-rotation-drift.png)
 
@@ -49,13 +56,13 @@ Rounding errors slowly stop a rotation matrix from being a true rotation, so lon
 
 <details><summary>The math (optional)</summary>
 
-A rotation matrix `R` has perpendicular unit-length columns and determinant +1. A pose `T` stacks `R` and a position `p` into one 4x4 matrix: it turns a point by `R`, then shifts it by `p`, and in `A @ B` the right matrix acts first. The inverse is `[R^T, -R^T p]`. Such 4x4 poses together are called SE(3), the name in the title. A quarter turn about z plus `p = (1, 2, 0)`: turn then shift sends (1, 0, 0) to (1, 3, 0); shift then turn sends it to (-2, 2, 0). 20,000 small float32 rotations drift; `reorthonormalize` every 100 steps keeps the error at rounding level.
+A rotation matrix `R` has perpendicular unit-length columns and determinant +1. A pose `T` stacks `R` and a position `p` into one 4x4 matrix: it turns a point by `R`, then shifts it by `p`, and in `A @ B` the right matrix acts first. The inverse is `[R^T, -R^T p]`. Such 4x4 poses together are called SE(3), the name in the title. With the table above, turn then shift sends (1, 0, 0) to (1, 3, 0); shift then turn sends it to (-2, 2, 0). 20,000 small float32 rotations drift; `reorthonormalize` every 100 steps keeps the error at rounding level.
 
 </details>
 
 ## Build It
 
-Three small helpers check that a matrix is a true rotation, undo a pose, and repair a drifting rotation.
+Three helpers check that a matrix is a true rotation, undo a pose, and repair a drifting rotation.
 
 ```python
 def is_rotation(R, tol=1e-9):
@@ -87,6 +94,6 @@ Sources: Craig, *Introduction to Robotics*, 3rd ed., ch. 2.
 
 ## Exercises
 
-1. Turn then shift a point, swap the order, and compare.
-2. Multiply a tiny turn by itself many thousand times, then run the rotation check.
-3. Write `compose` that multiplies a list of poses.
+1. Turn then shift a point. Swap the order.
+2. In `code/main.py`, start with `R = step = rot_z(0.001).astype(np.float32)`, repeat `R = R @ step` 20,000 times, print `is_rotation(R)`.
+3. Write `compose` to multiply many poses.

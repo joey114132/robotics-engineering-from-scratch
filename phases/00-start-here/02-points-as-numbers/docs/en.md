@@ -34,7 +34,7 @@ To find how far apart two points are, find the gap across and the gap up. The st
 
 ![Distance recipe](../assets/diagram-distance-recipe.png)
 
-*Subtract to get the two gaps, then the diagonal gives the distance.*
+*Subtract to get the two gaps. Square each, add them, and take the square root. For gaps 3 and 4: 9 + 16 = 25, and the root of 25 is 5.*
 
 <details><summary>The math (optional)</summary>
 

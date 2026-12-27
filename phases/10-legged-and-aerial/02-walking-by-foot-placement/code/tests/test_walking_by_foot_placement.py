@@ -63,3 +63,13 @@ def test_walk_matches_scipy_integration_of_the_first_step():
     r = m.walk(3, T, H, VT)
     s = integrate.solve_ivp(lambda t, y: [y[1], 9.81 / H * (y[0] - 0.0)], (0, T), [0.0, 0.0], rtol=1e-10, atol=1e-12)
     assert np.isclose(r["x_end"][0], s.y[0, -1], atol=1e-8)
+
+
+def test_5_percent_short_settles_at_0_67_but_a_fixed_short_step_runs_away():
+    r = m.walk(40, 0.4, 0.9, 0.6, step_scale=0.95, x0=-0.05, v0=0.3)
+    assert round(float(r["v_end"][-1]), 2) == 0.67
+    x, v, foot = -0.105, 0.6, 0.0
+    for _ in range(10):
+        x, v = m.lipm_state(x, v, foot, 0.4, 0.9)
+        foot += 0.20
+    assert v > 100

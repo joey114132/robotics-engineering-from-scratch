@@ -23,7 +23,7 @@ A robot joint shook, so someone turned up the push and brake strengths (the gain
 
 ## The Concept
 
-Most robot joints use PID control, so know what each part does and where it fails. P pushes in proportion to the error, D brakes in proportion to the speed, and I adds up the error over time.
+Most robot joints use PID control. P pushes in proportion to the error, D brakes in proportion to the speed, and I adds up the error over time.
 
 ![Three terms, one limit](../assets/diagram-pid-structure.png)
 
@@ -50,6 +50,8 @@ But I keeps adding even when the motor is at its limit, then overshoots to pay t
 ![Raised gains](../assets/fig-raised-gains.png)
 
 *Too-high gains flip the command each step.*
+
+The loop check is one number: how many times bigger the worst motion pattern gets each tick. Above 1, it grows.
 
 <details><summary>The math (optional)</summary>
 
@@ -89,6 +91,16 @@ Sources: [control_toolbox docs](https://control.ros.org/master/doc/control_toolb
 
 ## Exercises
 
-1. Remove the clamp and watch the overshoot.
-2. Raise `kd` until the command flips each step.
+1. Remove the clamp: run this, then change `True` to `False`.
+
+```bash
+(cd phases/03-dynamics-and-control/04-pid-and-tuning/code && python3 -c "from main import *; print(overshoot(simulate(1,2,100,300,20,1e-3,12000,q_des=2,umax=20,anti_windup=True)[0],2))")
+```
+
+2. Raise `kd` (the `2` below) until the command flips each step, so the count reaches 99.
+
+```bash
+(cd phases/03-dynamics-and-control/04-pid-and-tuning/code && python3 -c "from main import *; u=simulate(0.02,0.1,400,0,2,1e-3,400,umax=5)[1]; print((u[-100:-1]*u[-99:]<0).sum())")
+```
+
 3. Lower `kd` until the buzzing stops.

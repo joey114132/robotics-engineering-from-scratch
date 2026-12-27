@@ -31,6 +31,14 @@
 
 *하나의 torque로 가는 두 길입니다. 둘이 다르면 한쪽에 버그가 있습니다.*
 
+에너지에서 `M`을 읽으려면 joint 하나만 1 rad/s로 돌립니다. 대각선 숫자는 그 에너지의 두 배입니다. 그다음 둘 다 돌립니다. 대각선이 아닌 숫자는 하나씩 돌린 두 에너지보다 더 나온 만큼입니다. 이 레슨의 팔(link 1 kg과 1.5 kg)은 이렇습니다.
+
+```text
+elbow straight    elbow at 90 degrees
+1.08   0.41       0.63   0.185
+0.41   0.185      0.185  0.185
+```
+
 [![혼자 돌 때와 함께 돌 때의 에너지](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
 *관절 하나만 돌 때의 막대와 둘이 함께 돌 때의 막대를 비교하세요. 차이가 잡아당김입니다.*
@@ -52,7 +60,6 @@
 이 레슨의 팔(1 kg과 1.5 kg)이 `q = (0.3, 1.0)`에서 1 rad/s로 돌 때를 봅니다. 관절 1만 돌리면 `T = 0.437`이므로 `M11 = 0.873`입니다. 관절 2만 돌리면 `T = 0.0925`이므로 `M22 = 0.185`입니다. 둘을 함께 돌리면 `T = 0.836`이라서 `M12 = 0.307`입니다.
 `h`의 부호가 틀리면 에너지가 십분의 몇 J씩 흔들립니다.
 빠른 움직임의 torque `h`는 Coriolis torque와 centripetal torque라고 부릅니다.
-`M`은 성분을 하나씩 만듭니다. 대각 성분은 해당 관절만 속도 1로 돌렸을 때 에너지의 두 배이고 `M12`는 함께 돌릴 때의 에너지에서 각자 돌릴 때의 에너지 둘을 뺀 값입니다.
 
 </details>
 
@@ -66,11 +73,12 @@ M = [[2*T(e0), off], [off, 2*T(e1)]]
 tau = M @ qdd + dMdt @ qd - dTdq          # dMdt, dTdq by central differences
 ```
 
-`kinetic()`은 에너지를 만들고 `lagrange_tau()`와 `newton_euler()`는 각각 두 길입니다. 테스트는 행렬이 대칭 양정치인지, 두 길이 무작위 상태 20개에서 일치하는지, 부호를 뒤집으면 에너지 테스트가 실패하는지 확인합니다.
+`kinetic()`은 에너지를 만들고 `lagrange_tau()`와 `newton_euler()`는 각각 두 길입니다. 테스트는 두 길의 답이 같은지, 부호를 뒤집으면 에너지 테스트가 실패하는지 확인합니다.
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/03-dynamics-and-control/07-deriving-arm-dynamics -q
+python3 phases/03-dynamics-and-control/07-deriving-arm-dynamics/code/main.py
 python3 phases/03-dynamics-and-control/07-deriving-arm-dynamics/code/figure.py
 ```
 

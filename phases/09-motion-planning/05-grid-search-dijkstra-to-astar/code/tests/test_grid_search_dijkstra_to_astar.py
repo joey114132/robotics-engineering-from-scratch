@@ -117,3 +117,19 @@ def test_an_overestimating_heuristic_takes_the_tempting_gap_and_pays_for_it():
     assert cost(m.search(g, s, t, 1.0)[0]) == 26  # round the bottom: 5 + 16 + 5
     greedy = cost(m.search(g, s, t, 4.0)[0])
     assert greedy == 36 and greedy <= 4 * 26  # through the near top gap, then all the way down
+
+
+def run_main(*edit):
+    import pathlib, subprocess, sys
+    src = (pathlib.Path(__file__).resolve().parents[1] / "main.py").read_text()
+    if edit:
+        assert edit[0] in src
+        src = src.replace(*edit)
+    return subprocess.run([sys.executable, "-c", src], capture_output=True, text=True, check=True).stdout
+
+
+def test_the_demo_prints_the_trap_map():
+    out = run_main()
+    assert "trap map, w=0: path cost 26, expanded 153" in out
+    assert "trap map, w=1: path cost 26, expanded 115" in out
+    assert "trap map, w=4: path cost 36, expanded 95" in out

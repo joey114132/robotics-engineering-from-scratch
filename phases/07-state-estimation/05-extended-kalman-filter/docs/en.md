@@ -14,7 +14,7 @@ A robot drives along a curved path and measures how far a post is. A filter, the
 - **Linearise**: replace a curve by its straight-line approximation at one point.
 - **Heading**: the direction the robot faces.
 - **Jacobian (`F`, `H`)**: a table of slopes. It says how much the filter's prediction changes when the robot's position and heading change a little.
-- **Landmark**: a post at a known place that the robot measures.
+- **Landmark**: a post at a known place that the robot measures. A bearing (direction) difference is wrapped into -180° to 180°, so 359° means -1°.
 - **NEES**: a score for whether the filter's doubt matches its real error. An honest filter scores about 3 here, one per value it tracks.
 
 ## The Problem
@@ -87,4 +87,4 @@ Sources: robot_localization state estimation nodes, https://docs.ros.org/en/melo
 
 1. Drop the minus sign in `jac_f` (the motion Jacobian) and watch NEES.
 2. Add a second landmark and watch NEES.
-3. Make the motion-noise number `Q` four times bigger and compare NEES.
+3. Multiply the motion noise by 4 (`4 * G @` in `predict`). NEES below 3 means too much doubt.

@@ -25,7 +25,7 @@ A stiff robot arm fights every touch with full force. A robot handing you a cup 
 
 ## The Concept
 
-A robot near people must give way when touched, so we choose how hard each joint pushes back. The joint acts like a spring with a damper: the farther you push, the harder it pushes back, and the damper decides whether the arm wobbles or settles smoothly.
+The joint acts like a spring with a damper: the farther you push, the harder it pushes back.
 
 ![Spring, damper, gravity](../assets/diagram-impedance-structure.png)
 
@@ -43,7 +43,9 @@ A stiffer spring moves less for the same push. The damper changes how the arm ge
 
 ![Choosing K and D](../assets/diagram-impedance-recipe.png)
 
-*Pick stiffness, then damping, then check the full sampling limit in the math fold.*
+*Pick stiffness, then damping, then check both against the loop.*
+
+The loop holds each command for one step `dt`, so check stiffness and damping together: `dt^2 K/J + 2 dt D/J < 4`, where `J` is the joint's inertia. The damper check alone misses a stiff spring.
 
 <details><summary>The math (optional)</summary>
 

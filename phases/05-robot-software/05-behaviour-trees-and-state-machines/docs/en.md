@@ -27,7 +27,7 @@ Real tasks often fail halfway, so a task needs a place to remember where it was.
 
 ![A fetch task as a tree](../assets/diagram-fetch-tree.png)
 
-*The grasp sits under a Retry, so a miss does not end the task.*
+*One Sequence runs go to crate, Grasp, go to bin, release. A Retry wraps Grasp, so a miss does not end the task.*
 
 Every cycle the tree is ticked and each step answers `success`, `failure` or `running`. A Sequence stops at the first failure, a Fallback at the first success, and both resume at the step that said running. A Retry wraps one step and tries it again after a failure.
 

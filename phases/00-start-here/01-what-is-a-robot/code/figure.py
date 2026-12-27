@@ -18,9 +18,9 @@ def main():
     run = m.drive(seconds=6.0)
     t = [i * m.DT for i in range(len(run["position"]))]
     blind, p = [], 0.0
-    for _ in t:
+    for s in t:
         blind.append(p)
-        p = m.act(p, m.SPEED)
+        p = m.act(p, m.SPEED if s < 4.0 - m.DT / 2 else 0.0)
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 5.2))
     a1.plot(t, run["position"], color=BLUE, lw=2.5, label="loop car (senses the wall)")
     a1.plot(t, blind, color=ORANGE, lw=2, label="blind car (drives 4 s, then stops)")

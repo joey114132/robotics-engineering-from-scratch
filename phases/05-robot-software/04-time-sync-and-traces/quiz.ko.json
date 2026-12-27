@@ -50,7 +50,7 @@
  {
   "id": 5,
   "stage": "post",
-  "question": "자동차 trace를 읽는데 intent는 이동을 요구했지만 한 줄에서 pre와 post가 같습니다. reader는 무엇을 보고합니까?",
+  "question": "자동차 trace를 읽는데 intent는 이동을 요구했지만 한 줄에서 `pre`(전 상태)와 `post`(후 상태)가 같습니다. reader는 무엇을 보고합니까?",
   "options": [
    "not_executed, 실행되지 않은 step",
    "no_motion, 실행됐지만 변화가 없는 step",

@@ -31,6 +31,8 @@
 
 *projection은 3D 점을 pixel로 바꾸고 depth를 잃습니다.*
 
+점의 pixel은 principal point에서 `fx*x/z`만큼 떨어져 있습니다. `fx`는 pixel 단위 focal length, `x`는 옆 거리, `z`는 앞 거리입니다. 두 배 멀어지면 이 값은 절반입니다. 그래서 pixel 하나의 오차는 옆으로 `z/fx` m입니다.
+
 pixel은 시선 하나일 뿐입니다. 그 시선 위의 모든 점이 같은 pixel에 찍히므로 어느 점을 뜻하는지는 거리가 정합니다. 컵 가장자리 pixel에 벽의 거리를 쓰면 점이 시선을 따라 밀립니다.
 
 [![depth가 너무 큰 컵 두 개](../assets/clip-example.jpg)](../assets/clip-example.mp4)

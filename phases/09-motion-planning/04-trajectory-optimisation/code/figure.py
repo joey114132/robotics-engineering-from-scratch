@@ -14,7 +14,7 @@ _spec = importlib.util.spec_from_file_location("opt_main", HERE / "main.py")
 m = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(m)
 
-BLUE, ORANGE, GREY = "#0072B2", "#D55E00", "#555555"
+BLUE, ORANGE, GREY, GREEN = "#0072B2", "#D55E00", "#555555", "#009E73"
 OBS = [(np.array([3.5, 0.3]), 1.0), (np.array([7.0, -0.5]), 1.0)]
 MARGIN = 0.4
 OUT = HERE.parent / "assets"
@@ -35,7 +35,7 @@ def main():
         a1.add_patch(Circle(c, r, color=GREY, alpha=0.4))
         a1.add_patch(Circle(c, r + MARGIN, fill=False, ls="--", ec=GREY))
     a1.plot(X0[:, 0], X0[:, 1], "o-", color=ORANGE, ms=6, lw=2, label="before: jagged, inside obstacles")
-    a1.plot(X[:, 0], X[:, 1], "o-", color=BLUE, ms=6, lw=2.8, label="after 4000 steps")
+    a1.plot(X[:, 0], X[:, 1], "o-", color=GREEN, ms=6, lw=2.8, label="after 4000 steps")
     a1.set_aspect("equal")
     a1.set_xlim(-0.3, 10.3)
     a1.set_ylim(-2.3, 2.3)

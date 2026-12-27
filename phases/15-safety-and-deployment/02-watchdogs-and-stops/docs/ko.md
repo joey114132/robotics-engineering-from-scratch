@@ -25,7 +25,7 @@ watchdog은 작업대 위 로봇 팔을 조종하는 프로그램이 규칙적�
 
 ## 개념
 
-소프트웨어는 죽기도 하므로 실제 로봇은 소프트웨어가 조용해지면 스스로 멈출 수 있어야 합니다. 팔은 timeout 동안 계속 움직이고 그다음 제동에 거리가 더 듭니다. 둘을 합친 거리가 hard stop까지 남은 거리 안에 들어와야 합니다.
+팔은 timeout 동안 계속 움직이고 그다음 제동에 거리가 더 듭니다. 둘을 합친 거리가 hard stop까지 남은 거리 안에 들어와야 합니다. 제동 거리는 `v x v / (2a)`입니다. 2 rad/s에서 `a = 8`이면 0.25 rad입니다. 여유가 0.5 rad이면 timeout 몫은 0.25 rad이라서 길어야 0.125초입니다.
 timeout이 길면 위험하고 너무 짧으면 팔이 이유 없이 멈춥니다.
 
 ![watchdog 흐름](../assets/diagram-watchdog-flow.png)
@@ -69,7 +69,7 @@ def stop_distance(v, a):
 def max_timeout(room, v, a):
     t = (room - stop_distance(v, a)) / v
     if t <= 0:
-        raise ValueError("braking alone needs more room than is free")
+        raise ValueError(f"braking alone needs {stop_distance(v, a):.3f} but only {room:.3f} is free")
     return t
 ```
 

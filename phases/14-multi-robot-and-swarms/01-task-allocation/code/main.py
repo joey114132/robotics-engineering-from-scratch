@@ -58,6 +58,10 @@ def hungarian(C) -> list:
 
 
 if __name__ == "__main__":
+    rng = np.random.default_rng(3875)  # the five cars and five pads in the pictures, on a 2.7 m floor
+    C = cost_matrix(2.7 * rng.random((5, 2)), 2.7 * rng.random((5, 2)))
+    for name, a in (("greedy", greedy(C)), ("hungarian", hungarian(C))):
+        print(f"five cars, {name}: {total(C, a):.1f} m, cars 1 to 5 take pads {[j + 1 for j in a]}")
     rng = np.random.default_rng(0)
     C = cost_matrix(rng.random((8, 2)), rng.random((8, 2)))
-    print(total(C, greedy(C)), total(C, hungarian(C)))
+    print("random floor: greedy", total(C, greedy(C)), "hungarian", total(C, hungarian(C)))

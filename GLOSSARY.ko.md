@@ -57,16 +57,16 @@
 | **Cost weights** | 오차와 노력에 벌점을 얼마나 줄지 정하는 숫자들입니다. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/ko.md) |
 | **Count** | encoder가 알려 주는 한 단계입니다. 여기서는 홈 모서리 하나가 센서를 지나간 것입니다. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/ko.md) |
 | **Counterexample** | 기울기가 양수인 상태 하나입니다. 이 에너지 같은 수는 시험을 통과하지 못하지만 다른 수는 통과할 수 있습니다. | [03-09](phases/03-dynamics-and-control/09-lyapunov-stability/docs/ko.md) |
-| **Covariance (`P`)** | 추정이 얼마나 불확실한지입니다. 숫자 하나라면 퍼짐을 제곱한 값입니다. | [07-02](phases/07-state-estimation/02-kalman-filter/docs/ko.md) |
+| **Covariance (`P`)** | 추정이 얼마나 불확실한지입니다. 숫자 하나라면 퍼짐을 제곱한 값입니다. 측정이 들어오면 줄어듭니다. 줄어드는 양은 읽은 숫자가 아니라 noise 크기가 정합니다. | [07-02](phases/07-state-estimation/02-kalman-filter/docs/ko.md) |
 | **CPR** | 한 바퀴당 count 수입니다. 한 바퀴가 몇 단계인지 알려 줍니다. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/ko.md) |
 | **Crossover** | 변화의 빠르기를 초당 진동 수(Hz)로 나타냈을 때 gyro와 가속도계의 비중이 같아지는 지점입니다. | [07-04](phases/07-state-estimation/04-complementary-filter/docs/ko.md) |
 | **Curvature (`k`)** | 경로가 얼마나 급하게 굽는지입니다. 급하게 돌수록 curvature가 큽니다. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/ko.md) |
 | **DAgger** | learner가 달리면 전문가가 learner가 닿은 위치마다 맞는 움직임을 표시합니다. 그 표시를 학습 데이터에 합칩니다. | [13-02](phases/13-learning-for-robots/02-behaviour-cloning-pitfalls/docs/ko.md) |
-| **Damped least squares** | 작은 오차를 받아들여서 속도가 상한을 넘지 않게 하는 joint 속도 계산법입니다. | [02-04](phases/02-manipulator-kinematics/04-singularities/docs/ko.md) |
+| **Damped least squares** | 정확도를 일부 포기해서 속도가 상한을 넘지 않게 하는 joint 속도 계산법입니다. | [02-04](phases/02-manipulator-kinematics/04-singularities/docs/ko.md) |
 | **Damper** | 속도에 비례하는 torque로 속도를 거슬러 미는 브레이크입니다. | [03-01](phases/03-dynamics-and-control/01-the-sampling-limit/docs/ko.md) |
 | **Damping (`D`)** | 속도를 거스르는 저항입니다. | [03-03](phases/03-dynamics-and-control/03-impedance-control/docs/ko.md) |
 | **Damping gain (`kd`)** | damper가 얼마나 세게 브레이크를 거는지입니다. | [03-01](phases/03-dynamics-and-control/01-the-sampling-limit/docs/ko.md) |
-| **Damping ratio (`zeta`)** | damper가 관절을 얼마나 세게 가라앉히는지입니다. 1이면 미끄러지듯 멈추고 1보다 작으면 출렁입니다. | [03-03](phases/03-dynamics-and-control/03-impedance-control/docs/ko.md) |
+| **Damping ratio (`zeta`)** | damper가 관절의 출렁임을 얼마나 세게 줄이는지입니다. 1이면 미끄러지듯 멈추고 1보다 작으면 출렁입니다. | [03-03](phases/03-dynamics-and-control/03-impedance-control/docs/ko.md) |
 | **Damping term** | 속도가 클수록 세지는 브레이크라서 빠른 관절을 더 세게 제동합니다. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/ko.md) |
 | **Deadbeat** | 한 걸음 만에 목표 속도에 이르고 그대로 유지하는 규칙입니다. | [10-02](phases/10-legged-and-aerial/02-walking-by-foot-placement/docs/ko.md) |
 | **Deadline** | 한 cycle이 끝나야 하는 시각입니다. | [05-03](phases/05-robot-software/03-control-loop-jitter/docs/ko.md) |
@@ -190,7 +190,7 @@
 | **Kinetic energy** | 어떤 것이 움직이기 때문에 갖는 에너지입니다. | [03-07](phases/03-dynamics-and-control/07-deriving-arm-dynamics/docs/ko.md) |
 | **Lag** | 조향 명령 뒤에 바퀴가 따라오기까지의 지연입니다. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/ko.md) |
 | **Lagrange equation** | 팔의 움직임 에너지를 관절 torque로 바꾸는 규칙입니다(수학은 접힌 부분에 있습니다). | [03-07](phases/03-dynamics-and-control/07-deriving-arm-dynamics/docs/ko.md) |
-| **Landmark** | 로봇이 재는 위치를 아는 기둥입니다. | [07-05](phases/07-state-estimation/05-extended-kalman-filter/docs/ko.md) |
+| **Landmark** | 로봇이 재는 위치를 아는 기둥입니다. 기둥 방향(bearing)의 차이는 -180°에서 180° 안으로 wrap해서 359°는 -1°로 봅니다. | [07-05](phases/07-state-estimation/05-extended-kalman-filter/docs/ko.md) |
 | **Latency** | 무언가를 잰 뒤 모터가 그것에 반응하기까지 걸리는 지연입니다. | [04-04](phases/04-actuators-and-sensors/04-latency-budget/docs/ko.md) |
 | **Law of cosines** | 삼각형의 세 변 길이로부터 각도를 구하는 규칙입니다. | [02-02](phases/02-manipulator-kinematics/02-inverse-kinematics-2link/docs/ko.md) |
 | **Learned policy** | 로봇이 본 것을 행동으로 바꾸는 학습된 모델입니다. | [16-03](phases/16-capstones/03-learned-policy-with-safety-wrapper/docs/ko.md) |
@@ -202,7 +202,7 @@
 | **Link** | 두 joint 사이의 단단한 막대입니다. 휘거나 늘어나지 않습니다. | [00-04](phases/00-start-here/04-joints-and-links/docs/ko.md) |
 | **Local minimum** | 작은 움직임으로는 오차가 더 줄지 않는 막다른 곳입니다. 답이 틀렸는데도 더는 줄지 않습니다. | [08-05](phases/08-mobile-robots/05-icp-scan-matching/docs/ko.md) |
 | **Log-odds (`L`)** | 칸 하나의 증거 점수입니다. 양수면 막혀 있을 가능성이 높고 음수면 비어 있을 가능성이 높으며 0은 모른다는 뜻입니다. | [08-03](phases/08-mobile-robots/03-occupancy-grid-and-slam-idea/docs/ko.md) |
-| **Lookahead (`Ld`)** | 그 거리의 최솟값입니다. 로봇에서 곧게 잰 거리이며 조절하는 값은 이것 하나입니다. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/ko.md) |
+| **Lookahead (`Ld`)** | 겨냥하는 점이 로봇에서 적어도 이만큼 떨어져야 한다는 거리입니다. 곧게 잰 거리이며 조절하는 값은 이것 하나입니다. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/ko.md) |
 | **Loop** | 계속 되풀이되는 단계입니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
 | **Loop closure** | 이미 지난 곳을 알아보는 일입니다. 스프링이 하나 더 생깁니다. | [08-06](phases/08-mobile-robots/06-pose-graph-and-loop-closure/docs/ko.md) |
 | **LQR** | 모델과 cost weights로부터 feedback gain을 계산하는 방법입니다. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/ko.md) |
@@ -279,7 +279,7 @@
 | **rad/s** | 초당 radian으로 나타낸 회전 속도입니다. 한 바퀴는 약 6.28 radian입니다. | [08-01](phases/08-mobile-robots/01-differential-drive-and-odometry/docs/ko.md) |
 | **Radian** | 한 바퀴가 약 6.28인 각도 단위입니다. 코드는 이 단위를 씁니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
 | **Radian (rad)** | 각도의 단위로 한 바퀴가 약 6.28입니다. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/ko.md) |
-| **RANSAC** | 무작위 점으로 평면을 여러 번 만들어 보고 가까운 점이 가장 많은 평면을 고르는 방법입니다. | [06-03](phases/06-perception-and-calibration/03-depth-and-point-clouds/docs/ko.md) |
+| **RANSAC** | 무작위 점으로 평면을 여러 번 만들어 보고 가까운 점이 가장 많은 평면을 고르는 방법입니다. 절반이 나쁜 점이면 35번 뽑을 때 99% 확률로 깨끗한 세 점이 한 번은 나옵니다. | [06-03](phases/06-perception-and-calibration/03-depth-and-point-clouds/docs/ko.md) |
 | **Rate limit** | tick 한 번에 명령이 바뀔 수 있는 크기의 상한입니다. | [13-04](phases/13-learning-for-robots/04-learned-policy-safety-wrapper/docs/ko.md) |
 | **Ray** | pixel을 지나는 시선입니다. 그 위의 모든 점이 같은 pixel에 찍힙니다. | [06-01](phases/06-perception-and-calibration/01-pinhole-camera/docs/ko.md) |
 | **Reach band** | 팔이 닿을 수 있는 목표의 띠입니다. 두 link 길이의 차보다 가깝지 않고 합보다 멀지 않은 곳입니다. | [02-02](phases/02-manipulator-kinematics/02-inverse-kinematics-2link/docs/ko.md) |
@@ -303,7 +303,7 @@
 | **Rotation matrix** | 점과 곱하면 점을 돌려 주는 작은 숫자 표입니다. | [00-05](phases/00-start-here/05-turning-a-point/docs/ko.md) |
 | **Round trip** | 요청이 나가고 응답이 돌아오는 데 걸리는 시간입니다. | [05-04](phases/05-robot-software/04-time-sync-and-traces/docs/ko.md) |
 | **RRT** | rapidly-exploring random tree입니다. 무작위 지점을 향해 짧은 걸음의 가지를 키우는 방법입니다. | [09-02](phases/09-motion-planning/02-rrt/docs/ko.md) |
-| **Rub (`c`)** | 움직임의 반대 방향으로 일정하게 작용하는 저항입니다. | [12-03](phases/12-simulation-and-sim-to-real/03-system-identification/docs/ko.md) |
+| **Rub (`c`)** | 늘 같은 세기로 움직임을 막는 마찰입니다. | [12-03](phases/12-simulation-and-sim-to-real/03-system-identification/docs/ko.md) |
 | **Safety wrapper** | policy와 모터 사이에 놓여 모든 명령을 제한하는 고정된 층입니다. | [13-04](phases/13-learning-for-robots/04-learned-policy-safety-wrapper/docs/ko.md) |
 | **Sag** | 팔이 명령한 각도보다 얼마나 아래(또는 위)에 머무는지입니다. | [03-02](phases/03-dynamics-and-control/02-gravity-compensation/docs/ko.md) |
 | **Sampler** | 평균 대신 시연 하나를 무작위로 고르는 방식입니다. | [13-06](phases/13-learning-for-robots/06-multimodal-demos-and-action-chunks/docs/ko.md) |
@@ -326,7 +326,7 @@
 | **Slope (`vdot`)** | 시스템이 움직이면서 에너지 같은 수가 얼마나 빨리 변하는지입니다. | [03-09](phases/03-dynamics-and-control/09-lyapunov-stability/docs/ko.md) |
 | **Speed** | 1초 동안 얼마나 움직이는지입니다. | [00-06](phases/00-start-here/06-time-steps/docs/ko.md) |
 | **Speed-first update** | 속도를 먼저 갱신하고 새 속도로 움직이는 integrator입니다. | [12-02](phases/12-simulation-and-sim-to-real/02-timestep-and-solver/docs/ko.md) |
-| **Spread** | 움직임의 축들이 서로 얼마나 다른 쪽을 가리키는지입니다. | [06-04](phases/06-perception-and-calibration/04-hand-eye-calibration/docs/ko.md) |
+| **Spread** | 움직임의 축들이 서로 얼마나 다른 쪽을 가리키는지입니다. 경고 숫자는 두 번째 singular value를 첫 번째로 나눈 값이고, 축이 평행하면 0에 가까워집니다. | [06-04](phases/06-perception-and-calibration/04-hand-eye-calibration/docs/ko.md) |
 | **Stable** | 윙윙거리거나 폭주하지 않고 가라앉는 loop입니다. | [03-04](phases/03-dynamics-and-control/04-pid-and-tuning/docs/ko.md) |
 | **Stale observation** | wrapper가 허용하는 것보다 오래된 카메라 화면입니다. | [16-03](phases/16-capstones/03-learned-policy-with-safety-wrapper/docs/ko.md) |
 | **Stance** | 한 발이 땅에 닿아 있는 시간입니다. | [10-02](phases/10-legged-and-aerial/02-walking-by-foot-placement/docs/ko.md) |
@@ -374,7 +374,7 @@
 | **Transform (`T`)** | 회전과 이동을 한 표에 담은 4x4 행렬입니다. | [01-01](phases/01-math-foundations/01-rotations-and-se3/docs/ko.md) |
 | **Transform (`X`)** | gripper를 기준으로 카메라가 어느 쪽으로 돌아 있고 얼마나 떨어져 있는지입니다. | [06-04](phases/06-perception-and-calibration/04-hand-eye-calibration/docs/ko.md) |
 | **Transform name (`T_to_from`)** | transform이 어느 frame에서 어느 frame으로 바꾸는지 알려 주는 이름입니다. | [01-04](phases/01-math-foundations/04-frames-and-transform-trees/docs/ko.md) |
-| **Transform tree** | 모든 frame이 부모 frame 하나에 매달린 지도입니다. | [01-04](phases/01-math-foundations/04-frames-and-transform-trees/docs/ko.md) |
+| **Transform tree** | frame마다 부모 frame이 하나씩만 있는 지도입니다. | [01-04](phases/01-math-foundations/04-frames-and-transform-trees/docs/ko.md) |
 | **Translation** | 돌림이 아니라 직선으로 옮기는 이동입니다. | [06-04](phases/06-perception-and-calibration/04-hand-eye-calibration/docs/ko.md) |
 | **Transpose (`.T`)** | 행렬의 행과 열을 맞바꿉니다. | [00-07](phases/00-start-here/07-python-env-and-numpy/docs/ko.md) |
 | **Transpose (`J^T`)** | 같은 행렬의 행과 열을 맞바꾼 것입니다. | [02-03](phases/02-manipulator-kinematics/03-jacobian-and-velocity/docs/ko.md) |

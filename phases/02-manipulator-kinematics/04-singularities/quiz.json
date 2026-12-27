@@ -57,7 +57,7 @@
    "Near a singularity the tip lags the command"
   ],
   "answer": 2,
-  "explanation": "Near a singularity the tip cannot follow the command exactly while the joint speed stays bounded, so damping accepts a small error and the tip lags."
+  "explanation": "Near a singularity the tip cannot follow the command exactly while the joint speed stays bounded, so damping gives up part of the command and the tip falls behind."
  },
  {
   "id": 6,

@@ -85,6 +85,6 @@ python3 phases/15-safety-and-deployment/03-limits-at-every-layer/code/main.py
 
 ## 연습 문제
 
-1. 모터가 얼마나 세게 밀 수 있는지(토크)의 한계를 점검에 넣으세요.
+1. `code/main.py`의 `MISMATCHED`에서 planner의 `tau=None`(토크 한계 없음)을 `tau=12.0`으로 바꾸세요. 점검이 어떤 줄을 새로 찍나요?
 2. 모든 계층에 가속도 한계를 추가하세요.
 3. 점검은 왜 같은 한계를 허용하나요?

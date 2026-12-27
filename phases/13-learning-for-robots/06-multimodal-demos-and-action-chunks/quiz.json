@@ -2,14 +2,14 @@
  {
   "id": 1,
   "stage": "pre",
-  "question": "Half your rover's demos go above the pillar and half below it. What does a mean policy do at the start?",
+  "question": "Half your rover's demos go left of the pillar and half right of it. What does a mean policy do at the start?",
   "options": [
    "Heads straight at the pillar",
-   "Picks above or below at random",
+   "Picks left or right at random",
    "Stops just short of the pillar"
   ],
   "answer": 0,
-  "explanation": "The mean of \"above\" and \"below\" is straight ahead, so the rover heads at the pillar, a move nobody demonstrated."
+  "explanation": "The mean of \"left\" and \"right\" is straight ahead, so the rover heads at the pillar, a move nobody demonstrated."
  },
  {
   "id": 2,
@@ -21,7 +21,7 @@
    "The model is too small to fit even one demonstration"
   ],
   "answer": 1,
-  "explanation": "Both demos start from this spot but one goes above and one goes below, so the mean policy averages them. No error has piled up yet."
+  "explanation": "Both demos start from this spot but one goes left and one goes right, so the mean policy averages them. No error has piled up yet."
  },
  {
   "id": 3,
@@ -45,19 +45,19 @@
    "The commands jump to the newer chunk's side"
   ],
   "answer": 0,
-  "explanation": "Averaging an above plan with a below plan gives straight ahead, so each new chunk is chosen to agree with the actions already committed."
+  "explanation": "Averaging a left plan with a right plan gives straight ahead, so each new chunk is chosen to agree with the actions already committed."
  },
  {
   "id": 5,
   "stage": "post",
-  "question": "Your rover's demos split 5 to 1 over and under the pillar. What does the sampler do?",
+  "question": "Your rover's demos split 5 to 1 left and right of the pillar. What does the sampler do?",
   "options": [
-   "Goes over about five times in six, otherwise under",
-   "Goes over every time, since over has the clear majority",
-   "Goes over and under equally, whatever the split"
+   "Goes left about five times in six, otherwise right",
+   "Goes left every time, since left has the clear majority",
+   "Goes left and right equally, whatever the split"
   ],
   "answer": 0,
-  "explanation": "The sampler picks one demo at random, so it follows the 5 to 1 split instead of averaging it, going over about five times in six."
+  "explanation": "The sampler picks one demo at random, so it follows the 5 to 1 split instead of averaging it, going left about five times in six."
  },
  {
   "id": 6,

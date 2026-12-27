@@ -97,3 +97,15 @@ def test_skill_step_prediction_matches_a_run():
     traj = m.run(X0, A, eps, steps)
     d = np.linalg.norm(traj - traj.mean(axis=1, keepdims=True), axis=1)
     assert d[steps] <= f * d[0] and d[steps] > f * d[0] * 0.3 * rho  # the bound holds and is not wildly loose
+
+
+def test_main_says_no_agreement_instead_of_100000_when_the_step_is_too_big():
+    import pathlib
+    import subprocess
+    import sys
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "main.py"
+    src = path.read_text().replace('0.05', '0.3')
+    out = subprocess.run([sys.executable, "-c", src], capture_output=True, text=True, check=True).stdout
+    assert 'ring 0.586 44' in out
+    assert 'complete 8.0 no agreement' in out

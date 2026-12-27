@@ -74,3 +74,17 @@ def test_kdtree_nearest_neighbour_agrees_with_the_brute_force_search_used_here()
     q = np.array([[2.2, 7.7], [8.1, 1.4]])
     brute = [int(np.argmin(np.linalg.norm(nodes - p, axis=1))) for p in q]
     assert list(spatial.cKDTree(nodes).query(q)[1]) == brute
+
+
+def run_main(*edit):
+    import pathlib, subprocess, sys
+    src = (pathlib.Path(__file__).resolve().parents[1] / "main.py").read_text()
+    if edit:
+        assert edit[0] in src
+        src = src.replace(*edit)
+    return subprocess.run([sys.executable, "-c", src], capture_output=True, text=True, check=True).stdout
+
+
+def test_the_demo_says_so_when_it_finds_no_path():
+    out = run_main("np.full(2, 10.0)))", "np.full(2, 10.0)), goal_bias=1)")
+    assert "nodes 10  no path found" in out

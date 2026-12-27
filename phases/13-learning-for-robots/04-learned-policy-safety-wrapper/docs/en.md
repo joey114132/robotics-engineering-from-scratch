@@ -37,7 +37,7 @@ A learned model can surprise you, so a robot that can hurt someone needs a guard
 
 ![Reversed command burst with and without the wrapper](../assets/fig-wrapper-containment.png)
 
-*Without the wrapper a burst of reversed commands throws the car far past its target. With it the car barely moves.*
+*Without the wrapper a burst of reversed commands throws the car far back behind its start. With it the car barely moves.*
 
 [![Cars with arrows](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 

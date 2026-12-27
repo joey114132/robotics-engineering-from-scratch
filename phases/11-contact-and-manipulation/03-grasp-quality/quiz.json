@@ -26,7 +26,7 @@
  {
   "id": 3,
   "stage": "check",
-  "question": "A gripper pinches the box with two frictionless contacts that face each other on one line. How many independent wrench directions do they give?",
+  "question": "A gripper pinches the box with two frictionless contacts that face each other on one line. Count back and forth along one line as one direction. In how many directions can the two push or twist it?",
   "options": [
    "One, along the contact line",
    "Three, as for any planar wrench",
@@ -41,7 +41,7 @@
   "question": "What is the test for force closure?",
   "options": [
    "The contacts sit on opposite sides of the box",
-   "The wrench hull strictly contains the origin",
+   "The 'no net push or twist' point is inside the hull",
    "The squeeze force is well above the weight"
   ],
   "answer": 1,

@@ -66,3 +66,18 @@ def test_closed_form_agrees_with_scipy():
     s = integrate.solve_ivp(lambda t, y: [y[1], w2 * (y[0] - 0.01)], (0, 0.8), [0.02, 0.3], rtol=1e-10, atol=1e-12)
     xc, vc = m.lipm_state(0.02, 0.3, 0.01, 0.8, H)
     assert np.isclose(s.y[0, -1], xc, atol=1e-8) and np.isclose(s.y[1, -1], vc, atol=1e-7)
+
+
+def run_main(*edit):
+    import pathlib, subprocess, sys
+    src = (pathlib.Path(__file__).resolve().parents[1] / "main.py").read_text()
+    if edit:
+        assert edit[0] in src
+        src = src.replace(*edit)
+    return subprocess.run([sys.executable, "-c", src], capture_output=True, text=True, check=True).stdout
+
+
+def test_the_demo_labels_its_numbers():
+    out = run_main()
+    assert "step: body 0.149 m ahead, speed 0.001 m/s" in out
+    assert "no floor" in out.lower()

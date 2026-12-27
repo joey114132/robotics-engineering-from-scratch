@@ -38,7 +38,7 @@
  {
   "id": 4,
   "stage": "check",
-  "question": "로버의 value iteration은 0 < gamma < 1, reward 절댓값 1 이하, V는 0에서 시작합니다. 원하는 오차까지 줄이는 sweep 횟수에 상한이 있는 이유는 무엇입니까?",
+  "question": "value iteration이 정해진 횟수 안의 sweep으로 원하는 만큼 정답에 가까워지는 이유는 무엇입니까?",
   "options": [
    "sweep마다 칸을 하나씩 확정하므로 칸 수만큼 돌면 끝나기 때문입니다",
    "greedy policy가 더는 바뀌지 않으면 V가 고정되기 때문입니다",

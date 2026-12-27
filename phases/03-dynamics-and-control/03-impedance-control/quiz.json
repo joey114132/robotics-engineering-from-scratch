@@ -65,10 +65,10 @@
   "question": "You picked D for a joint driven by a host loop. What else must you check?",
   "options": [
    "That D is larger than K, so the joint cannot ring",
-   "That dt*D/J stays under the sampling limit of the loop",
+   "That K and D together stay under the loop's limit",
    "That the damper torque stays below the gravity torque"
   ],
   "answer": 1,
-  "explanation": "A host loop holds the damper command for a whole tick, so the joint chatters or diverges once dt*D/J passes the limit from lesson 03/01."
+  "explanation": "A host loop holds the command for a whole tick, so spring and damper both count: dt^2 K/J + 2 dt D/J must stay below 4. Checking D alone misses a spring that is too stiff."
  }
 ]

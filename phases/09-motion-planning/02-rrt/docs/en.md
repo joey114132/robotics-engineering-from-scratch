@@ -24,9 +24,9 @@ Picture a robot arm that must reach a goal past an obstacle. A random search fin
 
 ## The Concept
 
-A real robot cannot hand-draw a detour for every new scene, so it finds one by trying.
+A robot cannot hand-draw every detour, so it finds one by trying.
 
-Pick a random spot. Find the closest point of the tree grown so far and take one short step toward the spot. Keep the step only if it touches no obstacle. Repeat until a branch reaches the goal.
+Pick a random spot. Find the closest point of the tree grown so far and take one short step toward the spot. Keep the step only if it touches no obstacle. Repeat until a branch reaches the goal. Aiming only at the goal would get stuck behind the rock.
 
 ![RRT step](../assets/diagram-rrt-loop.png)
 
@@ -36,7 +36,7 @@ Pick a random spot. Find the closest point of the tree grown so far and take one
 
 *The first step ends inside the rock and is dropped. The second is clear.*
 
-The path found this way wanders. Replace any part of it by a straight shortcut whenever the shortcut is free.
+The path wanders, so replace any part by a straight shortcut when it is free.
 
 ![Tree and path](../assets/fig-rrt-tree-path.png)
 
@@ -85,6 +85,10 @@ Sources: [RRT, Wikipedia](https://en.wikipedia.org/wiki/Rapidly-exploring_random
 
 ## Exercises
 
-1. Change how often the goal is sampled and watch the tree.
-2. Make an obstacle very thin. Can a step pass through it without being caught?
-3. Run the shortcut step twice and see whether it helps again.
+1. Try `goal_bias=0`, `0.5` and `1` in `rrt(...)`: 293 nodes, 120, then `no path found` (was 146).
+2. Add a rock `(np.array([2.0, 2.0]), 0.01)` to `obs`. `seg_free` checks whole steps, so none jumps through.
+3. Use `tries=5` in `shortcut`, then shortcut again: 17.29 drops to 17.17.
+
+   ```python
+   print(path_length(shortcut(short, obs, tries=5)))
+   ```

@@ -14,12 +14,12 @@ m = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(m)
 
 H, HALF_FOOT, V0 = 0.9, 0.05, 0.4
-BLUE, ORANGE, GREY = "#0072B2", "#D55E00", "#555555"
+BLUE, ORANGE, GREY, GREEN = "#0072B2", "#D55E00", "#555555", "#009E73"
 
 
 def main():
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5.6))
-    for step, color, label in ((False, ORANGE, "ankle only: falls"), (True, BLUE, "step at 0.1 s: recovers")):
+    for step, color, label in ((False, ORANGE, "ankle only: falls"), (True, GREEN, "step at 0.1 s: recovers")):
         t, x, v = m.fall_or_recover(V0, H, HALF_FOOT, step, T=1.2)
         ax1.plot(t, x, color=color, label=label)
         ax2.plot(t, m.capture_point(x, v, H), color=color, label=label)

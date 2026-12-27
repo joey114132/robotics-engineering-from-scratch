@@ -19,7 +19,7 @@ def split():
         c = d.box(third, 2, row, color)
         d.arrow(a, b)
         d.arrow(b, c)
-    d.note("Half the demos pass above the pillar, half below.", near=a, side="b")
+    d.note("Half the demos pass left of the pillar, half right.", near=a, side="b")
     d.save(OUT / "diagram-average-or-commit.excalidraw")
 
 

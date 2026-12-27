@@ -88,5 +88,5 @@ Sources: Kümmerle et al., g2o: A General Framework for Graph Optimization (ICRA
 ## Exercises
 
 1. Remove the heading error and see whether the closure still helps.
-2. Make the closure spring weaker and watch the error.
+2. Weaken the loop in `world()`: `0.3 * w_loop`, then `0.03 * w_loop`; watch error.
 3. Add a second closure halfway round the square.

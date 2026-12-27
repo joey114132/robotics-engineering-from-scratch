@@ -42,4 +42,4 @@ if __name__ == "__main__":
     g = lambda t: 0.1 if 0.5 <= t < 1.5 else 0.0
     for name, c in (("PD", pd(kp, kd)), ("cascade", cascade(kp / kd, kd, ki))):
         t, th, w, tau = simulate(c, I, 1e-3, 3.0, g, lambda t: 0.0)
-        print(name, "peak deg", round(np.degrees(np.abs(th).max()), 2), "at 1.5 s", round(np.degrees(th[1500]), 2))
+        print(name, "peak deg", round(np.degrees(np.abs(th).max()), 2), "at 1.5 s", round(np.degrees(th[1500]), 2), "lowest after", round(np.degrees(th[1500:].min()), 2))

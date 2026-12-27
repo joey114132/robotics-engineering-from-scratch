@@ -24,13 +24,11 @@ quaternion은 자세를 나타내는 숫자 네 개예요. 네 개의 부호를 
 
 ## 개념
 
-부호 하나가 어긋나면 손목이 먼 쪽으로 돕니다.
-
 [![손목 두 개, 한 자세](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
 *두 손목은 같은 자세로 끝납니다. 파랑은 조금 돌았고 초록은 거기에 한 바퀴를 더 돌았습니다.*
 
-모든 자세에는 quaternion이 두 개 있습니다. 하나를 q라고 하면 네 부호를 모두 뒤집은 다른 하나는 -q입니다.
+quaternion은 돈 각도의 절반을 담습니다. 그래서 한 바퀴를 더 돌면 네 부호가 모두 뒤집힙니다. z축으로 0.1 rad 돌린 것은 q = (0.999, 0, 0, 0.050)입니다. 여기에 한 바퀴를 더 돈 것은 -q = (-0.999, 0, 0, -0.050)입니다. 이 레슨은 (w, x, y, z)로 적고 SciPy는 (x, y, z, w)로 적습니다.
 
 ![q와 -q](../assets/diagram-double-cover.png)
 
@@ -51,7 +49,6 @@ quaternion은 자세를 나타내는 숫자 네 개예요. 네 개의 부호를 
 축 `k` 둘레로 각도 `t`만큼 도는 회전은 quaternion `(cos(t/2), sin(t/2) k)`입니다.
 z축으로 0.1을 돌리면 `q = (0.9988, 0, 0, 0.0500)`이고 한 바퀴를 더하면(`t = 0.1 + 2pi`) `-q = (-0.9988, 0, 0, -0.0500)`이 됩니다.
 `q0 = (1, 0, 0, 0)`과 `-q`의 dot product는 -0.9988이고 음수는 slerp가 먼 길로 돈다는 뜻이므로 뒤집습니다. 보정이 없으면 손목이 354.3도를 돌고 보정이 있으면 5.7도(0.1 rad)를 돕니다. 영상의 바늘은 반각 0.05와 pi + 0.05를 보여 줍니다.
-SciPy는 quaternion의 숫자 네 개를 이 레슨과 다른 순서로 적으므로 라이브러리를 바꿀 때 순서를 확인하세요.
 
 </details>
 
@@ -72,8 +69,6 @@ def slerp(q0, q1, t, fix=True):
     om = np.arccos(min(d, 1.0))
     return (np.sin((1 - t) * om) * q0 + np.sin(t * om) * q1) / np.sin(om)
 ```
-
-전체 파일에는 `quat_mul`, `quat_to_R`, `R_to_quat`이 더 들어 있습니다.
 
 ```bash
 cd robotics-engineering-from-scratch

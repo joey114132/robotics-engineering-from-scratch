@@ -47,4 +47,5 @@ def train(rng, iters=60, batch=32, baseline=True, lr=0.006):
 
 if __name__ == "__main__":
     for base in (False, True):
-        print(base, train(np.random.default_rng(0), baseline=base)[[0, 20, 40, 59]].round(2))
+        curve = train(np.random.default_rng(0), baseline=base)
+        print(base, curve[[0, 20, 40, 59]].round(2), "worst after update 20:", curve[20:].min().round(2))

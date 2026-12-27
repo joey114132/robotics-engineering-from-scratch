@@ -11,17 +11,13 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "assets"
 def tree():
     d = Diagram()
     d.title("A fetch task as a tree")
-    root = d.box("Sequence\nfetch", col=0, row=1, color="purple")
-    a = d.box("Go to\ncrate", col=0, row=0, color="blue")
-    r = d.box("Retry\nup to 3", col=1, row=0, color="yellow")
-    b = d.box("Go to\nbin", col=2, row=0, color="blue")
-    g = d.box("Grasp", col=1, row=1, color="green")
-    c = d.box("Release", col=2, row=1, color="blue")
-    d.arrow(root, a, label="in order")
-    d.arrow(a, r)
-    d.arrow(r, b)
-    d.arrow(b, c)
-    d.arrow(r, g)
+    root = d.box("Sequence\nfetch", col=1, row=0, color="purple")
+    kids = [d.box(t, col=i, row=1, color=c) for i, (t, c) in enumerate(
+        (("1. Go to\ncrate", "blue"), ("2. Retry\nup to 3", "yellow"), ("3. Go to\nbin", "blue"), ("4. Release", "blue")))]
+    g = d.box("Grasp", col=1, row=2, color="green")
+    for k in kids:
+        d.arrow(root, k)
+    d.arrow(kids[1], g)
     d.save(OUT / "diagram-fetch-tree.excalidraw")
 
 

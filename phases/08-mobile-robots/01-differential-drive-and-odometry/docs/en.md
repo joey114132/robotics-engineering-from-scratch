@@ -22,13 +22,13 @@ Its notebook uses the same wrong value, so the path closes on paper.
 
 ## The Problem
 
-Picture a robot driving a square. Its record says it is back at the start, but a tape measure shows 18 cm. The wheels did what they were told, so the settings must be wrong: wheel radius and track width.
+A robot drives a square. Its record says it is back at the start, but a tape measure shows 18 cm. The wheels did what they were told, so the settings must be wrong: wheel radius and track width.
 
 ## The Concept
 
 A robot that trusts a wrong position makes every later plan wrong too.
 
-It counts how much each wheel turned. Equal turns mean a straight line. A faster wheel makes it curve toward the slower side.
+It counts how much each wheel turned. Equal turns mean a straight line. A faster wheel makes it curve toward the slower side. Turning speed is `r (right - left) / b`, using wheel spin speeds.
 
 ![Wheel speeds to pose](../assets/diagram-wheels-to-pose.png)
 
@@ -38,7 +38,7 @@ It counts how much each wheel turned. Equal turns mean a straight line. A faster
 
 *Blue drives straight. Green curves left because its right wheel turns faster.*
 
-Now make the settings slightly wrong. The robot still believes its own record, so the loop closes on paper. In reality the wheels are farther apart than the settings say, so every turn is a little too small and the four sides no longer cancel.
+With slightly wrong settings, the record still shows a closed loop. In reality the wheels are farther apart than the settings say, so every turn is a little too small and the four sides no longer cancel.
 
 ![One hidden gap](../assets/diagram-two-errors.png)
 
@@ -87,6 +87,20 @@ Sources: control.ros.org, diff_drive_controller user doc (jazzy), opened 2026-11
 
 ## Exercises
 
-1. Make the wheels slightly different sizes; watch a line bend.
-2. Drive the square the other way; see which way the gap points.
-3. Make one wheel slip a little. Compare the gap with the radius error and the track-width error.
+1. Speed the right wheel up 1% and watch a straight line bend. Add inside the last block of `main.py`:
+
+   ```python
+   print(dead_reckon(np.full(1000, 10.0), np.full(1000, 10.1), DT, R, B)[-1])
+   ```
+2. Swap the wheels to drive the other way:
+
+   ```python
+   print(dead_reckon(wl, wr, DT, R, B * 1.01)[-1, :2])
+   print(dead_reckon(wr, wl, DT, R, B * 1.01)[-1, :2])
+   ```
+3. Slip the right wheel for one second. Compare with the track and radius rows:
+
+   ```python
+   wr[:100] *= 0.9
+   print(closure_error(wl, wr, DT, R, B))
+   ```

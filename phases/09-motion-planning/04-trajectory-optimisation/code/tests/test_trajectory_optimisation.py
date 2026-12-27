@@ -87,3 +87,16 @@ def test_lbfgs_from_scipy_reaches_a_cost_no_worse_than_plain_gradient_descent():
 
     r = opt.minimize(f, X0[1:-1].ravel(), jac=True, method="L-BFGS-B")
     assert r.fun <= hist[-1] + 1e-3
+
+
+def run_main(*edit):
+    import pathlib, subprocess, sys
+    src = (pathlib.Path(__file__).resolve().parents[1] / "main.py").read_text()
+    if edit:
+        assert edit[0] in src
+        src = src.replace(*edit)
+    return subprocess.run([sys.executable, "-c", src], capture_output=True, text=True, check=True).stdout
+
+
+def test_the_demo_starts_from_a_zigzag():
+    assert "cost 44.56 -> 2.83" in run_main()

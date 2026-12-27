@@ -81,6 +81,6 @@ Real stacks keep limits in the robot's description file (URDF), a controller con
 
 ## Exercises
 
-1. Add a limit on how hard the motor may push (torque) to the check.
+1. In `MISMATCHED` in `code/main.py`, change the planner's `tau=None` (no torque limit) to `tau=12.0`. What new line does the check print?
 2. Add an acceleration limit to every layer.
 3. Why does the check allow equal limits?

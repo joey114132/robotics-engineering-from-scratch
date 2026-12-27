@@ -15,7 +15,7 @@
 - **Singularity**: 완전히 곧게 뻗은 팔처럼 tip이 움직일 수 있는 방향 하나를 잃은 자세입니다.
 - **Jacobian inverse**: 원하는 손의 움직임을 다시 joint 속도로 바꾸는 표입니다.
 - **Manipulability**: tip이 얼마나 자유롭게 움직일 수 있는지 나타내는 점수입니다.
-- **Damped least squares**: 작은 오차를 받아들여서 속도가 상한을 넘지 않게 하는 joint 속도 계산법입니다.
+- **Damped least squares**: 정확도를 일부 포기해서 속도가 상한을 넘지 않게 하는 joint 속도 계산법입니다.
 
 ## 문제
 
@@ -33,7 +33,9 @@
 
 *어깨나 팔꿈치가 돌 때 손이 가는 방향입니다. 완전히 뻗으면 둘이 한 줄로 섭니다.*
 
-해법은 damping입니다. 작은 오차를 받아들여서 joint 속도가 한계 안에 있게 합니다.
+이 팔은 `det J = L1 L2 sin q2`가 0이 될 때 방향 하나를 잃습니다. 팔꿈치가 곧게 펴졌거나 접혔을 때입니다.
+
+해법은 damping입니다. 갈 수 없는 방향은 포기해서 손이 그 방향으로는 거의 멈춥니다. 그러면 joint 속도는 `|v| / (2 lam)`을 넘지 않습니다. `|v|`는 원하는 손 속도이고 `lam`은 damping의 세기입니다.
 
 ![damped least squares가 속도를 제한하는 그림](../assets/diagram-damping.png)
 
@@ -41,7 +43,7 @@
 
 ![joint 속도와 tip 오차](../assets/fig-speed-blowup.png)
 
-*damping이 없으면 속도가 폭발하고 damping이 있으면 조금 뒤처집니다.*
+*damping이 없으면 속도가 폭발합니다. damping이 있으면 곧게 펴졌을 때 오차가 100%가 되어 손이 멈춥니다.*
 
 <details><summary>The math (optional)</summary>
 

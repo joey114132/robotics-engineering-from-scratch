@@ -24,8 +24,8 @@ gravity feedforward는 그 힘을 미리 더해 줘요. 이것이 없으면 cont
 
 ## 개념
 
-실제 로봇 작업은 여러 부품을 이어 붙이므로 작은 부품 하나가 빠져도 작업 전체가 망가질 수 있습니다. 네 부품이 함께 일합니다.
-IK가 자세를 찾고 매끄러운 경로가 그 자세들을 잇고 controller가 그 경로를 따라가고 gravity feedforward가 팔을 받쳐 줍니다. 조용히 일하는 feedforward를 빼면 팔이 처집니다.
+네 부품이 함께 일합니다.
+IK가 자세를 찾고 매끄러운 경로가 그 자세들을 잇고 controller가 그 경로를 따라가고 gravity feedforward가 팔을 받쳐 줍니다. feedforward를 빼면 팔은 대략 중력 토크를 `kp`로 나눈 만큼 처집니다. 6 Nm / 150 = 0.04 rad입니다. 모터가 밀지 않고 마찰도 없으면 올바른 팔 모델은 매번 비슷한 높이까지 흔들립니다.
 
 ![IK, 경로, controller, 팔로 이어진 pick and place 사슬](../assets/diagram-pick-place-system.png)
 
@@ -33,7 +33,7 @@ IK가 자세를 찾고 매끄러운 경로가 그 자세들을 잇고 controller
 
 ![깨진 체인](../assets/diagram-pick-place-broken.png)
 
-*feedforward가 없으면 중력이 팔을 계획에서 끌어내리고 controller는 팔이 처진 뒤에야 되밉니다.*
+*feedforward가 없으면 중력이 팔을 계획에서 끌어내립니다.*
 
 [![팔 둘](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
@@ -45,7 +45,7 @@ IK가 자세를 찾고 매끄러운 경로가 그 자세들을 잇고 controller
 
 ![feedforward가 없으면 끝점이 계획에서 처지는 그래프](../assets/fig-pick-place-sag.png)
 
-*feedforward가 없으면 팁이 계획에서 벗어나 표시를 빗나가므로 검사에 실패합니다.*
+*feedforward가 없으면 검사에 실패합니다.*
 
 <details><summary>The math (optional)</summary>
 
@@ -84,6 +84,6 @@ MuJoCo 같은 시뮬레이터가 팔의 움직임을 대신 계산해 줍니다.
 
 ## 연습 문제
 
-1. feedforward를 90%만 쓰세요. controller가 얼마나 세게 되밀어야 여전히 통과하나요?
+1. feedforward 없이 통과해 보세요. `code/main.py`의 `run(...)` 안에 `kp=300`을 넣고 더 큰 값도 시험하세요. `ff=0.0` 줄이 통과하려면 `kp`가 얼마여야 하나요?
 2. 코드에서 pick 뒤에 link 2에 0.5 kg을 더하세요.
 3. 매끄러운 경로를 속도가 올라가고 일정하게 가다 내려가는 경로로 바꾸세요.

@@ -87,6 +87,11 @@ Sources: Open3D ICP registration tutorial, https://www.open3d.org/docs/latest/tu
 
 ## Exercises
 
-1. Add a little noise to both scans and see how the answer changes.
-2. Start ICP from a guess that is off by some turn. Increase the turn until ICP fails.
-3. Remove a corner of the room and see what happens.
+1. Add noise to both scans above the `for` loop. The gap doubles, but turns 0.2 and 1.0 line up:
+
+   ```python
+   rng = np.random.default_rng(0)
+   ref, cur = ref + rng.normal(0, 0.02, ref.shape), cur + rng.normal(0, 0.02, cur.shape)
+   ```
+2. Change `(0.2, 1.0, 2.6)` to your own turns and find where ICP fails.
+3. Keep one wall: change only the point list in `ROOM` to `[[0, 0], [6, 0]]`, use turn `(0.2,)`, and add `print(t.round(2))` after `icp`. Sideways gives -0.02, not 0.28: the scan slides.

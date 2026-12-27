@@ -81,3 +81,14 @@ def test_slip_near_a_pit_turns_the_policy_away_from_the_short_way():
     a0 = m.greedy(s, m.value_iteration(s, 0.9)[0], 0.9)[s.idx[(1, 0)]]
     a1 = m.greedy(s_slip, m.value_iteration(s_slip, 0.9)[0], 0.9)[s_slip.idx[(1, 0)]]
     assert (a0, a1) == (RIGHT, UP)
+
+
+def test_main_prints_every_arrow_beside_the_pits():
+    import pathlib
+    import subprocess
+    import sys
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "main.py"
+    out = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, check=True).stdout
+    assert 'small map, slip 0.0\nvvvvv\n>>>>G\nXXXX^' in out
+    assert 'small map, slip 0.2\n>>>>v\n^^^>G\nXXXX^' in out

@@ -50,7 +50,7 @@
  {
   "id": 5,
   "stage": "post",
-  "question": "You read your car's trace. One line has pre equal to post though the intent asked for a move. What does the reader report?",
+  "question": "You read your car's trace. In one line, `pre` (the state before) equals `post` (the state after), though the intent asked for a move. What does the reader report?",
   "options": [
    "not_executed, the step never ran",
    "no_motion, ran but nothing changed",

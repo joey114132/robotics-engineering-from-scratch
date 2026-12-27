@@ -14,7 +14,7 @@ A depth camera looks down at a table with a box on it. The arm needs the table's
 - **Point cloud**: a set of 3D points, here made by turning every depth pixel back into a 3D point.
 - **Voxel grid**: small cubes cutting up space. Keeping one averaged point per cube thins the cloud.
 - **Least squares**: a best-fit rule where every point pulls on the plane, and far points pull hardest.
-- **RANSAC**: try planes from random points and keep the one with the most points near it.
+- **RANSAC**: try planes from random points, keep the one with most points near it. Half bad points: 35 tries give 99% odds of a clean one.
 - **Inlier**: a point close enough to a plane to count as lying on it.
 
 ## The Problem
@@ -77,6 +77,6 @@ Sources: [Open3D point cloud tutorial](https://www.open3d.org/docs/release/tutor
 
 ## Exercises
 
-1. Add stray pixels until RANSAC fails.
+1. Add stray pixels until RANSAC fails. In `code/main.py`, try `make_scene(1, flyers=0.5)`, then `0.8`.
 2. Use the helper `ransac_iters` in the code to choose the number of rounds for 60% inliers.
 3. Fit the box top as a second plane.

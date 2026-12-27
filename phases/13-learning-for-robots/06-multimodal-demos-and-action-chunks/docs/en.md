@@ -6,7 +6,7 @@
 
 ## In Plain Words
 
-Half the example drives take a rover above a pillar and half below it. Both work, but averaging them steers straight at the pillar.
+Half the example drives pass a pillar on the left, half on the right. Both work, but averaging them steers straight at the pillar.
 
 A chunk is the next few steps copied from one demonstration, so the rover commits to one side. Where chunks overlap, the old and new plans are blended. If the new one heads the other way, the blend goes straight at the pillar.
 
@@ -20,7 +20,7 @@ A chunk is the next few steps copied from one demonstration, so the rover commit
 
 ## The Problem
 
-Half your demonstrations steer a rover above the pillar, half below. Both are fine, but a policy that averages them drives straight into the pillar.
+Average the left demos with the right ones and the rover drives into the pillar.
 
 ## The Concept
 
@@ -44,13 +44,11 @@ People solve one task in different ways, and a robot copying them must still pic
 
 <details><summary>The math (optional)</summary>
 
-At the start the two demonstrations steer +0.054 and -0.054 sideways, so the mean is 0. Over 50 runs, one-step sampling clears the pillar 98% of the time with jitter 0.034 per step. Chunks of 8 steps, a new one every 4, clear it 100% with jitter 0.011. With chunks of 2 or more, jitter falls under half and all 60 rollouts clear the pillar. Each demonstration's weight comes from a Gaussian kernel (a weight larger for demonstrations closer to where the robot is) on how close it passes. Without a `prefix` (the part of the old chunk the new one must match), the blend can head at the pillar. `SIGMA_A` sets how strongly a new chunk must agree with the old one. If the split is 5 to 1, the sampler goes over about five times in six.
+At the start the two demonstrations steer +0.054 and -0.054 sideways, so the mean is 0. Over 50 runs, one-step sampling clears the pillar 98% of the time with jitter 0.034 per step. Chunks of 8 steps, a new one every 4, clear it 100% with jitter 0.011. With chunks of 2 or more, jitter falls under half and all 60 rollouts clear the pillar. Each demonstration's weight comes from a Gaussian kernel (a weight larger for demonstrations closer to where the robot is) on how close it passes. Without a `prefix` (the part of the old chunk the new one must match), the blend can head at the pillar. `SIGMA_A` sets how strongly a new chunk must agree with the old one. If the split is 5 to 1, the sampler goes left about five times in six.
 
 </details>
 
 ## Build It
-
-`mean_policy` averages nearby demonstrations. `sample_chunk` picks one demonstration instead and returns its next few actions.
 
 ```python
 j = ((P[:, :-1] - x) ** 2).sum(2).argmin(1)            # nearest state in each demo
@@ -76,6 +74,6 @@ Sources (abstracts, 2026-11-10): Zhao et al., arXiv:2304.13705; Chi et al., arXi
 
 ## Exercises
 
-1. Make the demonstrations split 5 to 1. What does the average do?
+1. Split the demos 5 left to 1 right: in `code/main.py`, under the `demos(6, ...)` line, add `P, A = P[[0, 2, 4, 6, 8, 1]], A[[0, 2, 4, 6, 8, 1]]`, indented. The average clears the pillar. Why is an even split dangerous?
 2. Make `SIGMA_A` large, so chunks may disagree, and count test drives that hit the pillar.
 3. Add noise to the actions. At which chunk length does the wobble stop falling?

@@ -25,13 +25,28 @@ A robot's description file says each part sits a set distance ahead of the part 
 
 ## The Concept
 
-Every simulator and robot program starts from this file, so misreading it breaks everything built on it.
+Many simulators start from this file. Two of its joints:
+
+```xml
+<joint name="shoulder" type="revolute">              <!-- a joint that turns -->
+  <parent link="base"/> <child link="upper"/>        <!-- it joins base to upper arm -->
+  <origin xyz="0 0 0.1" rpy="0 0 1.5707963"/>        <!-- 0.1 m up; rpy = roll, pitch, yaw: yaw 90 degrees about z -->
+  <axis xyz="0 0 1"/>                                <!-- the line it turns about: z -->
+  <limit lower="-3.0" upper="3.0" effort="10" velocity="1"/>  <!-- range, strength, speed -->
+</joint>
+<joint name="elbow" type="revolute">
+  <parent link="upper"/> <child link="fore"/>
+  <origin xyz="0.3 0 0" rpy="0 0 0"/>                <!-- 0.3 m ahead, along the upper arm -->
+  <axis xyz="0 0 1"/>
+  <limit lower="-1.0" upper="1.0" effort="10" velocity="1"/>
+</joint>
+```
 
 ![URDF tree](../assets/diagram-urdf-tree.png)
 
 *Each box is a part, each arrow a joint.*
 
-Each offset is measured in the previous part's own directions. Read in the room's fixed directions, it gives the wrong spot.
+Each offset is measured in the previous part's own directions. Read in the room's fixed directions, it gives the wrong spot. The shoulder is turned 90 degrees, so the elbow's (0.3, 0) becomes (0, 0.3) in the room.
 
 ![Which frame](../assets/diagram-origin-frame.png)
 

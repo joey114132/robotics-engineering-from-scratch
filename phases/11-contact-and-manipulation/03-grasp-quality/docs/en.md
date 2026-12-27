@@ -25,11 +25,11 @@ Picture two fingers pinching a box. Slide one finger up and the box twists out, 
 
 ## The Concept
 
-A grip with no margin drops things, so we need a number for it.
-
 Fingertips hold if some mix of their pushes cancels any outside push or twist. That is force closure.
 
-Wrap every push-and-twist the fingers can make (the convex hull). If the point for "no net push or twist" is inside, the fingers can push back in every direction, so the grip holds.
+Wrap every push-and-twist the fingers can make (the convex hull). If the point for "no net push or twist" is inside, the grip holds.
+
+The box is 2 wide. At friction 0.3 it holds while the raised finger is at most 0.6 (friction times width) above the other.
 
 ![From fingertip contacts to a closure test, step by step](../assets/diagram-closure-pipeline.png)
 
@@ -89,6 +89,9 @@ Sources: Lynch and Park, *Modern Robotics*, 2017, Sec. 12.2.3 (opened 2026-11-09
 
 ## Exercises
 
-1. Raise the finger bit by bit; find where the box turns.
-2. Take a grasp that fails, add a third finger; does it hold now?
+1. Raise the finger (add `0.55`, `0.6` to the offsets); find where the box turns.
+2. Third finger: replace the `W =` line. Holds?
+   ```python
+   W = contact_wrenches([[-1, 0], [1, 0.8], [-1, 0.8]], [[1, 0], [-1, 0], [1, 0]], mu)
+   ```
 3. Try several three-finger placements on the box's edge; keep the one with the biggest epsilon.

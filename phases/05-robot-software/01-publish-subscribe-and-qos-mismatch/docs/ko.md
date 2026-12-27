@@ -25,7 +25,7 @@
 
 ## 개념
 
-로봇은 메시지를 주고받는 여러 프로그램이고 이 조용한 불일치는 죽은 센서와 똑같아 보입니다.
+이 조용한 불일치는 죽은 센서와 똑같아 보입니다.
 
 ![요구와 제공](../assets/diagram-qos-match.png)
 
@@ -33,6 +33,8 @@
 
 양쪽은 각자 전달 약속을 밝힙니다. best effort는 한 번 보내고 넘어가고 reliable은 잃어버린 메시지를 다시 보냅니다. 듣는 쪽이 보내는 쪽의 제공보다 더 많이 요구하지 않을 때만 연결됩니다.
 reliable 보내는 쪽에 best effort 듣는 쪽은 괜찮고 best effort 보내는 쪽에 reliable 듣는 쪽은 안 됩니다.
+
+durability도 같습니다. volatile 보내는 쪽은 지난 메시지를 남기지 않습니다. transient local 듣는 쪽은 지난 메시지를 요구하므로 이 쌍은 연결되지 않습니다.
 
 ![깊이가 있는 queue](../assets/diagram-qos-queue.png)
 
@@ -50,7 +52,7 @@ reliable 보내는 쪽에 best effort 듣는 쪽은 괜찮고 best effort 보내
 
 <details><summary>The math (optional)</summary>
 
-다른 QoS 설정으로 durability가 있습니다. volatile은 늦게 온 듣는 쪽에게 아무것도 주지 않고 transient local은 지난 메시지를 줍니다. 로버가 메시지 8개를 한꺼번에 보내고 팔이 tick(시뮬레이션 한 스텝)마다 하나씩 처리한다고 합시다.
+로버가 메시지 8개를 한꺼번에 보내고 팔이 tick(시뮬레이션 한 스텝)마다 하나씩 처리한다고 합시다.
 depth 1이면 `run()`은 1개를 전달하고 7개를 버립니다. depth 8이면 8개를 모두 전달합니다. 그림에서 불일치한 쌍은 0%를 전달하고 계속되는 과부하는 depth와 상관없이 메시지의 절반을 버립니다.
 
 </details>
@@ -87,4 +89,9 @@ python3 -m pytest phases/05-robot-software/01-publish-subscribe-and-qos-mismatch
 
 1. 보내는 쪽이나 듣는 쪽의 설정을 바꾸고 언제 연결되는지 보세요.
 2. queue를 더 깊게 하고 버리는 수가 어떻게 변하는지 보세요.
-3. 늦게 온 듣는 쪽이 지난 메시지를 받게 해 보세요(durability 설정 `transient_local`).
+3. `code/main.py`의 마지막 블록에 아래를 넣으세요. 연결되는지만 검사하고 지난 메시지를 다시 보내지는 않습니다.
+   ```python
+   late = Qos(depth=1, durability="transient_local")
+   print(run(Qos(), late, [8]))
+   print(run(Qos(durability="transient_local"), late, [8]))
+   ```

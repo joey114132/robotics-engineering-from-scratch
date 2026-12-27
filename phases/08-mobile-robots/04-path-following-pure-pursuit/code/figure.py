@@ -13,7 +13,7 @@ _spec = importlib.util.spec_from_file_location("pp_main", HERE / "main.py")
 m = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(m)
 CORNERS = [(0, 0), (10, 0), (10, 10)]
-STYLE = {0.4: ("#D55E00", "Ld = 0.4 m"), 1.5: ("#0072B2", "Ld = 1.5 m"), 4.0: ("#009E73", "Ld = 4.0 m")}
+STYLE = {0.4: ("#0072B2", "Ld = 0.4 m"), 1.5: ("#009E73", "Ld = 1.5 m"), 4.0: ("#CC3311", "Ld = 4.0 m")}
 
 
 def main():

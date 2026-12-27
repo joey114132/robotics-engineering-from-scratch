@@ -8,7 +8,7 @@
 
 Push an arm hanging from its joint a little to one side. It swings, each swing smaller as the brake takes energy out. Add up its energy of motion and its energy of height, and the total only goes down.
 
-A Lyapunov function is such an energy-like number. A brake that reacts late can push with the swing, adding energy.
+A Lyapunov function is such an energy-like number. A brake that reacts too late can push with the swing, adding energy.
 
 ## Key Terms
 
@@ -25,7 +25,9 @@ You tuned a robot's controller and tested it with one simulation that settled. B
 
 ## The Concept
 
-A robot near people must be stable from any starting state. The trick is an energy-like number that should only go down; you check its slope and never solve the motion.
+The trick is an energy-like number that should only go down; you check its slope and never solve the motion.
+
+Here the slope is `-(c + kd) w^2` (friction `c`, brake `kd`, speed `w`), never positive if `c + kd >= 0`.
 
 ![The Lyapunov test](../assets/diagram-lyapunov-logic.png)
 
@@ -45,7 +47,7 @@ A robot near people must be stable from any starting state. The trick is an ener
 
 ![A late rate signal](../assets/fig-lyapunov-delay.png)
 
-*The controller sees the rate late: the energy climbs.*
+*0.1 s late still settles; 0.3 s late climbs.*
 
 <details><summary>The math (optional)</summary>
 
@@ -81,5 +83,8 @@ Hunt for a counterexample by minimizing `-vdot` with SciPy's `minimize`. A proof
 ## Exercises
 
 1. Set the brake negative and see the check fail.
-2. Delay the rate signal and find where it first fails.
+2. Delay the rate; find where it fails (`V` starts at 9.51):
+```bash
+(cd phases/03-dynamics-and-control/09-lyapunov-stability/code && python3 -c "from main import *; p=dict(DEFAULT,kd=5.0); [print(d, simulate(p,[1.0,0.0],delay=d)[-1].round(3)) for d in (0.0,0.1,0.2,0.3)]")
+```
 3. Set the spring to zero.

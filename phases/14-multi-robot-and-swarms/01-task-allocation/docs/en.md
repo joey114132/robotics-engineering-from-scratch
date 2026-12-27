@@ -24,7 +24,9 @@ A warehouse has ten robots and ten pick-up points. If each robot grabs the close
 
 ## The Concept
 
-Handing out jobs one by one wastes battery and time, so robots must plan as a group. A greedy robot takes the closest free job, which can force a later robot into a long trip. The Hungarian method looks at all the distances together and may undo an early pairing to make the total smallest.
+A greedy robot takes the closest free job, which can force a later robot into a long trip. The Hungarian method looks at all the distances together and may undo an early pairing to make the total smallest. With more robots than jobs, add pretend jobs at distance zero.
+
+`main.py` prints the five cars in the pictures: greedy drives 5.3 m, the best pairing 3.3 m.
 
 ![Greedy trap](../assets/diagram-greedy-trap.png)
 
@@ -74,11 +76,12 @@ Tests compare it with brute force (trying every pairing) and with SciPy.
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/14-multi-robot-and-swarms/01-task-allocation -q
 python3 phases/14-multi-robot-and-swarms/01-task-allocation/code/figure.py
+python3 phases/14-multi-robot-and-swarms/01-task-allocation/code/main.py
 ```
 
 ## Use It
 
-SciPy, a Python maths library, has `scipy.optimize.linear_sum_assignment` for the same problem, and a test checks the totals match.
+SciPy, a Python maths library, has `scipy.optimize.linear_sum_assignment` for the same problem.
 
 Sources: SciPy docs, `linear_sum_assignment` (opened 2026-11-09).
 

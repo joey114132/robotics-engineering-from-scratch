@@ -25,7 +25,7 @@ A robot's motor can only push so hard. A controller (the program steering the ar
 
 ## The Concept
 
-Real motors have limits, so plan with them instead of asking for the impossible and clipping. Model predictive control plans the next few pushes with the limit built in, applies only the first, measures again, and plans again.
+Real motors have limits, so plan with them. Model predictive control plans the next few pushes with the limit built in, applies only the first, measures again, and plans again. The pushes in one plan are written as one stacked list, `U`.
 
 ![The receding-horizon loop](../assets/diagram-mpc-loop.png)
 
@@ -33,7 +33,7 @@ Real motors have limits, so plan with them instead of asking for the impossible 
 
 ![Clip or plan](../assets/diagram-mpc-clip.png)
 
-*Two places for the limit: clipped after the controller, or built into the plan (MPC).*
+*Clip after the controller, or plan with the limit (MPC).*
 
 ![Clipped LQR vs MPC](../assets/fig-mpc-vs-clip.png)
 
@@ -80,6 +80,11 @@ Sources: [OSQP documentation](https://osqp.org/docs/), checked 2026-11-10.
 
 ## Exercises
 
-1. Change the plan length and watch the overshoot.
-2. Add a speed limit. Which numbers must the plan now keep inside limits?
-3. Stop `plan()` after 20 loops (set `iters=20`) and see how much the cost rises.
+1. Run this: it prints the cost and the overshoot. Change the plan length `15` to `5`.
+
+```bash
+(cd phases/03-dynamics-and-control/08-model-predictive-control/code && python3 -c "from main import *; A,B=double_integrator(0.1); xs,us,c=simulate([4,0],60,A,B,np.diag([1,0.1]),np.array([[0.1]]),15,1.0); print(round(c,2), round(-xs[:,0].min(),3))")
+```
+
+2. On paper: with a speed limit too, which numbers must the plan keep inside limits?
+3. In `plan()`, change `iters=800` to `iters=3`, run `main.py` and compare the cost with 262.33.

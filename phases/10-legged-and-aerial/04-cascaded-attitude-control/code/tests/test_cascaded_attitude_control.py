@@ -74,3 +74,13 @@ def test_poles_agree_with_scipy():
     signal = pytest.importorskip("scipy.signal")
     tf = signal.TransferFunction([1.0, 0.0], [I, KD, KD * K_TH + KI, KI * K_TH])  # gust torque to angle
     assert np.allclose(np.sort_complex(tf.poles), np.sort_complex(m.cascade_poles(I, K_TH, KD, KI)))
+
+
+def test_main_prints_the_swing_after_the_gust():
+    import pathlib
+    import subprocess
+    import sys
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "main.py"
+    out = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, check=True).stdout
+    assert 'lowest after -3.91' in out

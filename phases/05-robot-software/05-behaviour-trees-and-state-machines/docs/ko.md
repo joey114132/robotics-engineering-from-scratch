@@ -27,7 +27,7 @@
 
 ![tree로 그린 가져오기 작업](../assets/diagram-fetch-tree.png)
 
-*잡기가 Retry 아래에 있어서 잡기 실패가 작업을 끝내지 않습니다.*
+*Sequence 하나가 상자로 가기, 잡기, bin으로 가기, 놓기를 차례로 돌립니다. 잡기는 Retry가 감싸서 실패해도 작업이 끝나지 않습니다.*
 
 매 주기 tree를 tick하면 각 단계가 `success`, `failure`, `running` 중 하나로 답합니다. Sequence는 처음 실패에서 멈추고 Fallback은 처음 성공에서 멈추며 둘 다 running이라고 답한 단계에서 이어 갑니다.
 Retry는 한 단계를 감싸고 실패하면 다시 시도합니다.

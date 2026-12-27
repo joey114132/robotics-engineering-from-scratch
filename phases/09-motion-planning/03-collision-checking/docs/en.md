@@ -21,7 +21,7 @@ Testing the whole stretch catches the hit. So does a wider post, but safe routes
 
 ## The Problem
 
-Picture a robot arm whose path was checked as safe, yet it hits a thin post. Every pose that was checked was free. The post was thinner than the gap between two checks.
+A robot arm path was checked as safe, yet the arm hits a thin post. Every checked pose was free. The post was thinner than the gap between checks.
 
 ## The Concept
 
@@ -37,7 +37,7 @@ A checker tests the path at spots along the route. If the spots are farther apar
 
 *Coarse steps miss. Fine steps catch.*
 
-Two fixes: check the whole stretch exactly, or pretend the post is a bit wider. The second is cheap but sometimes blocks a clear way.
+Two fixes: check the whole stretch, or pretend the post is wider. The second is cheap but sometimes blocks a clear way.
 
 ![Step rule](../assets/diagram-step-rule.png)
 
@@ -80,6 +80,6 @@ Sources: [Motion planning, Wikipedia](https://en.wikipedia.org/wiki/Motion_plann
 
 ## Exercises
 
-1. Make the post thinner and see when the pegs-only check starts to miss.
-2. Shrink the step; watch the false alarms.
-3. Treat the robot as a circle and add its radius to the post's radius.
+1. In `code/main.py`, set `c` to `[5.53, 0.0]`, then `r` to `0.01`: at step 0.1 `swept` turns False.
+2. With `c` at `[5.5, 0.3]`, `r` 0.1, step 1.0 gives a false alarm in `padded`. Smaller steps stop it.
+3. There, set `r` to `0.4` (post plus robot radius): `exact` turns True.

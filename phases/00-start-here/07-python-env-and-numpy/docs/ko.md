@@ -51,9 +51,23 @@ numpy는 숫자 격자를 다루는 Python 도구예요. sin과 cos는 각도를
 점 `p`를 돌리는 식은 `R @ p`이고 행으로 저장한 점에는 `points @ R.T`를 씁니다. `(1, 0, 0)`을 z축 둘레로 +90도 돌리면 `(0, 1, 0)`이 나와야 하는데 `points @ R`은 `(0, -1, 0)`을 내놓습니다.
 센서 값이 0에서 90까지 가는 동안 가로 좌표 오차는 가장 클 때 0.8 m 가까이 됩니다. 마지막 그림의 오른쪽 그래프가 그 모양입니다.
 
+shape (3,)과 (3, 1)을 더하거나 빼면 오류 없이 (3, 3)이 됩니다. numpy가 길이 1인 축을 상대 배열에 맞춰 늘리기 때문입니다(broadcasting).
+
 </details>
 
 ## 만들기
+
+처음이라면 아래 설치 명령을 한 번만 실행하세요. 그 뒤 pytest를 실행하는 상자에서는 `cd` 줄을 건너뜁니다.
+
+```bash
+# Install Python 3.10 or newer (python.org) and Git (git-scm.com) first.
+git clone https://github.com/joey114132/robotics-engineering-from-scratch
+cd robotics-engineering-from-scratch
+python3 -m venv .venv          # a private folder for add-ons
+. .venv/bin/activate           # turn it on again in every new terminal
+pip install -r requirements.txt
+# Windows: python -m venv .venv, then .venv\Scripts\activate, and type python for python3.
+```
 
 함수 하나는 배열의 shape을 검사합니다. 다른 하나는 radian으로 한 바퀴를 넘어서 degree처럼 보이는 값을 표시합니다.
 
@@ -78,7 +92,7 @@ python3 phases/00-start-here/07-python-env-and-numpy/code/main.py
 
 ## 실제 도구로 보기
 
-`python3 -m venv .venv`는 프로젝트 하나에 쓰는 Python 도구를 담는 전용 폴더를 만듭니다. 좋은 습관은 프로젝트마다 venv를 하나씩 두고 변수 이름에 `angle_rad`처럼 단위를 붙이는 것입니다.
+좋은 습관은 프로젝트마다 venv를 하나씩 두고 변수 이름에 `angle_rad`처럼 단위를 붙이는 것입니다.
 
 출처: https://docs.python.org/3/library/venv.html (venv만), https://numpy.org/doc/stable/user/basics.broadcasting.html (broadcasting만).
 
@@ -90,4 +104,8 @@ python3 phases/00-start-here/07-python-env-and-numpy/code/main.py
 
 1. degree 값을 `joint_angles`에 넣고 오류 메시지를 읽어 보세요.
 2. NaN을 거부하는 검사를 추가하세요.
-3. `points`를 3행 배열로, `R`을 이 레슨의 rotation matrix로 만들고 `points @ R`을 돌려서 어느 쪽으로 도는지 보세요.
+3. `points = np.eye(3)`과 `R = np.array([[0,-1,0],[1,0,0],[0,0,1]])`(사분의 일 바퀴)로 `points @ R`과 `points @ R.T`를 돌려 보세요. 한 행이 점 하나입니다. 각각 어느 쪽으로 도는지 보세요.
+
+   ```bash
+   python3 -c "import numpy as np; points = np.eye(3); R = np.array([[0,-1,0],[1,0,0],[0,0,1]]); print(points @ R); print(points @ R.T)"
+   ```

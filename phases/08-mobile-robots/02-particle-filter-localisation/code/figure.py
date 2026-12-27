@@ -12,7 +12,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("pf_main", HERE / "main.py")
 m = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(m)
-BLUE, ORANGE, GREY = "#0072B2", "#D55E00", "#555555"
+BLUE, ORANGE, GREY, GREEN = "#0072B2", "#D55E00", "#555555", "#009E73"
 OUT = HERE.parent / "assets"
 
 
@@ -37,24 +37,24 @@ def main():
     _, shots = simulate(0.0, 0.4, 1.0, 40, snaps=(1, 3, 40))
     fig, axs = plt.subplots(1, 4, figsize=(12.5, 3.9), sharey=True)
     for ax, (k, (P, tr)) in zip(axs, sorted(shots.items())):
-        ax.plot(P[:, 0], P[:, 1], ".", color=BLUE, ms=3, alpha=0.5)
+        ax.plot(P[:, 0], P[:, 1], ".", color=ORANGE, ms=3, alpha=0.5)
         ax.plot(*m.LANDMARKS.T, "s", color=GREY, ms=9)
-        ax.plot(*tr[0, :2], "*", color=ORANGE, ms=15, mfc="none", mew=2)
+        ax.plot(*tr[0, :2], "*", color=BLUE, ms=15, mfc="none", mew=2)
         ax.set_title(f"step {k}", fontsize=15)
         ax.set_xlim(-1, 11)
         ax.set_ylim(-1, 11)
         ax.set_aspect("equal")
         ax.set_xlabel("x (m)")
     axs[0].set_ylabel("y (m)")
-    axs[0].plot([], [], ".", color=BLUE, label="particles")
-    axs[0].plot([], [], "*", color=ORANGE, mfc="none", mew=2, label="true pose")
+    axs[0].plot([], [], ".", color=ORANGE, label="particles")
+    axs[0].plot([], [], "*", color=BLUE, mfc="none", mew=2, label="true pose")
     axs[0].plot([], [], "s", color=GREY, label="landmarks")
     axs[0].legend(loc="upper left", fontsize=9, framealpha=0.95)
     fig.tight_layout()
     fig.savefig(OUT / "fig-pf-collapse.png", dpi=100)
 
     fig, ax = plt.subplots(figsize=(10, 5))
-    for inj, color, lab in ((0.0, ORANGE, "plain filter"), (0.05, BLUE, "5% random particles each step")):
+    for inj, color, lab in ((0.0, ORANGE, "plain filter"), (0.05, GREEN, "5% random particles each step")):
         err, _ = simulate(inj, 0.1, 0.3, 100, kidnap=40)
         ax.plot(np.arange(100) * 0.1, err, color=color, label=lab)
     ax.axvline(4.0, color=GREY, ls="--")

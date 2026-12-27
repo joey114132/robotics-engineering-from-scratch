@@ -29,7 +29,7 @@ A robot that navigates by its IMU alone slowly goes blind, and gravity makes it 
 
 *Each time you add readings up, the error grows faster.*
 
-A tiny steady gyro error, added up once, gives an angle error that grows in a straight line. An accelerometer's error is added up twice, so the position error bends upward.
+A tiny steady gyro error, added up once, gives an angle error that grows in a straight line. An accelerometer's error is added up twice, so it grows with time squared: `a t^2 / 2` for an accelerometer bias `a`. Random noise grows more slowly: `n` noisy readings add up to only `sqrt(n)` times one error.
 
 ![Noisy runs](../assets/fig-imu-drift.png)
 
@@ -85,5 +85,5 @@ Sources: imu_tools README, https://github.com/CCNYRoboticsLab/imu_tools (2026-11
 ## Exercises
 
 1. Change the gyro bias and see how fast the angle error grows.
-2. Double the time step and check the 10 s angle error.
-3. Freeze the tilt at its 5 s value and watch the position error.
+2. Set `dt = 0.02` and `n = 500`, then check the 10 s angle error.
+3. Freeze the tilt at 5 s (use `np.minimum(t, 5)` for `t` inside `np.sin`); watch the error.

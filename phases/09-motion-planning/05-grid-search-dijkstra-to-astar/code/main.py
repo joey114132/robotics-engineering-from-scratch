@@ -51,3 +51,8 @@ if __name__ == "__main__":
     for w in (0, 1, 3, 6):
         path, exp = search(grid, (0, 0), (39, 39), w)
         print(f"w={w}: path cost {len(path) - 1 if path else None}, expanded {len(exp)} of {(~grid).sum()} free cells")
+    wall = ".....#.....#....."
+    trap, start, goal = parse(["...........#....."] + [wall] * 4 + ["S....#.....#....G"] + [wall] * 4 + ["." * 17])
+    for w in (0, 1, 4):
+        path, exp = search(trap, start, goal, w)
+        print(f"trap map, w={w}: path cost {len(path) - 1}, expanded {len(exp)}")

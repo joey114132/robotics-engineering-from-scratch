@@ -24,15 +24,15 @@ Picture a robot pushing a peg into a tight hole, a millimetre or less out of lin
 
 ## The Concept
 
-A real assembly robot is never perfectly aligned, so it must give way a little to get the part in.
-
 A stiff wrist keeps the peg leaning the same way while the hole allows less lean. The peg wedges, and the squeeze feeds friction, which holds it. This is a jam.
+
+Side force is stiffness times stretch: at 1 mm, 1000 N/m gives 1 N and 100000 N/m gives 100 N.
 
 ![How a stiff wrist jams the peg, step by step](../assets/diagram-jam-chain.png)
 
 *Stiff wrist: the peg wedges and friction holds it.*
 
-A soft wrist gives way sideways, called compliance. The walls squeeze lightly, and the peg slides down.
+A soft wrist lets the walls squeeze only lightly.
 
 ![A soft wrist gives way so the peg slides in](../assets/diagram-comply.png)
 
@@ -88,6 +88,6 @@ Sources: Wikipedia, "Remote center compliance" (opened 2026-11-09).
 
 ## Exercises
 
-1. Find the stiffest wrist that still inserts a 1 mm offset.
-2. Make the surfaces grippier; see the jam boundary move.
-3. Start the wedge shallower to mimic a chamfer; does the peg go in more easily?
+1. Find the stiffest wrist (`kx`, 1e4 to 3e4) that still inserts a 1 mm offset.
+2. Add `mu=0.8` to `dict(...)`; watch jams move.
+3. In `P0`, change `alpha`, the starting lean, from 3 degrees to 1 degree. Does the stiff wrist get the peg in now?

@@ -23,13 +23,15 @@ A rover sends its position and an arm listens, yet the arm never moves and nothi
 
 ## The Concept
 
-A robot is many programs passing messages, and this silent mismatch looks just like a dead sensor.
+This silent mismatch looks just like a dead sensor.
 
 ![Request versus offer](../assets/diagram-qos-match.png)
 
 *The rover offers best effort, the arm asks for reliable: no match.*
 
-Each side declares a delivery promise. Best effort sends once and moves on, while reliable resends a lost message. A pair connects only if the listener asks for no more than the sender offers. A reliable sender with a best effort listener is fine. A best effort sender with a reliable listener is not.
+Each side declares a delivery promise. Best effort sends once and moves on, while reliable resends a lost message. A pair connects only if the listener asks for no more than the sender offers. A reliable sender with a best effort listener is fine; the reverse is not.
+
+Durability works the same way. A volatile sender keeps no old messages; a transient local listener asks for them, so that pair never connects.
 
 ![Queue with depth](../assets/diagram-qos-queue.png)
 
@@ -47,7 +49,7 @@ A deeper queue absorbs bursts; sustained overload still loses messages.
 
 <details><summary>The math (optional)</summary>
 
-Another QoS setting is durability: volatile gives a late listener nothing, transient local gives it the old messages. Say the rover sends 8 messages at once and the arm handles one per tick (a simulation step). With depth 1, `run()` delivers 1 and drops 7. With depth 8 it delivers all 8. In the figure the mismatched pair delivers 0%, and a constant overload drops half the messages at any depth.
+Say the rover sends 8 messages at once and the arm handles one per tick (a simulation step). With depth 1, `run()` delivers 1 and drops 7. With depth 8 it delivers all 8. In the figure the mismatched pair delivers 0%, and a constant overload drops half the messages at any depth.
 
 </details>
 
@@ -83,4 +85,9 @@ Sources: ROS 2 Jazzy, "Quality of Service settings" (https://docs.ros.org/en/jaz
 
 1. Change the sender or listener setting and see when they connect.
 2. Make the queue deeper and watch the drops change.
-3. Let a late listener receive the old messages (the durability setting `transient_local`).
+3. Add to `code/main.py`'s last block (only the match is checked):
+   ```python
+   late = Qos(depth=1, durability="transient_local")
+   print(run(Qos(), late, [8]))
+   print(run(Qos(durability="transient_local"), late, [8]))
+   ```

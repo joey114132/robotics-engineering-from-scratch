@@ -81,6 +81,18 @@ Sources: [CHOMP, Ratliff et al. 2009](https://www.ri.cmu.edu/pub_files/2009/5/ic
 
 ## Exercises
 
-1. Move the obstacle closer to the path and watch the path bend away.
-2. Make the step bigger until the score gets worse.
-3. Check the straight stretch between each pair of points for a hit, as in 09/03.
+1. In `code/main.py`, change `[3.5, 0.3]` to `[3.5, 1.6]`, then `1.0`, then `0.6`. Print how far the path dips (0.0, -0.39, -0.79):
+
+   ```python
+   print(X[:, 1].min().round(2))
+   ```
+2. Add `lr=0.5` to the `optimise(...)` call. The last cost is over 20,000 instead of 2.83.
+3. Use 8 points (`22` to `8`, `20` to `6`) and check each straight stretch. One hits, though every point is outside:
+
+   ```python
+   for p, q in zip(X[:-1], X[1:]):
+       for c, r in obs:
+           t = np.clip((c - p) @ (q - p) / ((q - p) @ (q - p)), 0, 1)
+           if np.linalg.norm(p + t * (q - p) - c) < r:
+               print("hit between", p.round(2), q.round(2))
+   ```

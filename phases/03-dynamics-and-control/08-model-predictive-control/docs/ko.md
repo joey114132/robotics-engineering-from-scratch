@@ -25,7 +25,7 @@ model predictive control은 그 브레이크 한계를 넣고 앞으로 몇 번 
 
 ## 개념
 
-실제 모터에는 한계가 있으므로 불가능한 값을 요구했다가 자르는 대신 한계를 넣고 계획합니다. model predictive control은 한계를 넣고 앞으로 몇 번 밀지를 계획합니다. 그중 첫 번째만 쓰고 다시 측정한 뒤 다시 계획합니다.
+실제 모터에는 한계가 있으므로 불가능한 값을 요구했다가 자르는 대신 한계를 넣고 계획합니다. model predictive control은 한계를 넣고 앞으로 몇 번 밀지를 계획합니다. 그중 첫 번째만 쓰고 다시 측정한 뒤 다시 계획합니다. 한 계획의 push들을 차례로 쌓은 목록을 `U`라고 씁니다.
 
 ![receding horizon 루프](../assets/diagram-mpc-loop.png)
 
@@ -84,6 +84,11 @@ python3 phases/03-dynamics-and-control/08-model-predictive-control/code/figure.p
 
 ## 연습 문제
 
-1. 계획 길이를 바꾸고 overshoot를 보세요.
-2. 속도 한계를 더하세요. 이제 계획이 어떤 숫자들을 한계 안에 두어야 하나요?
-3. `plan()`을 20번만 반복하게 하고(`iters=20`) 비용이 얼마나 오르는지 보세요.
+1. 아래를 실행하면 비용과 overshoot가 나옵니다. 계획 길이 `15`를 `5`로 바꾸세요.
+
+```bash
+(cd phases/03-dynamics-and-control/08-model-predictive-control/code && python3 -c "from main import *; A,B=double_integrator(0.1); xs,us,c=simulate([4,0],60,A,B,np.diag([1,0.1]),np.array([[0.1]]),15,1.0); print(round(c,2), round(-xs[:,0].min(),3))")
+```
+
+2. 종이에 답합니다. 속도 한계도 있다면 계획은 어떤 숫자들을 한계 안에 둬야 하나요?
+3. `plan()`의 `iters=800`을 `iters=3`으로 바꾸고 `main.py`를 실행해 비용을 262.33과 비교하세요.

@@ -15,15 +15,15 @@ That pose is a singularity. The plain way of finding joint speeds then asks for 
 - **Singularity**: a pose where the arm loses a direction of tip motion, such as a fully straight arm.
 - **Jacobian inverse**: the table that turns a wanted hand motion back into joint speeds.
 - **Manipulability**: a score for how freely the tip can move.
-- **Damped least squares**: a way of finding joint speeds that allows a small error so the speeds never pass a cap.
+- **Damped least squares**: a way of finding joint speeds that gives up some accuracy so the speeds never pass a cap.
 
 ## The Problem
 
-You tell a robot's hand to move straight outward at a gentle speed. As the arm nears full stretch, the program steering the arm demands a wildly fast elbow, the motor hits its limit, and the hand leaves the path.
+You tell a robot's hand to move gently straight outward. Near full stretch, the program demands a wildly fast elbow, the motor hits its limit, and the hand leaves the path.
 
 ## The Concept
 
-Real arms pass near poses where one direction of motion disappears. A fully straight arm cannot move its hand along its own length however fast the elbow turns, so asking for that needs an endless speed.
+A fully straight arm cannot move its hand along its own length, however fast the elbow turns.
 
 ![The chain of events](../assets/diagram-chain.png)
 
@@ -33,7 +33,9 @@ Real arms pass near poses where one direction of motion disappears. A fully stra
 
 *Where the hand goes when the shoulder, or the elbow, turns. At full stretch the two line up.*
 
-The cure is damping: accept a small error so the joint speeds stay bounded.
+That happens when `det J = L1 L2 sin q2` is 0: elbow straight or folded.
+
+The cure is damping: give up the direction you cannot have, so the hand almost stops that way. Joint speed then stays at or below `|v| / (2 lam)`: hand speed over twice the damping.
 
 ![Damped least squares](../assets/diagram-damping.png)
 
@@ -41,7 +43,7 @@ The cure is damping: accept a small error so the joint speeds stay bounded.
 
 ![Joint speed and tip error](../assets/fig-speed-blowup.png)
 
-*Without damping the speed explodes. With it, a small lag.*
+*Without damping the speed explodes. With it, the error reaches 100% when straight: the hand stops.*
 
 <details><summary>The math (optional)</summary>
 
@@ -59,7 +61,7 @@ def solve(J, v, lam):
     return J.T @ np.linalg.solve(J @ J.T + lam**2 * np.eye(len(v)), v)
 ```
 
-Small `lam` follows the command closely but moves fast; large `lam` moves gently and lags. A test checks the speed bound.
+Small `lam` follows the command closely but moves fast; large `lam` moves gently and lags.
 
 ```bash
 cd robotics-engineering-from-scratch

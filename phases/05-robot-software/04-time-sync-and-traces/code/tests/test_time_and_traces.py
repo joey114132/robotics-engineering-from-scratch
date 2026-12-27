@@ -93,3 +93,7 @@ def test_shortest_round_trip_bounds_the_error_but_a_longer_symmetric_try_can_be_
     assert abs(off_u - 0.05) <= rtt_u / 2 and abs(off_e - 0.05) < 1e-12
     assert abs(off_u - 0.05) > abs(off_e - 0.05)  # yet its actual error is larger
     assert np.isclose(m.best_offset([uneven, even]), off_u)
+
+
+def test_a_bigger_offset_never_hides_the_errors():
+    assert m.order_errors(A, B, 0.04) == m.order_errors(A, B, 0.015) > 90

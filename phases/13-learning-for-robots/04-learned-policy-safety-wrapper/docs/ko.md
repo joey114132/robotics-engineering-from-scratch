@@ -38,7 +38,7 @@
 
 ![wrapper가 있을 때와 없을 때 반전된 명령 묶음의 영향](../assets/fig-wrapper-containment.png)
 
-*wrapper가 없으면 명령이 반대로 뒤집힌 burst가 자동차를 목표 너머로 멀리 던집니다. wrapper가 있으면 거의 움직이지 않습니다.*
+*wrapper가 없으면 명령이 반대로 뒤집힌 burst가 자동차를 출발점 뒤로 멀리 던집니다. wrapper가 있으면 거의 움직이지 않습니다.*
 
 [![화살표가 달린 자동차들](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 

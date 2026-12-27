@@ -57,4 +57,5 @@ def fall_or_recover(v0, h, half_foot, step, t_step=0.1, T=2.0, dt=1e-3):
 if __name__ == "__main__":
     for step in (False, True):
         t, x, v = fall_or_recover(0.4, 0.9, 0.05, step)
-        print("step" if step else "ankle only", round(x[-1], 3), round(v[-1], 3))
+        print(f"{'step' if step else 'ankle only'}: body {x[-1]:.3f} m ahead, speed {v[-1]:.3f} m/s after 2 s")
+    print("There is no floor in this model, so a falling body keeps going and its numbers grow huge.")

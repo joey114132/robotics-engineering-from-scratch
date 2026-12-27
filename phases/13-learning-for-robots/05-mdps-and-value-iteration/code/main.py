@@ -55,8 +55,19 @@ def evaluate(model, pi, gamma):
     return np.linalg.solve(np.eye(model.n) - gamma * model.P[pi, s], model.r[pi, s])
 
 
+def arrow_map(layout, slip, gamma=0.9):
+    """The layout with every free square replaced by its best move."""
+    model = gridworld(layout, slip)
+    pi = greedy(model, value_iteration(model, gamma)[0], gamma)
+    return "\n".join("".join("^v<>"[pi[model.idx[(i, j)]]] if c == "." else c for j, c in enumerate(row)) for i, row in enumerate(layout))
+
+
 if __name__ == "__main__":
     model = gridworld(["......G", ".##.##.", "...X...", ".#.##..", "......."], slip=0.2)
     V, hist, sweeps = value_iteration(model, 0.9)
     print("sweeps", sweeps, "bound", 1 + int(np.ceil(np.log(1e-6) / np.log(0.9))))
     print("start value", round(V[model.idx[(4, 0)]], 3), "arrow", "^v<>"[greedy(model, V, 0.9)[model.idx[(4, 0)]]])
+    cliff = [".....", "....G", "XXXX."]  # G goal, X pit: the short way is the middle row, beside the pits
+    for slip in (0.0, 0.2):
+        print(f"small map, slip {slip}")
+        print(arrow_map(cliff, slip))

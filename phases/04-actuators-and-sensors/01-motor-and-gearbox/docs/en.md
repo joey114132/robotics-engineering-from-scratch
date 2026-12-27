@@ -28,7 +28,7 @@ This tells you how much motor a joint needs, and why one tuning keeps working wh
 
 ![Motor chain](../assets/diagram-motor-chain.png)
 
-*Look at the red box: the faster the motor spins, the less it can push.*
+*Red box: faster spin, less push.*
 
 The faster the motor spins, the more voltage it makes against its supply, so the weaker its push gets.
 
@@ -36,7 +36,7 @@ The faster the motor spins, the more voltage it makes against its supply, so the
 
 *The gearbox makes the load feel much lighter to the motor.*
 
-A gearbox turns the motor many times for one turn of the load. It multiplies the push and makes the load feel lighter. With a big ratio the motor feels almost only its own spinning part.
+A gearbox turns the motor many times for one turn of the load. It multiplies the push. With a big ratio the motor feels almost only its own spinning part. From the output side that part feels `N^2` times heavier.
 
 [![Two gear ratios](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
@@ -87,6 +87,12 @@ Sources: [MuJoCo DC motor model](https://mujoco.readthedocs.io/en/latest/_static
 
 ## Exercises
 
-1. Change the gear ratio and watch how the spin-up time changes.
-2. Add a slowing drag (friction) and see what happens to the top speed.
-3. Make the load (`J_load`) ten times heavier.
+Prints time to 63% of top speed, then top speed:
+
+```bash
+(cd phases/04-actuators-and-sensors/01-motor-and-gearbox/code && python3 -c "from main import *; t,w=spin_up(N=1, J_rotor=2e-5, J_load=2e-3, tau_load=0, T=60, dt=1e-4, kt=0.05, R=1, V=24); print(t[w>=0.63*w[-1]][0].round(4), 's', w[-1].round(), 'rad/s')")
+```
+
+1. Change `N=1` to `100` and compare the times.
+2. Add a steady drag: change `tau_load=0` to `0.5`. What happens to the top speed?
+3. Back at `N=1`, make the load `J_load` ten times heavier (`2e-2`).

@@ -29,9 +29,15 @@ Picture a robot told to press a sponge with a steady force. It guesses how soft 
 
 ## The Concept
 
-A robot wiping or sanding needs a steady force, not a steady position.
+Force control skips the guess by measuring the push. The force is stiffness times squeeze: 5000 N/m x 0.002 m = 10 N.
 
-Force control skips the guess: the robot measures the push. If it is weak, the tool goes deeper; if it is strong, it backs off.
+Each step:
+```text
+force gap becomes gap * (1 - ke * ki * dt)
+so it settles in about 1 / (ke * ki) seconds
+stiffer surface = bigger ke = faster
+if ke * ki * dt passes 2, it shakes harder every step
+```
 
 ![Position miss](../assets/diagram-position-miss.png)
 
@@ -41,7 +47,7 @@ Force control skips the guess: the robot measures the push. If it is weak, the t
 
 *Force control reaches the target on every surface.*
 
-Real tasks need both: slide along the surface by position, press into it by force. That is hybrid control.
+Real tasks need both. That is hybrid control.
 
 ![A selection matrix gives each axis one control law](../assets/diagram-hybrid-selection.png)
 
@@ -59,7 +65,7 @@ Pressing with 10 N, the robot assumes 5000 N/m and commands a 2 mm squeeze, but 
 
 ## Build It
 
-The hybrid rule takes the sliding speed from the position rule and the pressing speed from the force rule.
+Each axis gets its own rule.
 
 ```python
 v = (1 - S) * v_pos + S * v_frc
@@ -67,6 +73,8 @@ p = p + np.clip(v, -lim, lim) * dt
 ```
 
 Assumptions: the tool moves exactly as told, the sponge acts like a spring, and the force reading has no noise.
+
+`main.py` also slides over a bumpy surface. After 0.5 s, position control alone swings from 0 to 20 N. Hybrid stays between 7.3 and 12.7 N.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -86,6 +94,9 @@ Sources: Craig (chapter 11) and the original hybrid-control paper; neither could
 
 ## Exercises
 
-1. Set `K_EST` and `X_EST` to the true values: position control hits 10 N, on that surface only.
-2. Raise the gain until the force shakes.
-3. Add a small delay to the force reading and see the safe gain shrink.
+1. Set `X_EST = 0.1004` (true surface); position control hits 10 N at 5000 only.
+2. Make the force shake: in `code/main.py` set `KI` to `0.5` and `VMAX` to `1.0`, and add `print(probe("force", 5e3)["f"][-5:])` as the last, indented line.
+3. Read force 20 ms late (in `probe`); try `KI` 0.01, 0.02 (`VMAX` 0.01, keep 2's print).
+   ```python
+   v = KI * (fd - out["f"][max(i - 20, 0)])
+   ```

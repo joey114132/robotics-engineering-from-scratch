@@ -27,7 +27,7 @@ Picture a robot hand holding a part. Tilt the wrist a few degrees and the part s
 
 A gripper drops a part when friction runs out, so you need to know the angle where that happens.
 
-Friction holds the eraser until the slope gets too steep, then it slides. Friction can only push back up to a limit, set by how hard the surfaces press together and how grippy they are.
+To decide, compare `tan` of the tilt with `mu`. With `mu = 0.5`, a 25 degree ramp gives 0.47 and holds. A 35 degree ramp gives 0.70 and slides. The switch is near 26.6 degrees. The block's weight does not matter.
 
 ![Penalty contact has two layers: spring force and friction cap](../assets/diagram-penalty-layers.png)
 
@@ -55,7 +55,7 @@ With tilt `theta`, mass `m` and gravity `g`, gravity presses the block into the 
 
 ## Build It
 
-A spring and a shock absorber push back on penetration. Friction is a sideways spring, cut off at `mu` times the normal force.
+A spring and a shock absorber push back on penetration. Friction is a sideways spring, cut off at `mu` times the normal force. The anchor, its far end, moves only once the cap is reached.
 
 ```python
 fn = max(K * pen - C * nv, 0.0)
@@ -85,6 +85,6 @@ Sources: MuJoCo documentation, Computation chapter (opened 2026-11-09).
 
 ## Exercises
 
-1. Tilt the plank a little at a time and find where the block starts to slide.
+1. Tilt the plank (`range(24, 30)`) until it slides.
 2. Make the surface more or less grippy and watch the angle move.
-3. Push the block along the slope; find the push that makes it slide uphill.
+3. Push uphill at 25 degrees: change `ft` to `(ft - 5.0)` in `v +=`; raise 5.0.

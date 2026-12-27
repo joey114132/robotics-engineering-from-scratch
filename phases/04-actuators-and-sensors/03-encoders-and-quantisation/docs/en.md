@@ -25,23 +25,23 @@ A joint turns slowly and smoothly, yet its speed reading jumps between zero and 
 
 ## The Concept
 
-A joint's speed usually comes from encoder counts, so every slow robot meets this.
-
 ![Angle to velocity](../assets/diagram-encoder-pipeline.png)
 
 *Smooth shaft, stepped counts, spiky speed.*
 
 An encoder only reports whole counts, so the angle goes up in small steps. Subtracting the last count to get speed turns each step into a spike. At slow speed most readings show no change and a few show a big jump.
 
+The smallest speed one reading can report is one count over the sample time, `2*pi / (CPR * dt)`. A shorter `dt` makes that jump bigger.
+
 ![Window trade-off](../assets/diagram-window-tradeoff.png)
 
 *Longer window: less noise, older answer.*
 
-You can smooth the speed by comparing counts further apart, a longer window. That cuts the noise but makes the answer describe an older moment, so the speed arrives late.
+Comparing counts further apart, a longer window, cuts the noise but describes an older moment, so the speed arrives late.
 
 [![Two dials](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue (counts one reading apart) sits on the true speed. Green (many readings apart) trails behind it.*
+*A joint speeding up, read by a very fine encoder. Blue (one reading apart) follows the true speed; green (many apart) trails.*
 
 ![Noise and delay](../assets/fig-encoder-velocity.png)
 
@@ -85,5 +85,5 @@ Sources: [maxon, encoder selection part three](https://www.maxongroup.com/en-us/
 ## Exercises
 
 1. Time the gap between counts instead and compare the noise at slow speed.
-2. Find the speed above which a one-reading difference gives a steady speed.
+2. Above which speed is one count jump (1.53 rad/s here) under 10% of the speed?
 3. Change the ramp speed and watch the dip in the right plot of "Noise and delay" move.

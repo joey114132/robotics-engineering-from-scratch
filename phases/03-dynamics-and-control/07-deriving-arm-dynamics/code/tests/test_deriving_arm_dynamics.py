@@ -1,6 +1,8 @@
 # 레슨 03/07 테스트: 에너지에서 유도한 M 과 Lagrange 토크가 Newton-Euler, 03/05 의 식과 일치하는지
 import importlib.util
 import pathlib
+import subprocess
+import sys
 
 import numpy as np
 
@@ -60,3 +62,9 @@ def test_energy_is_conserved_with_no_torque():
 def test_a_flipped_coriolis_sign_is_caught_by_the_energy_test():
     drift = m.energy_drift(P, np.array([0.3, 1.0]), np.array([2.0, -1.0]), T=1.0, h_sign=-1)
     assert abs(drift) > 1e-2
+
+
+def test_running_main_prints_the_table_and_both_signs():
+    out = subprocess.run([sys.executable, str(HERE / "main.py")], capture_output=True, text=True, check=True).stdout
+    assert "[0.873, 0.307]" in out
+    assert "h_sign= 1" in out and "h_sign=-1" in out

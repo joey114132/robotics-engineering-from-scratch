@@ -27,7 +27,7 @@ Picture a robot arm moving between two poses along a smooth-looking curve. It re
 
 A real arm is worn and shaken by sudden pushes from its motors, so a plan should build the push up gradually.
 
-Three plans for the same move differ only at the ends: a trapezoid (speed up, cruise, slow down), a cubic and a quintic. The first two make acceleration jump at the ends. The quintic eases in and eases out.
+Compare three plans for the same move: a trapezoid (speed up, cruise, slow down), a cubic and a quintic. The first two make acceleration jump at the ends. The trapezoid also jumps where cruising starts and stops. The quintic eases in and eases out.
 
 ![One arm move planned three ways: cubic, quintic, trapezoid](../assets/diagram-profile-choice.png)
 

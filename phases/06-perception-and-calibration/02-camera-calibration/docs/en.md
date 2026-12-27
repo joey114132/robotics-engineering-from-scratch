@@ -28,7 +28,7 @@ Every camera differs a little, and a robot that trusts the datasheet misjudges w
 
 *Look at the four steps from photo to camera numbers.*
 
-A flat checkerboard has corners at known spots. Each photo from a new angle links those spots to pixels. With photos from two different tilts, simple matrix maths gives the camera's zoom and centre. Photos where the board only slides repeat the same clue, so the solver refuses them.
+A flat checkerboard has corners at known spots. Each photo from a new angle links those spots to pixels. With photos from two different tilts, simple matrix maths gives the camera's zoom and centre. Each tilted photo gives two equations about those numbers. Photos where the board only slides repeat the same clue, so the solver refuses them.
 
 [![Slid and tilted boards](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
@@ -79,5 +79,5 @@ Sources: the [OpenCV calibration tutorial](https://opencv24-python-tutorials.rea
 ## Exercises
 
 1. Raise the number of views in `make_views` and watch the error.
-2. Make every view a slide and see the refusal.
+2. Change the call to `make_views(K, 6, 0.0, 1, tilt=0)` so every view only slides, and see the refusal.
 3. Add more pixel noise and see how many views you need.

@@ -56,3 +56,11 @@ def energy_drift(p, q, qd, T=1.0, dt=1e-3, h_sign=1):
         k1 = f(x); k2 = f(x + dt / 2 * k1); k3 = f(x + dt / 2 * k2); k4 = f(x + dt * k3)
         x = x + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
     return kinetic(x[:2], x[2:], p) - e0
+
+
+if __name__ == "__main__":
+    P = dict(m1=1.0, m2=1.5, l1=0.5, lc1=0.2, lc2=0.3, I1=0.03, I2=0.05)  # this lesson's arm
+    q, qd = np.array([0.3, 1.0]), np.array([2.0, -1.0])
+    print("M =", mass(q, P).round(3).tolist())
+    for sign in (1, -1):
+        print(f"h_sign={sign:2d}  energy drift = {abs(energy_drift(P, q, qd, h_sign=sign)):.3f} J")

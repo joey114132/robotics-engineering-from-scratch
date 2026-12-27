@@ -25,7 +25,7 @@ A simple controller (the program steering the arm) makes a robot arm follow a sl
 
 ## The Concept
 
-Fast motion makes an arm's links pull on each other, and a good controller predicts that. The arm's inertia and swing forces can be worked out from its equations, so the controller supplies them in advance and only fixes what is left.
+Fast motion makes an arm's links pull on each other. The arm's inertia and swing forces can be worked out from its equations, so the controller supplies them in advance and only fixes what is left.
 
 ![PD fails at speed](../assets/diagram-pd-blind-spot.png)
 
@@ -34,6 +34,14 @@ Fast motion makes an arm's links pull on each other, and a good controller predi
 ![Computed torque in two layers](../assets/diagram-computed-torque.png)
 
 *Inner layer: cancel what the arm model predicts. Outer layer: fix the small leftover error.*
+
+Here is `M` for this lesson's arm. The top left number is how heavy the shoulder feels:
+
+```text
+elbow straight     elbow at 90 degrees
+0.6650  0.2075      0.4150  0.0825
+0.2075  0.0825      0.0825  0.0825
+```
 
 ![Inertia and torques](../assets/fig-model-terms.png)
 

@@ -23,7 +23,7 @@
 
 ## 개념
 
-로봇 코드의 버그는 하드웨어를 망가뜨릴 수 있어서 로봇이 움직이기 전에 컴퓨터에서 잡아야 합니다. unit 테스트는 가짜 시계를 돌리고 "목표가 움직이면 관절이 더 가까워진다" 같은 규칙 하나를 확인합니다.
+unit 테스트는 가짜 시계를 돌리고 "목표가 움직이면 관절이 더 가까워진다" 같은 규칙 하나를 확인합니다.
 replay 테스트는 녹화를 다시 넣습니다. property 테스트는 규칙 하나에 무작위 입력을 많이 던집니다.
 
 ![테스트 종류](../assets/diagram-test-kinds.png)
@@ -56,7 +56,9 @@ property 테스트는 토크가 유한하고 한계를 넘지 않는지 확인�
 
 ## 만들기
 
-`FakeClock`에는 `now()`와 `advance(dt)`가 있습니다. `MockJoint`는 한계를 넘는 토크나 NaN을 받으면 예외를 냅니다. `Controller`는 update가 너무 오래 끊기면 토크 0을 냅니다. 
+`FakeClock`에는 `now()`와 `advance(dt)`가 있습니다. `MockJoint`는 한계를 넘는 토크나 NaN을 받으면 예외를 냅니다. `Controller`는 update가 너무 오래 끊기면 토크 0을 냅니다.
+
+`main.py`는 정상 controller와 부호가 뒤집힌 controller에 세 테스트를 모두 돌립니다. property 테스트는 둘 다 통과해서 부호를 못 봅니다. `pytest`는 실패한 테스트의 이름을 알려 줍니다. 
 
 ```python
 def test_step_direction_test_catches_the_sign_bug():
@@ -64,7 +66,7 @@ def test_step_direction_test_catches_the_sign_bug():
         check_step_direction(polarity=-1)
 ```
 
-`code/tests/golden_trace.json`은 정상 controller에서 얻었습니다. controller가 NaN과 무한대에 힘 0을 돌려주지 않으면 property 테스트가 실패합니다.
+`code/tests/golden_trace.json`은 정상 controller에서 얻었습니다. property 테스트는 NaN과 무한대에 힘 0도 요구합니다.
 
 ```bash
 cd robotics-engineering-from-scratch

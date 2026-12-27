@@ -29,7 +29,7 @@
 
 로봇은 지도 위에서 자기 위치를 알아내고 누가 들어 옮겼을 때 다시 찾아내려고 이 방법이 필요합니다.
 
-로봇은 자기가 있을 만한 자리를 수백 곳 짐작해 둡니다. 측정과 잘 맞는 추측은 복제하고 나머지는 버립니다. 그다음 추측을 모두 로봇이 간 만큼 옮깁니다.
+로봇은 자기가 있을 만한 자리를 수백 곳 짐작해 둡니다. 측정과 잘 맞는 추측은 복제하고 나머지는 버립니다. 그다음 추측을 모두 로봇이 간 만큼 옮기면서 조금씩 무작위로 흔듭니다(motion noise). 너무 적게 흔들면 추측이 한곳에 뭉칩니다.
 
 ![Particle filter 한 주기](../assets/diagram-pf-cycle.png)
 
@@ -53,7 +53,7 @@
 
 ![kidnap 뒤 오차](../assets/fig-pf-kidnap.png)
 
-*주황색은 회복하지 못하고 파란색은 회복합니다.*
+*주황색은 회복하지 못하고 초록색은 회복합니다.*
 
 <details><summary>The math (optional)</summary>
 
@@ -80,7 +80,7 @@ def systematic_resample(w, rng):
     return np.minimum(idx, n - 1)
 ```
 
-`pf_step()`은 predict, weight, resample, 선택적 random particle 주입을 이어 줍니다.
+`pf_step()`은 predict, weight, resample, 선택적 random particle 주입을 이어 줍니다. weight는 log로 보관하고 `exp` 전에 가장 큰 값을 빼서 전부 0이 되지 않게 합니다.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -101,5 +101,9 @@ Nav2는 로봇 내비게이션 패키지입니다. 여기에는 레이저 스캔
 ## 연습 문제
 
 1. 추측의 개수를 바꾸고 무리가 얼마나 빨리 안정되는지 보세요.
-2. 무작위 추측을 끄고 로봇을 다시 옮겨 보세요.
+2. 로봇을 옮겨 보세요. `truth = move(...)` 줄 뒤에 이 줄을 넣고, `pf_step(...)`에 `inject=0.05`를 넣었을 때와 뺐을 때를 비교하세요.
+
+   ```python
+   if t == 20: truth[0, :2] = 8.0, 8.0
+   ```
 3. 기둥을 모두 한 줄에 놓아 보세요. 어느 방향에서 추측이 안정되지 못하나요?

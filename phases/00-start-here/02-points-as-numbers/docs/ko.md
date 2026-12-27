@@ -34,7 +34,7 @@ rover가 바닥에 표시된 세 곳을 차례로 가야 합니다. 얼마나 �
 
 ![거리 구하는 순서](../assets/diagram-distance-recipe.png)
 
-*빼서 두 간격을 구하고 대각선으로 거리를 얻습니다.*
+*빼서 두 간격을 구합니다. 각각 제곱해서 더하고 제곱근을 구하면 거리입니다. 간격이 3과 4이면 9 + 16 = 25이고 25의 제곱근은 5입니다.*
 
 <details><summary>The math (optional)</summary>
 

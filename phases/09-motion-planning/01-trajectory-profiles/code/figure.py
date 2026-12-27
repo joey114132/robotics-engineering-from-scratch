@@ -13,7 +13,7 @@ _spec = importlib.util.spec_from_file_location("traj_main", HERE / "main.py")
 m = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(m)
 
-BLUE, ORANGE, GREY = "#0072B2", "#D55E00", "#555555"
+BLUE, ORANGE, GREY, GREEN = "#0072B2", "#D55E00", "#555555", "#009E73"
 Q0, QF, T = 0.0, 1.0, 2.0
 OUT = HERE.parent / "assets"
 
@@ -25,7 +25,7 @@ def profiles(t):
 def main():
     OUT.mkdir(exist_ok=True)
     t = np.linspace(0, T, 801)
-    style = {"cubic": (ORANGE, "-"), "quintic": (BLUE, "-"), "trapezoid": (GREY, "--")}
+    style = {"cubic": (ORANGE, "-"), "quintic": (GREEN, "-"), "trapezoid": (GREY, "--")}
     fig, axes = plt.subplots(1, 3, figsize=(12, 4.8))
     for k, (ax, name, unit) in enumerate(zip(axes, ("position", "velocity", "acceleration"), ("rad", "rad/s", "rad/s$^2$"))):
         for label, data in profiles(t).items():

@@ -38,7 +38,7 @@
  {
   "id": 4,
   "stage": "check",
-  "question": "Your rover's value iteration uses 0 < gamma < 1, rewards of size at most 1 and V starting at 0. Why can a bounded number of sweeps reach any small error?",
+  "question": "Why does value iteration get as close as you like after a limited number of sweeps?",
   "options": [
    "Each sweep fixes one more square, so squares set the count",
    "The greedy policy stops changing, so V is frozen from then on",

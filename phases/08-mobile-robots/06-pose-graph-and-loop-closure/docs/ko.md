@@ -100,5 +100,5 @@ python3 phases/08-mobile-robots/06-pose-graph-and-loop-closure/code/main.py
 ## 연습 문제
 
 1. heading 오차를 없애도 폐쇄가 여전히 도움이 되는지 보세요.
-2. 폐쇄 스프링을 더 약하게 하고 오차를 보세요.
+2. 폐쇄 스프링을 약하게 하고 오차를 보세요. `world()`의 loop closure 줄에 `0.3 * w_loop`, 그다음 `0.03 * w_loop`를 쓰세요.
 3. 사각형 중간쯤에 폐쇄를 하나 더 넣어 보세요.

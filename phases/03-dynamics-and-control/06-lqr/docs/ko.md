@@ -25,7 +25,7 @@ LQR은 자동차의 모델(움직임을 설명하는 몇 개의 식)로 오차�
 
 ## 개념
 
-실제 로봇은 서로 영향을 주는 관절이 많아서 gain을 하나씩 짐작하는 방식은 통하지 않습니다. 그 대신 LQR에서는 두 가지를 말해 줍니다. 오차를 얼마나 싫어하는지와 노력을 얼마나 싫어하는지입니다. 짧은 반복 계산이 가장 좋은 gain을 돌려줍니다.
+LQR에서는 두 가지를 말해 줍니다. 오차를 얼마나 싫어하는지와 노력을 얼마나 싫어하는지입니다. 짧은 반복 계산이 가장 좋은 gain과 표 `P`를 돌려줍니다. 시작점 `x0`에서 출발하면 전체 비용은 `x0' P x0`입니다.
 
 ![두 가중치에서 gain까지](../assets/diagram-lqr-flow.png)
 
@@ -81,6 +81,12 @@ SciPy의 `scipy.linalg.solve_discrete_are`가 바로 풀어 주니 교차 확인
 
 ## 연습 문제
 
-1. 노력 가중치를 바꾸고 최대 힘을 보세요.
-2. `Q`에서 속도에 걸리는 가중치를 열 배로 올려 보세요.
-3. 한 번 반복한 뒤 멈추고 자동차가 기어가는 것을 보세요.
+아래 한 줄은 gain, 가장 큰 push, 6초 뒤 차의 위치를 출력합니다. 차는 1 m에서 출발합니다.
+
+```bash
+(cd phases/03-dynamics-and-control/06-lqr/code && python3 -c "from main import *; A,B=double_integrator(0.05); Q=np.diag([1,0.1]); R=np.array([[1.0]]); K,P=dare(A,B,Q,R); x,u,c=rollout(A,B,K,[1,0],120,Q,R); print(K.round(2), abs(u).max().round(2), x[-1,0].round(2))")
+```
+
+1. `R`의 effort 가중치 `1.0`을 `0.01`, 그다음 `10`으로 바꾸고 가장 큰 push를 보세요.
+2. `Q`의 velocity 가중치 `0.1`을 열 배인 `1`로 올리세요.
+3. `dare(A,B,Q,R,max_iter=1)`로 써서 한 번만 반복하고 차가 기어가는 것을 보세요.

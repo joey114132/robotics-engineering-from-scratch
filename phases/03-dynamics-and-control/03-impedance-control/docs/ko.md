@@ -16,7 +16,7 @@ spring이 뻣뻣할수록 같은 힘을 받아도 덜 움직이고 버텨요. da
 - **Deflection**: 힘에 밀려 관절이 원래 자세에서 움직인 거리입니다.
 - **Stiffness (`K`)**: deflection 한 단위당 되미는 힘입니다.
 - **Damping (`D`)**: 속도를 거스르는 저항입니다.
-- **Damping ratio (`zeta`)**: damper가 관절을 얼마나 세게 가라앉히는지입니다. 1이면 미끄러지듯 멈추고 1보다 작으면 출렁입니다.
+- **Damping ratio (`zeta`)**: damper가 관절의 출렁임을 얼마나 세게 줄이는지입니다. 1이면 미끄러지듯 멈추고 1보다 작으면 출렁입니다.
 - **Overshoot**: 최종 위치를 지나쳤다가 돌아오는 것입니다.
 
 ## 문제
@@ -25,7 +25,7 @@ spring이 뻣뻣할수록 같은 힘을 받아도 덜 움직이고 버텨요. da
 
 ## 개념
 
-사람 가까이에 있는 로봇은 닿으면 물러나야 하므로 각 관절이 얼마나 세게 되밀지를 직접 정합니다. 관절은 damper가 달린 spring처럼 움직입니다. 밀수록 더 세게 되밀고 damper는 팔이 출렁일지 부드럽게 자리 잡을지를 정합니다.
+관절은 damper가 달린 spring처럼 움직입니다. 밀수록 더 세게 되밉니다.
 
 ![스프링, damper, 중력 feedforward가 한 관절에 작용합니다](../assets/diagram-impedance-structure.png)
 
@@ -43,7 +43,9 @@ spring이 뻣뻣할수록 같은 힘에 덜 움직입니다. damper는 멈추는
 
 ![K와 D 고르기](../assets/diagram-impedance-recipe.png)
 
-*stiffness와 damping을 고른 뒤 접힌 수식에서 전체 sampling 한계를 확인합니다.*
+*stiffness와 damping을 고른 뒤 둘이 함께 loop에 맞는지 확인합니다.*
+
+loop는 명령을 한 step `dt` 동안 그대로 둡니다. 그래서 stiffness와 damping을 함께 확인합니다. `dt^2 K/J + 2 dt D/J < 4`이고 `J`는 관절의 inertia입니다. damper만 검사하면 너무 뻣뻣한 spring을 놓칩니다.
 
 <details><summary>The math (optional)</summary>
 

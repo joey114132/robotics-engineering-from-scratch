@@ -29,7 +29,7 @@
   "question": "A peg stops in the hole. What does the model call a jam?",
   "options": [
    "The side force at the tip exceeds the push force",
-   "Both cones can balance the wrist's push and twist",
+   "Friction at both touch points can hold the wrist's push and twist",
    "The tilt angle reaches the chamfer angle at the edge"
   ],
   "answer": 1,

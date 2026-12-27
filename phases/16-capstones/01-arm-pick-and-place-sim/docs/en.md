@@ -24,7 +24,7 @@ Each earlier lesson passes its own test, yet the arm sets the ball 2 cm off its 
 
 ## The Concept
 
-Real robot tasks chain several parts together, so one small missing part can ruin the whole task. Four parts work together: IK finds the poses, a smooth path joins them, a controller follows it, and gravity feedforward holds the arm up. Remove the feedforward, which works quietly, and the arm sags.
+Four parts work together: IK finds the poses, a smooth path joins them, a controller follows it, and gravity feedforward holds the arm up. Without the feedforward the arm sags by about gravity's torque divided by `kp`: 6 Nm / 150 = 0.04 rad. A correct arm model, with no motor push and no friction, keeps swinging about as high every time.
 
 ![Pick and place chain: IK, path, controller, arm](../assets/diagram-pick-place-system.png)
 
@@ -32,7 +32,7 @@ Real robot tasks chain several parts together, so one small missing part can rui
 
 ![Broken chain](../assets/diagram-pick-place-broken.png)
 
-*Without feedforward, gravity pulls the arm off its plan, and the controller pushes back only after it sags.*
+*Without feedforward, gravity pulls the arm off its plan.*
 
 [![Two arms](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
@@ -44,7 +44,7 @@ Real robot tasks chain several parts together, so one small missing part can rui
 
 ![Without feedforward the tip sags off the plan](../assets/fig-pick-place-sag.png)
 
-*Without feedforward the tip sits off the plan and misses the marker, so the check fails.*
+*Without feedforward the check fails.*
 
 <details><summary>The math (optional)</summary>
 
@@ -80,6 +80,6 @@ Sources: [MuJoCo mjData reference](https://mujoco.readthedocs.io/en/stable/APIre
 
 ## Exercises
 
-1. Use only 90% of the feedforward. How hard must the controller push back to still pass?
+1. Remove the feedforward. In `code/main.py`, add `kp=300` inside `run(...)`, then try bigger values. How big must `kp` be for the `ff=0.0` line to pass?
 2. In the code, add 0.5 kg to link 2 after the pick.
 3. Replace the smooth path with a speed-up, cruise, slow-down path.

@@ -8,7 +8,7 @@
 
 A metal arm hangs from a motor on a wall. The real hinge rubs, so each swing shrinks. A simulator with no friction swings farther.
 
-The motor is also slow to push and the sensor is late. This lesson removes one effect at a time and measures which hurts most.
+The motor is also slow to push and the sensor is late.
 
 ## Key Terms
 
@@ -24,7 +24,7 @@ You test an arm in simulation and it looks perfect. On the real robot the same c
 
 ## The Concept
 
-A simulator is where you test robot code safely, so you need to know how far to trust it. We give a real arm and a simulated copy the same commands, then delete one real effect at a time from the copy and see how far it drifts.
+A simulator is where you test robot code safely, so you need to know how far to trust it. Here the "real arm" is also a program: the one with nothing left out. We give a real arm and a simulated copy the same commands, then delete one real effect at a time from the copy and see how far it drifts.
 
 ![Real vs sim](../assets/diagram-real-vs-sim.png)
 

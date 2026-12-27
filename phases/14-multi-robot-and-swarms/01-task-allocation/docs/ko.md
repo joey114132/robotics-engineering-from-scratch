@@ -24,8 +24,10 @@ task allocation은 모든 자동차와 패드 사이의 거리를 비교해요. 
 
 ## 개념
 
-일을 하나씩 따로 나눠 주면 배터리와 시간이 낭비되므로 로봇은 한 팀으로 함께 계획해야 합니다. greedy 로봇은 가장 가까운 빈 일을 가져가서 나중 로봇이 긴 길을 가게 만들 수 있습니다.
-Hungarian 방법은 모든 거리를 함께 보고 앞의 짝을 되돌려서 전체를 가장 작게 만듭니다.
+greedy 로봇은 가장 가까운 빈 일을 가져가서 나중 로봇이 긴 길을 가게 만들 수 있습니다.
+Hungarian 방법은 모든 거리를 함께 보고 앞의 짝을 되돌려서 전체를 가장 작게 만듭니다. 로봇이 일보다 많으면 거리가 0인 가짜 일을 더합니다.
+
+`main.py`는 그림 속 자동차 다섯 대의 결과를 출력합니다. greedy는 5.3 m, 가장 좋은 배정은 3.3 m를 달립니다.
 
 ![greedy 함정](../assets/diagram-greedy-trap.png)
 
@@ -78,11 +80,12 @@ cur = C[i0 - 1, j - 1] - u[i0] - v[j]   # reduced cost of edge (robot i0, task j
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/14-multi-robot-and-swarms/01-task-allocation -q
 python3 phases/14-multi-robot-and-swarms/01-task-allocation/code/figure.py
+python3 phases/14-multi-robot-and-swarms/01-task-allocation/code/main.py
 ```
 
 ## 실제 도구로 보기
 
-파이썬 수학 라이브러리인 SciPy에 `scipy.optimize.linear_sum_assignment`가 있어서 같은 문제를 풉니다. 테스트는 두 방법의 총비용이 같은지 확인합니다.
+파이썬 수학 라이브러리인 SciPy에 `scipy.optimize.linear_sum_assignment`가 있어서 같은 문제를 풉니다.
 
 출처: SciPy 문서의 `linear_sum_assignment`(2026년 11월 9일 확인).
 

@@ -79,4 +79,4 @@ Sources: clock_nanosleep(2) (https://man7.org/linux/man-pages/man2/clock_nanosle
 
 1. Make the rare spikes more common.
 2. Explain why the cycle after a late one can still start late.
-3. Add a watchdog that trips after two misses in a row.
+3. Add a watchdog that trips after two misses in a row. Use `spike_p=0.05` so it happens.

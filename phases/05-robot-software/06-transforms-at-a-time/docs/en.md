@@ -29,7 +29,7 @@ A robot must know where its body was at the instant of each measurement.
 
 *The newest pose fits only the last point. The pose at the stamp keeps the wall straight.*
 
-A transform tree (how the robot's parts are placed relative to each other) says where one part is as seen from another. Add time and it says where it was at that instant. The buffer answers in three ways. Between two stored poses it blends them (interpolates). A little past the newest it may guess (extrapolates), within a limit. Anything else is an error.
+A transform tree says where one robot part is as seen from another, and with time, where it was then. The buffer answers in three ways. Between two stored poses it blends them (interpolates). A little past the newest it may guess (extrapolates), within a limit. Anything else is an error. `add()` slips a late pose into place by its time. Turning blends with slerp (lesson 01/03) at a steady rate, unlike blending the four numbers.
 
 ![Three answers for one lookup](../assets/diagram-lookup-rules.png)
 
@@ -37,7 +37,7 @@ A transform tree (how the robot's parts are placed relative to each other) says 
 
 [![Interpolated answer and a refusal](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Grey ghosts are stored poses. Amber is a moment between them. The red cross is too new and is refused.*
+*Grey: stored poses. Amber: a moment between. Red cross: too new, refused.*
 
 ![Smeared and stamped scans](../assets/fig-scan-smear.png)
 
@@ -75,6 +75,8 @@ ROS 2's transform library, tf2, raises an error for the same reason.
 
 ## Exercises
 
-1. Raise `max_extrapolation` a little and see when the guess stays good.
-2. Feed poses more slowly and compare the midpoint error.
+`code/main.py` drives a curving robot and prints each answer beside the truth.
+
+1. With `max_extrapolation=1.0`, change both `1.2`s on the `guess:` line to `1.5`, then `2.0`: the error grows.
+2. Use `(0.0, 0.6, 1.0)` and compare the midpoint error.
 3. Make two `PoseBuffer`s (one per frame) and combine their answers at one stamp.

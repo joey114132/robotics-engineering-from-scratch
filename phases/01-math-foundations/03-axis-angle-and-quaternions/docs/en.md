@@ -22,23 +22,21 @@ A robot wrist, told to correct a tiny error, spins almost a full turn the long w
 
 ## The Concept
 
-One sign slip makes the wrist take the long way.
-
 [![Two wrists, one pose](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
 *Same final pose. Green turned one extra full turn.*
 
-Every orientation has two quaternions: call one q, and the other, with all four signs flipped, is -q.
+A quaternion holds half the angle, so one extra full turn flips all four signs. A 0.1 rad turn about z is q = (0.999, 0, 0, 0.050); plus a full circle it is -q = (-0.999, 0, 0, -0.050). This lesson writes (w, x, y, z). SciPy writes (x, y, z, w).
 
 ![q and -q](../assets/diagram-double-cover.png)
 
 *q and -q are different numbers that give the same turn.*
 
-The fix: take the dot product of the two quaternions. If it is negative, the smooth turn (slerp) goes the long way, even for close orientations. Flip the target's sign first: same orientation, short turn.
+The fix: take the dot product of the two quaternions. If negative, the smooth turn (slerp) goes the long way. Flip the target's sign first: same orientation, short turn.
 
 ![Slerp sign check](../assets/diagram-slerp-sign-fix.png)
 
-*If the check says negative, flip the sign for the short way.*
+*Negative? Flip the sign.*
 
 ![Swept angle](../assets/fig-slerp-long-way.png)
 
@@ -46,7 +44,7 @@ The fix: take the dot product of the two quaternions. If it is negative, the smo
 
 <details><summary>The math (optional)</summary>
 
-A turn of angle `t` about axis `k` is the quaternion `(cos(t/2), sin(t/2) k)`. A turn of 0.1 about z gives `q = (0.9988, 0, 0, 0.0500)`; adding a full turn (`t = 0.1 + 2pi`) gives `-q = (-0.9988, 0, 0, -0.0500)`. The dot product of `q0 = (1, 0, 0, 0)` and `-q` is -0.9988: negative means the slerp would take the long way, so flip. Without the fix the wrist sweeps 354.3 degrees; with it 5.7 (0.1 rad). The clip's needles show half angles 0.05 and pi + 0.05. SciPy lists a quaternion's four numbers in a different order than this lesson, so check the order when you switch libraries.
+A turn of angle `t` about axis `k` is the quaternion `(cos(t/2), sin(t/2) k)`. A turn of 0.1 about z gives `q = (0.9988, 0, 0, 0.0500)`; adding a full turn (`t = 0.1 + 2pi`) gives `-q = (-0.9988, 0, 0, -0.0500)`. The dot product of `q0 = (1, 0, 0, 0)` and `-q` is -0.9988: negative means the slerp would take the long way, so flip. Without the fix the wrist sweeps 354.3 degrees; with it 5.7 (0.1 rad). The clip's needles show half angles 0.05 and pi + 0.05.
 
 </details>
 

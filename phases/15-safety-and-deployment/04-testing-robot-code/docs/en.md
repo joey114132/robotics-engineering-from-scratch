@@ -23,7 +23,7 @@ You change a robot controller (the program steering the arm) and want to know if
 
 ## The Concept
 
-A bug in robot code can break hardware, so it must be caught on a computer before the robot moves. A unit test jumps the fake clock and checks one rule, like "after the target moves, the joint gets closer". A replay test feeds a recording back in. A property test throws many random inputs at one rule.
+A unit test jumps the fake clock and checks one rule, like "after the target moves, the joint gets closer". A replay test feeds a recording back in. A property test throws many random inputs at one rule.
 
 ![Test kinds](../assets/diagram-test-kinds.png)
 
@@ -53,7 +53,9 @@ Replay example: a step of 1.0 rad gives `kp * error = 40 * 1.0 = 40`, clipped to
 
 ## Build It
 
-`FakeClock` has `now()` and `advance(dt)`. `MockJoint` refuses a torque over its limit, NaN included. `Controller` gives zero torque if updates stop for too long. 
+`FakeClock` has `now()` and `advance(dt)`. `MockJoint` refuses a torque over its limit, NaN included. `Controller` gives zero torque if updates stop for too long.
+
+`main.py` runs all three on a healthy and a wrong-sign controller. The property test passes both, so it cannot see the sign. `pytest` names each failing test.
 
 ```python
 def test_step_direction_test_catches_the_sign_bug():
@@ -61,7 +63,7 @@ def test_step_direction_test_catches_the_sign_bug():
         check_step_direction(polarity=-1)
 ```
 
-`code/tests/golden_trace.json` came from the healthy controller. The property test fails unless the controller returns zero push for NaN and infinity.
+`code/tests/golden_trace.json` came from the healthy controller. The property test also wants zero push for NaN and infinity.
 
 ```bash
 cd robotics-engineering-from-scratch

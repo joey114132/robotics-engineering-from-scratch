@@ -92,6 +92,6 @@ The same injection works in a MuJoCo joint or a ROS 2 node.
 
 ## Exercises
 
-1. Inject the stuck sensor after the joint settles. What happens?
+1. In `code/main.py`, change `ranked()` to `ranked(t_fault=2.0)`, so the sensor freezes after the joint has stopped. What happens to `stuck`?
 2. Find the delay where the loop first starts to wobble.
 3. Add a sensor that reads twice the true angle and rank it.

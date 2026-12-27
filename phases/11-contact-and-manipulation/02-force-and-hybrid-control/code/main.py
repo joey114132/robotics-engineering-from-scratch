@@ -40,3 +40,6 @@ def tool(S, ke, fd=FD, dt=1e-3):
 if __name__ == "__main__":
     for ke in (1e3, 5e3, 2.5e4):
         print(ke, "position", round(probe("position", ke)["f"][-1], 1), "force", round(probe("force", ke)["f"][-1], 1))
+    for name, S in (("position only", [0, 0]), ("hybrid", [0, 1])):
+        f = tool(S, 5000.0)["f"][500:]  # bumpy surface, after the first 0.5 s
+        print(f"bumpy, {name}: force {f.min():.1f} to {f.max():.1f} N")

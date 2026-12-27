@@ -45,7 +45,7 @@ Robots meet situations no one wrote rules for, and a person can often just show 
 
 <details><summary>The math (optional)</summary>
 
-A policy maps the rover's position `x` to a velocity. Least squares fits one straight rule. 3-nearest-neighbours averages the 3 closest recorded actions. Real robots replace both rules with a neural network (a large trained model). Over 60 random starts it succeeds from 13% of starts with one demonstration, 92% with three and 100% with ten. A drive counts as a success only if it never enters the obstacle and ends within 0.1 m of the goal.
+A policy maps the rover's position `x` to a velocity. Least squares fits one straight rule. 3-nearest-neighbours averages the 3 closest recorded actions. Real robots replace both rules with a neural network (a large trained model). Over 60 random starts it succeeds from 13% of starts with one demonstration, 92% with three and 100% with ten. Those come from one run. The graph averages 8 runs, so its 3-demo point is lower, about 77%. A drive counts as a success only if it never enters the obstacle and ends within 0.1 m of the goal.
 
 </details>
 

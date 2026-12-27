@@ -85,3 +85,15 @@ def test_a_flat_hull_does_not_close_even_when_the_wrenches_span_the_space():
     W = m.contact_wrenches([[-1, 0], [1, 0.5], [0, 1]], [[1, 0], [-1, 0], [0, -1]], 0.0)
     assert np.linalg.matrix_rank(W) == 3
     assert m.epsilon(W) == 0.0 and not m.closes(W)
+
+
+def test_main_prints_epsilon_for_the_box_at_three_offsets():
+    import pathlib
+    import subprocess
+    import sys
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "main.py"
+    out = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, check=True).stdout
+    assert 'offset 0.0 epsilon 0.2075' in out
+    assert 'offset 0.4 epsilon 0.0667' in out
+    assert 'offset 0.8 epsilon 0.0000' in out

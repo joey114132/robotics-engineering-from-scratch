@@ -8,7 +8,7 @@
 
 A turn can be counted in two ways, like a distance in miles or in kilometres. Degrees cut a full turn into many small slices. Radians count how far you walk around the edge of a circle whose radius is one.
 
-Python's sin and cos expect radians. Pass degrees without converting and the result is wrong, with no warning.
+Python's sin and cos (the next lesson explains them) expect radians. Pass degrees without converting and the result is wrong, with no warning.
 
 ## Key Terms
 
@@ -85,5 +85,9 @@ Python has the same conversions as `math.radians` and `math.degrees`, and numpy 
 ## Exercises
 
 1. Convert 45 and 270 degrees and check the answers against the left picture.
-2. Predict, then run, `wrap_turn` on 720 degrees and on -450 degrees.
+2. Predict, then run, `wrap_turn(deg_to_rad(720))` and `wrap_turn(deg_to_rad(-450))`.
+
+   ```bash
+   (cd phases/00-start-here/03-angles-and-radians/code && python3 -c "from main import *; print(wrap_turn(deg_to_rad(720)), wrap_turn(deg_to_rad(-450)))")
+   ```
 3. Compare `math.cos(90)` with `math.cos(deg_to_rad(90))` and explain the difference.

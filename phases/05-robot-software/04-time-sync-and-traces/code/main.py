@@ -24,10 +24,10 @@ def best_offset(samples):
 
 def order_errors(a, b, b_offset, correction=0.0):
     """Sensor B's clock runs b_offset ahead. Count slots where the order sorted by stamp differs from the true order."""
-    ev = [(t, "A") for t in a] + [(t, "B") for t in b]
-    true = [k for _, k in sorted(ev)]
-    stamped = [k for _, k in sorted((t + (b_offset - correction if k == "B" else 0.0), k) for t, k in ev)]
-    return sum(x != y for x, y in zip(true, stamped))
+    ev = [(t, "A", i) for i, t in enumerate(a)] + [(t, "B", i) for i, t in enumerate(b)]  # numbered, so A/A swaps count
+    true = [e[1:] for e in sorted(ev)]
+    stamped = sorted(ev, key=lambda e: (e[0] + (b_offset - correction if e[1] == "B" else 0.0), e[1], e[2]))
+    return sum(x != e[1:] for x, e in zip(true, stamped))
 
 
 def trace_line(step, primitive, pre, post):

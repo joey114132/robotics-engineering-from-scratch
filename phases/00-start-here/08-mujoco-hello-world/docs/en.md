@@ -21,7 +21,7 @@ A computer moves the ball in tiny time steps. Each step first changes the speed,
 
 ## The Problem
 
-You copy a physics loop and run a pendulum. It swings higher each time until it spins over the top. Only two lines are in the wrong order (you will see them in Build It).
+You copy a physics loop and run a pendulum. It swings higher each time until it spins over the top. Only one line is wrong: it moves the ball with the old speed (you will see it in Build It).
 
 ## The Concept
 
@@ -31,17 +31,19 @@ Robots are tested in simulation first, so a simulator that invents energy mislea
 
 *Acceleration changes the speed, and the new speed moves the position. Moving with the old speed is the explicit way.*
 
-Let go and run the swing ten seconds. The right order keeps the swing the same size. The wrong order grows the swing angle about fivefold.
+Let go and run the swing ten seconds. The new speed keeps the swing the same size. The old speed grows the swing angle about fivefold.
 
 <details><summary>The math (optional)</summary>
 
 `theta` is the swing angle in radians, `omega` the angular speed, `L` the rod length and `g` gravity (9.81). Gravity changes the speed by `-(g/L) sin(theta)` per second. Each explicit step multiplies the energy by about `1 + (g/L) dt^2`, just above one. With `L = 1` m and `dt = 0.04` s, released at 0.5 rad, the largest angle over 10 s is 0.50 rad for semi-implicit and 2.46 rad for explicit.
 
+For small swings the period is `2 pi sqrt(L/g)`, which treats `sin(theta)` as `theta`. At big angles `sin(theta)` lags `theta`, so gravity pulls back less and the swing takes longer.
+
 </details>
 
 [![Three pendulums](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Amber line: where it was let go. Wrong order: blue (big steps) and dark blue (small steps) climb above it. Right order: green stays on it.*
+*Amber line: where it was let go. Old speed: blue (big steps) and dark blue (small steps) climb above it. New speed: green stays on it.*
 
 ![Same pendulum, our loop and MuJoCo](../assets/diagram-two-solvers.png)
 
@@ -49,7 +51,7 @@ Let go and run the swing ten seconds. The right order keeps the swing the same s
 
 ![Step-size error](../assets/fig-step-size.png)
 
-*Left: with the wrong order the energy keeps climbing. Right: smaller steps make the error much smaller.*
+*Left: with the old speed the energy keeps climbing. Right: smaller steps make the error much smaller.*
 
 ## Build It
 
@@ -76,7 +78,7 @@ python3 phases/00-start-here/08-mujoco-hello-world/code/main.py
 
 ## Use It
 
-Install `mujoco` and call `mujoco_period()` for the same pendulum. Its timing matches ours within 0.5% (tested): MuJoCo also uses the new speed.
+Run `pip install mujoco`, then add `print(mujoco_period(0.05, 0.001, 20.0))` to `code/main.py`. Its timing matches ours within 0.5% (tested): MuJoCo also uses the new speed.
 
 Sources: https://mujoco.readthedocs.io/en/stable/XMLreference.html
 

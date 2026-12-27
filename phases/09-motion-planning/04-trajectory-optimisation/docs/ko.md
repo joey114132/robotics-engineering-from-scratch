@@ -90,6 +90,18 @@ python3 phases/09-motion-planning/04-trajectory-optimisation/code/main.py
 
 ## 연습 문제
 
-1. 장애물을 경로에 가까이 옮기고 경로가 비켜 휘는 것을 보세요.
-2. 걸음을 키워 가며 점수가 나빠지기 시작하는 때를 찾아보세요.
-3. 09/03처럼 점들 사이의 곧은 구간에 충돌이 없는지 검사해 보세요.
+1. `code/main.py`에서 `[3.5, 0.3]`을 `[3.5, 1.6]`, 그다음 `1.0`, `0.6`으로 바꾸세요. 경로가 아래로 얼마나 내려가는지 찍어 보세요(0.0, -0.39, -0.79).
+
+   ```python
+   print(X[:, 1].min().round(2))
+   ```
+2. `optimise(...)` 호출에 `lr=0.5`를 넣으세요. 마지막 cost가 2.83이 아니라 20,000을 넘습니다.
+3. 점을 8개로 줄이고(`22`를 `8`로, `20`을 `6`으로) 곧은 구간을 하나씩 검사하세요. 점은 모두 바깥인데 구간 하나가 부딪힙니다.
+
+   ```python
+   for p, q in zip(X[:-1], X[1:]):
+       for c, r in obs:
+           t = np.clip((c - p) @ (q - p) / ((q - p) @ (q - p)), 0, 1)
+           if np.linalg.norm(p + t * (q - p) - c) < r:
+               print("hit between", p.round(2), q.round(2))
+   ```

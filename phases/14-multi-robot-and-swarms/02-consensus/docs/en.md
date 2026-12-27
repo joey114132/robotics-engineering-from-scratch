@@ -23,7 +23,7 @@ Eight robots each measure the same thing with a different error, and each hears 
 
 ## The Concept
 
-A real fleet has no boss and no radio that reaches everyone, so robots agree by local talk alone. Each tick, every robot moves a little toward the average of its neighbours. Connected robots all end at the group average. How fast depends on how well connected they are: a ring is slow, a group where everyone talks to everyone is quick, and two separate groups each keep their own average.
+Each tick, every robot moves a little toward the average of its neighbours. Connected robots all end at the group average. How fast depends on how well connected they are: a ring is slow, a group where everyone talks to everyone is quick, and two separate groups each keep their own average. The average never moves, because when car A turns toward car B, B turns just as far toward A.
 
 ![One robot steps toward its neighbours' average each tick](../assets/diagram-consensus-update.png)
 

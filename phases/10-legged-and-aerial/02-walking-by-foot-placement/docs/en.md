@@ -8,8 +8,6 @@
 
 You control walking speed with where each foot lands. Put a foot well ahead and your body stays behind it. The leg pushes you back, so you slow down. Put a foot too close and your body passes over it. The leg pushes you forward, so you speed up.
 
-A model picks each spot from the body's position and speed.
-
 ## Key Terms
 
 - **Foot placement**: choosing where the next foot lands in order to control speed.
@@ -32,7 +30,9 @@ At the end of each step the robot looks at where its body is and how fast it mov
 
 *At each step: read, pick the next foot.*
 
-A foot well ahead leaves the body behind it, and the leg pushes the body back. A foot placed too close lets the body pass over it, and the leg pushes it forward. Steps that are too long make the speed swing and even reverse.
+Steps that are too long make the speed swing and even reverse.
+
+Repeat one fixed step that is a little short and the speed runs away. Measure again each step but take 5% less than the rule says, and it only settles too fast: 0.67 m/s, not 0.6. Take 40% less and it runs away again.
 
 [![Two walkers](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
@@ -80,5 +80,8 @@ The last test checks the first step against a ready-made SciPy solver.
 ## Exercises
 
 1. Make the steps longer or shorter and watch the speed.
-2. Limit the step length and find the fastest speed the walker can hold.
-3. Make the measured body position a little wrong and see how far the speed misses.
+2. Cap the step at 0.3 m with this `foot` line in `walk()`; set `0.6` to 0.7, then 0.8.
+   ```python
+   foot = foot + min(step_scale * (next_foot(x, v, v_target, T, h) - foot), 0.3)
+   ```
+3. Give `next_foot` `x + 0.01`; watch speed.

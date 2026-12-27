@@ -14,14 +14,14 @@
 
 - **Frame**: 카메라나 base 같은 부품에 붙은 x, y, z 방향의 묶음입니다.
 - **Transform**: 위치를 한 frame의 시점에서 다른 frame의 시점으로 바꿔 주는 숫자들입니다.
-- **Transform tree**: 모든 frame이 부모 frame 하나에 매달린 지도입니다.
+- **Transform tree**: frame마다 부모 frame이 하나씩만 있는 지도입니다.
 - **Transform name (`T_to_from`)**: transform이 어느 frame에서 어느 frame으로 바꾸는지 알려 주는 이름입니다.
 - **Shared parent**: 트리에서 두 frame의 위쪽으로 가장 가까운 frame입니다. 두 경로가 이곳에서 만납니다.
 - **tf2**: transform 트리를 저장하는 ROS 2 라이브러리입니다.
 
 ## 문제
 
-팔은 자기 base에서 잰 컵의 위치가 필요합니다. 누군가 transform을 잘못된 순서로 곱하거나 엉뚱한 것을 거꾸로 돌리면(inverse) 그럴듯해 보이지만 잘못된 위치가 나옵니다.
+팔은 자기 base에서 잰 컵의 위치가 필요합니다. 누군가 transform을 잘못된 순서로 곱하거나 엉뚱한 transform을 반대 방향으로 쓰면(inverse) 그럴듯해 보이지만 잘못된 위치가 나옵니다.
 
 ## 개념
 

@@ -94,3 +94,14 @@ def test_property_torque_never_exceeds_the_limit_for_any_input_including_nan_and
         tau = ctrl.update(q, r)
         assert np.isfinite(tau) and abs(tau) <= ctrl.tau_max
         joint.step(tau, 0.001)  # the mock would raise if anything over-limit got through
+
+
+def test_main_prints_which_of_the_three_tests_catch_the_wrong_sign():
+    import pathlib
+    import subprocess
+    import sys
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "main.py"
+    out = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, check=True).stdout
+    assert 'healthy      PASS   PASS   PASS' in out
+    assert 'wrong sign   FAIL   FAIL   PASS' in out

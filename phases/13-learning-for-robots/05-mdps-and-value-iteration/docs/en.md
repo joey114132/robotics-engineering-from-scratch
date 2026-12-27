@@ -25,7 +25,9 @@ A rover on a slippery floor sometimes slides into a pit. You want its best move 
 
 ## The Concept
 
-A planning robot must weigh a sure small gain against a risky shortcut, and this does it with numbers. Give every square a value, how good it is to stand there. Update each square from its neighbours again and again. Good news spreads from the goal and bad news from the pit, until every square knows its best move.
+Give every square a value, how good it is to stand there. Update each square from its neighbours again and again. Each sweep makes the largest mistake at most 0.9 times as big. That 0.9 is gamma.
+
+`main.py` also draws arrows beside a row of pits `X`. With no slip they run straight past. With slip 0.2 the first three turn up, the longer way.
 
 ![One update](../assets/diagram-bellman-backup.png)
 
@@ -51,8 +53,6 @@ One update sets `V(s) = max_a ( r(s, a) + gamma * sum_s' P(s' | s, a) * V(s') )`
 
 ## Build It
 
-Each sweep scores every move in every square, then keeps the best.
-
 ```python
 def backup(model, V, gamma):
     return model.r + gamma * model.P @ V      # Q[a, s]
@@ -61,12 +61,11 @@ V = backup(model, V, gamma).max(0)            # one sweep
 pi = backup(model, V, gamma).argmax(0)        # greedy policy
 ```
 
-Tests check that each sweep shrinks the gap to the final answer.
-
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/05-mdps-and-value-iteration -q
 python3 phases/13-learning-for-robots/05-mdps-and-value-iteration/code/figure.py
+python3 phases/13-learning-for-robots/05-mdps-and-value-iteration/code/main.py
 ```
 
 ## Use It
@@ -81,6 +80,6 @@ Sources: Sutton and Barto, *Reinforcement Learning: An Introduction*, section 4.
 
 ## Exercises
 
-1. Make the floor more slippery. When does the policy start to avoid the pit?
+1. In `code/main.py`, change `(0.0, 0.2)` to `(0.05, 0.1, 0.15, 0.3)`. At which slip does each arrow in the middle row stop pointing right?
 2. Lower gamma to 0.5 and count the sweeps.
-3. Move the pit and see how the arrows change.
+3. In the `cliff` map in `code/main.py`, move a pit (`X`) and see how the arrows change. `#` is a wall.

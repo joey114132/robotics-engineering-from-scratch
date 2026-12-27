@@ -88,6 +88,23 @@ Sources: Nav2 `nav2_map_server` README, github.com/ros-navigation/navigation2, o
 
 ## Exercises
 
-1. Make the laser noisier; watch the walls thicken.
-2. After one scan, count the squares that are neither empty nor wall.
-3. Give one scan a wrong position; see the damage.
+Add each inside the last block of `main.py`.
+
+1. Noisier laser: wall squares grow from 206 to 326.
+
+   ```python
+   L = build_map(w, tp, tp, sigma=0.1)
+   print((L > 0).sum(), precision(L, w))
+   ```
+2. Unknown squares after one scan (547 of 1600):
+
+   ```python
+   print((build_map(w, tp[:1], tp[:1]) == 0).sum())
+   ```
+3. Move the last scan 1 m (precision 0.90), then change `-1` to `-100:` (0.71):
+
+   ```python
+   ep = tp.copy()
+   ep[-1, 0] += 1.0
+   print(precision(build_map(w, tp, ep), w))
+   ```

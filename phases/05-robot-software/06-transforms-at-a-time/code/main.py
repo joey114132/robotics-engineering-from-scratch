@@ -62,11 +62,12 @@ def to_world(buf, stamps, points, use_stamps=True):
 
 
 if __name__ == "__main__":
+    true = lambda t: np.array([2 * t, t * t, 0])  # a robot that curves
     buf = PoseBuffer()
     for t in (0.0, 1.0):
-        buf.add(t, [2 * t, 0, 0], [np.cos(t / 2), 0, 0, np.sin(t / 2)])
-    print("midpoint:", buf.lookup(0.5)[0])
+        buf.add(t, true(t), [np.cos(t / 2), 0, 0, np.sin(t / 2)])
+    print("midpoint:", buf.lookup(0.5)[0], "true:", true(0.5))
     try:
-        buf.lookup(1.2)
+        print("guess:", buf.lookup(1.2)[0], "true:", true(1.2))
     except LookupError as e:
         print("refused:", e)

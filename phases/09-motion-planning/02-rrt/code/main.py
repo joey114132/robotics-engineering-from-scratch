@@ -65,5 +65,8 @@ def path_length(path):
 if __name__ == "__main__":
     obs = [(np.array([5.0, 5.0]), 2.0), (np.array([3.0, 7.5]), 1.2), (np.array([7.5, 3.0]), 1.2)]
     nodes, _, path = rrt([1, 1], np.array([9.0, 9.0]), obs, (np.zeros(2), np.full(2, 10.0)))
-    short = shortcut(path, obs)
-    print(f"nodes {len(nodes)}  raw length {path_length(path):.2f}  shortcut length {path_length(short):.2f}")
+    if path is None:
+        print(f"nodes {len(nodes)}  no path found")
+    else:
+        short = shortcut(path, obs)
+        print(f"nodes {len(nodes)}  raw length {path_length(path):.2f}  shortcut length {path_length(short):.2f}")

@@ -25,13 +25,28 @@
 
 ## 개념
 
-simulator와 로봇 프로그램은 모두 이 파일에서 출발하므로 잘못 읽으면 그 위에 쌓은 것이 전부 틀어집니다.
+많은 simulator가 이 파일에서 출발합니다. 파일 속 joint 두 개는 이렇게 생겼습니다.
+
+```xml
+<joint name="shoulder" type="revolute">              <!-- a joint that turns -->
+  <parent link="base"/> <child link="upper"/>        <!-- it joins base to upper arm -->
+  <origin xyz="0 0 0.1" rpy="0 0 1.5707963"/>        <!-- 0.1 m up; rpy = roll, pitch, yaw: yaw 90 degrees about z -->
+  <axis xyz="0 0 1"/>                                <!-- the line it turns about: z -->
+  <limit lower="-3.0" upper="3.0" effort="10" velocity="1"/>  <!-- range, strength, speed -->
+</joint>
+<joint name="elbow" type="revolute">
+  <parent link="upper"/> <child link="fore"/>
+  <origin xyz="0.3 0 0" rpy="0 0 0"/>                <!-- 0.3 m ahead, along the upper arm -->
+  <axis xyz="0 0 1"/>
+  <limit lower="-1.0" upper="1.0" effort="10" velocity="1"/>
+</joint>
+```
 
 ![링크와 joint로 이어진 URDF 트리](../assets/diagram-urdf-tree.png)
 
 *상자는 부품이고 화살표는 joint입니다.*
 
-offset은 바로 앞 부품 자신의 방향으로 잽니다. 방에 고정된 방향으로 읽으면 엉뚱한 곳이 나옵니다.
+offset은 바로 앞 부품 자신의 방향으로 잽니다. 방에 고정된 방향으로 읽으면 엉뚱한 곳이 나옵니다. shoulder가 90도 돌아가 있어서 elbow의 (0.3, 0)은 방에서 보면 (0, 0.3)이 됩니다.
 
 ![elbow offset을 어느 frame으로 읽느냐에 따라 달라지는 위치](../assets/diagram-origin-frame.png)
 

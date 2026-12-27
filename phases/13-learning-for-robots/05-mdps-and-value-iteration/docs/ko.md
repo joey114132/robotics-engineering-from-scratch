@@ -25,8 +25,10 @@ MDP는 행동마다 가능한 결과와 그 확률을 적어 둔 거예요. valu
 
 ## 개념
 
-계획하는 로봇은 확실한 작은 이득과 위험한 지름길을 저울질해야 하는데 이 방법은 그 저울질을 숫자로 합니다. 모든 칸에 value, 곧 거기 서 있는 것이 얼마나 좋은지를 매깁니다. 각 칸의 value를 이웃 칸을 보고 거듭 갱신합니다.
-목표의 좋은 소식과 구덩이의 나쁜 소식이 퍼지면서 모든 칸에서 최선의 행동이 정해집니다.
+모든 칸에 value, 곧 거기 서 있는 것이 얼마나 좋은지를 매깁니다. 각 칸의 value를 이웃 칸을 보고 거듭 갱신합니다.
+sweep을 한 번 할 때마다 가장 큰 오차는 많아야 0.9배가 됩니다. 이 0.9가 gamma입니다.
+
+`main.py`는 구덩이 `X`가 늘어선 줄 옆의 화살표도 찍습니다. 미끄러짐이 없으면 곧장 지나갑니다. slip이 0.2이면 앞의 세 칸이 위로 틀어 더 긴 길로 갑니다.
 
 ![update 한 번](../assets/diagram-bellman-backup.png)
 
@@ -56,8 +58,6 @@ sweep 29번 뒤에는 오른쪽이 0.64, 위나 아래가 0.43, 왼쪽이 -0.68�
 
 ## 만들기
 
-sweep마다 모든 칸의 모든 행동에 점수를 매기고 가장 좋은 것을 남깁니다.
-
 ```python
 def backup(model, V, gamma):
     return model.r + gamma * model.P @ V      # Q[a, s]
@@ -66,12 +66,11 @@ V = backup(model, V, gamma).max(0)            # one sweep
 pi = backup(model, V, gamma).argmax(0)        # greedy policy
 ```
 
-테스트는 sweep마다 최종 답과의 차이가 줄어드는지 확인합니다.
-
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/05-mdps-and-value-iteration -q
 python3 phases/13-learning-for-robots/05-mdps-and-value-iteration/code/figure.py
+python3 phases/13-learning-for-robots/05-mdps-and-value-iteration/code/main.py
 ```
 
 ## 실제 도구로 보기
@@ -86,6 +85,6 @@ python3 phases/13-learning-for-robots/05-mdps-and-value-iteration/code/figure.py
 
 ## 연습 문제
 
-1. 바닥을 더 미끄럽게 만드세요. policy는 언제부터 구덩이를 피하나요?
+1. `code/main.py`의 `(0.0, 0.2)`를 `(0.05, 0.1, 0.15, 0.3)`로 바꾸세요. 가운데 줄의 화살표는 각각 어느 slip부터 오른쪽을 가리키지 않나요?
 2. gamma를 0.5로 낮추고 sweep 횟수를 세세요.
-3. 구덩이를 옮기고 화살표가 어떻게 바뀌는지 보세요.
+3. `code/main.py`의 `cliff` 지도에서 구덩이(`X`)를 옮기고 화살표가 어떻게 바뀌는지 보세요. `#`은 벽입니다.

@@ -25,7 +25,7 @@ You tune a robot's push and brake gains by feel. The result is slow or violent, 
 
 ## The Concept
 
-Real robots have many interacting joints, so guessing gains one by one fails. LQR lets you say two things instead: how much you dislike error, and how much you dislike effort. A short repeated calculation returns the best gains.
+LQR lets you say two things instead: how much you dislike error, and how much you dislike effort. A short repeated calculation returns the best gains, plus a table `P`: from a start `x0`, the whole run costs `x0' P x0`.
 
 ![Weights to a gain](../assets/diagram-lqr-flow.png)
 
@@ -78,6 +78,12 @@ SciPy's `scipy.linalg.solve_discrete_are` solves it directly; cross-check with i
 
 ## Exercises
 
-1. Change the effort weight and watch the peak push.
-2. Raise the weight in `Q` that applies to velocity tenfold.
-3. Stop the loop after one repeat and watch the car creep.
+Prints gains, biggest push and position after 6 s (start: 1 m):
+
+```bash
+(cd phases/03-dynamics-and-control/06-lqr/code && python3 -c "from main import *; A,B=double_integrator(0.05); Q=np.diag([1,0.1]); R=np.array([[1.0]]); K,P=dare(A,B,Q,R); x,u,c=rollout(A,B,K,[1,0],120,Q,R); print(K.round(2), abs(u).max().round(2), x[-1,0].round(2))")
+```
+
+1. Set `R`'s `1.0` to `0.01`, then `10`; watch the biggest push.
+2. Raise the velocity weight `0.1` in `Q` tenfold, to `1`.
+3. Use `dare(A,B,Q,R,max_iter=1)`; watch the car creep.

@@ -64,7 +64,34 @@ def run(ctrl, joint, clock, q_ref, T=1.0, dt=0.01):
     return rows
 
 
+def three_tests(polarity, golden):
+    """The unit, replay and property tests on one controller. True means the test passes."""
+    def fresh():
+        clock = FakeClock()
+        return clock, Controller(clock, polarity=polarity)
+
+    clock, ctrl = fresh()
+    joint = MockJoint()
+    run(ctrl, joint, clock, q_ref=1.0, T=0.3)
+    unit = abs(1.0 - joint.q) < 0.7
+    clock, ctrl = fresh()
+    replay = True
+    for q_meas, q_ref, tau in golden:
+        clock.advance(0.01)
+        replay = replay and abs(ctrl.update(q_meas, q_ref) - tau) < 1e-9
+    clock, ctrl = fresh()
+    zero = True
+    for bad in (float("nan"), float("inf"), -float("inf")):
+        clock.advance(0.01)
+        zero = zero and ctrl.update(bad, 1.0) == 0.0
+    return unit, replay, zero
+
+
 if __name__ == "__main__":
     clock = FakeClock()
     rows = run(Controller(clock), MockJoint(), clock, q_ref=1.0, T=3.0)
     print(f"{len(rows)} samples, first torque {rows[0][2]:.2f}, last q {rows[-1][0]:.3f}")
+    print(f"{'controller':<12} {'unit':<6} {'replay':<6} property")
+    for name, polarity in (("healthy", 1), ("wrong sign", -1)):
+        u, r, z = ("PASS" if ok else "FAIL" for ok in three_tests(polarity, rows))
+        print(f"{name:<12} {u:<6} {r:<6} {z}")

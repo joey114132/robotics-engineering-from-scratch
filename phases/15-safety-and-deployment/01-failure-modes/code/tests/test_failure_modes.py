@@ -56,3 +56,8 @@ def test_ranking_puts_the_two_runaway_faults_first_and_the_healthy_loop_last():
     rows = m.ranked()
     assert {r["fault"] for r in rows[:2]} == {"wrong_sign", "stuck"}
     assert rows[-1]["fault"] == "none"
+
+
+def test_a_stuck_sensor_at_1_s_reaches_the_limit_but_not_after_the_joint_has_stopped():
+    hit = lambda t: [r for r in m.ranked(t_fault=t) if r["fault"] == "stuck"][0]["hit"]
+    assert hit(1.0) and not hit(2.0)

@@ -1,4 +1,6 @@
 # 레슨 05/06 테스트: 시간표가 붙은 pose buffer 의 보간, 외삽 제한, 늦게 도착한 sample, 스캔 번짐
+import subprocess
+import sys
 import importlib.util
 import pathlib
 
@@ -118,3 +120,9 @@ def test_stamped_scan_is_straight_and_latest_pose_scan_is_smeared():
     bad = m.to_world(buf, stamps, pts, use_stamps=False)
     assert np.abs(good - wall).max() < 1e-9
     assert np.abs(bad - wall).max() > 0.3
+
+
+def test_main_shows_a_curving_robot_next_to_the_truth():
+    path = pathlib.Path(__file__).resolve().parents[1] / "main.py"
+    out = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, check=True).stdout
+    assert "true: [1.   0.25 0.  ]" in out and "midpoint: [1.  0.5 0. ]" in out

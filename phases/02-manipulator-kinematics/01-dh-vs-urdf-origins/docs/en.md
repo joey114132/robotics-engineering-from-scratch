@@ -21,11 +21,19 @@ With the elbow straight both readings put the hand in the same place. Bend the e
 
 ## The Problem
 
-You copy a robot arm's DH table, a table of numbers describing its links, from a textbook. The zero pose looks right, so you move on. Later the arm misses its target at most other poses, with no error.
+You copy a robot arm's DH table from a textbook. The zero pose looks right, so you move on. Later the arm misses its target at most other poses, with no error.
 
 ## The Concept
 
-The table decides where your code thinks the hand is. There are two ways to read it: slide along the link then turn, or turn then slide. With the elbow straight both give the same hand position, so the mistake hides.
+The table decides where your code thinks the hand is. Craig's convention (slide, then turn) puts `a(i-1)` and `alpha(i-1)` on row `i`, meaning the link before joint `i`. The standard one (turn, then slide) puts `a(i)` and `alpha(i)` there. With the elbow straight they agree, so the mistake hides.
+
+A two-link arm (0.4 m, then a 0.3 m tool) in Craig rows:
+
+```text
+row   a (m)  alpha  d  theta
+1     0      0      0  q1
+2     0.4    0      0  q2
+```
 
 ![One arm, three descriptions](../assets/diagram-three-ways.png)
 
@@ -45,7 +53,7 @@ The table decides where your code thinks the hand is. There are two ways to read
 
 <details><summary>The math (optional)</summary>
 
-A row has four numbers: link length `a`, twist `alpha`, slide `d` and joint angle `theta`. Craig's convention (Ch. 3, Sec. 3.4) puts `a(i-1)` and `alpha(i-1)` on row `i`; the other puts `a(i)` and `alpha(i)` there. Example arm: 0.4 m and 0.3 m, Craig rows `(0, 0, 0, 0)` and `(0.4, 0, 0, 0)`. A 0.5 rad shoulder turn leaves the hands together; a 0.8 rad elbow bend parts them by 0.31 m.
+A row has four numbers: link length `a`, twist `alpha`, slide `d` and joint angle `theta`. Craig's convention is in Ch. 3, Sec. 3.4. With that arm, a 0.5 rad shoulder turn leaves the hands together; a 0.8 rad elbow bend parts them by 0.31 m.
 
 </details>
 
@@ -76,6 +84,6 @@ A URDF loader or MuJoCo model reads offsets, so convert a datasheet's DH table f
 
 ## Exercises
 
-1. Bend the elbow in the demo and watch the two readings part.
+1. In `code/main.py`, change the elbow (second) angle in `q` and watch `craig` and `wrong` part.
 2. Find a pose where the wrong reading is right anyway.
-3. Given two hand positions measured on a real arm, find which reading (slide first or turn first) matches them.
+3. A real arm at `q = (0.5, 0.8)` has its hand at (0.43, 0.48). Which reading (slide first or turn first) matches it?

@@ -11,7 +11,7 @@ A car's position sensor is off by a couple of metres. You also roughly know its 
 ## Key Terms
 
 - **State (`x`)**: the numbers the filter tracks, here position and velocity.
-- **Covariance (`P`)**: how unsure the estimate is. For one number it is the spread squared.
+- **Covariance (`P`)**: how unsure the estimate is: the spread squared. A reading shrinks it by an amount the noise sizes set, not the number read.
 - **Kalman gain (`K`)**: how far the estimate moves toward a new reading, from 0 (ignore it) to 1 (trust it fully).
 - **Process noise (`Q`)**: doubt added each step because the real motion may differ from the rule the filter uses to predict.
 - **Measurement noise (`R`)**: how jumpy the sensor is, as the spread of its error squared.
@@ -29,7 +29,7 @@ A robot needs a position it can trust more than any single sensor reading.
 
 *Predict with the model, then correct with the reading.*
 
-A Kalman filter keeps its best guess and how unsure it is. Each cycle it predicts where the robot should be, using its model (a rule for how the robot moves), which adds doubt. Then it moves the guess toward the sensor reading by an amount called the gain. A very noisy sensor gets a small gain, so the filter mostly follows its model. A shaky model gets a large gain, so it follows the sensor. After each correction the filter is less unsure.
+A Kalman filter keeps its best guess and how unsure it is. Each cycle it predicts where the robot should be, using its model (a rule for how the robot moves), which adds doubt. Then it moves the guess toward the sensor reading by an amount called the gain. For a position sensor the gain is `P / (P + R)`. An honest (consistent) filter reports about as much error as it really has. An over-confident one reports less. After each correction the filter is less unsure.
 
 [![Same reading, two roads](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
@@ -61,7 +61,7 @@ x = x + K @ (z[None, :] - H @ x)     # update
 P = (np.eye(2) - K @ H) @ P
 ```
 
-Tests check that no other gain leaves less doubt and that 95% of errors fall inside the filter's own claimed uncertainty band.
+Tests check that no other gain leaves less doubt and that 95% of errors fall within two claimed spreads (2 sigma).
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -81,5 +81,5 @@ Sources: robot_localization state estimation nodes, https://docs.ros.org/en/melo
 ## Exercises
 
 1. Double the sensor noise and predict whether the settled uncertainty rises or falls.
-2. Make the filter think the sensor is ten times better than it is.
+2. Make the filter think the sensor is ten times better than it is: use `kalman(zs, r=0.2)`.
 3. Set the motion noise to zero and watch the gain shrink.

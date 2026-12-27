@@ -61,3 +61,10 @@ def test_overlap_of_identical_chunks_changes_nothing():
     a = m.rollout_chunks(P[:1], A[:1], START, 8, 0, np.random.default_rng(0), steps=40)
     b = m.rollout_chunks(P[:1], A[:1], START, 8, 4, np.random.default_rng(0), steps=40)
     assert np.allclose(a, b, atol=1e-9)
+
+
+def test_a_5_to_1_split_makes_the_average_clear_the_pillar_on_the_busy_side():
+    P, A = m.demos(6, np.random.default_rng(0))
+    five_to_one = [0, 2, 4, 6, 8, 1]
+    path = m.rollout_mean(m.mean_policy(P[five_to_one], A[five_to_one]), np.array([-1.0, 0.0]))
+    assert m.clear(path) and path[np.abs(path[:, 0]).argmin(), 1] > 0

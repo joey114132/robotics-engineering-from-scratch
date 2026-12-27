@@ -29,7 +29,7 @@ A robot never knows its position for sure, so it tracks how likely each place is
 
 *Predict shifts and blurs. Update reweights by the reading.*
 
-The belief is a row of bars, one per corridor cell, taller where the robot is likelier to be. Predict slides the bars by the move and blurs them, because wheels slip. Update raises the bars for cells that agree with the sensor reading and lowers the others, then rescales so the bars add up to one. This step is Bayes' rule.
+The belief is a row of bars, one per corridor cell, taller where the robot is likelier to be. Predict slides the bars by the move and blurs them, because wheels slip. Each move adds 0.1 of spread (variance). Update multiplies each bar by how well its cell explains the reading, so agreeing cells rise. Then it rescales so the bars add up to one. This step is Bayes' rule.
 
 [![Rover finds its cell](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
@@ -85,4 +85,4 @@ Sources: Nav2 AMCL README, https://github.com/ros-navigation/navigation2/blob/ma
 
 1. Change the slip chances and watch the blur.
 2. Set the chance a door reading is right (`p_hit`) close to 1 and try one bad reading.
-3. Try a corridor with walls.
+3. Try a corridor with closed ends instead of a ring.

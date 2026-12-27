@@ -29,9 +29,15 @@ force control은 누르는 힘을 재고 약하면 더 들어가고 강하면 �
 
 ## 개념
 
-닦거나 갈아 내는 로봇은 일정한 위치가 아니라 일정한 힘이 필요합니다.
+force control은 누르는 힘을 직접 재서 짐작을 건너뜁니다. 힘은 강성에 눌린 깊이를 곱한 값입니다. 5000 N/m x 0.002 m = 10 N입니다.
 
-force control은 짐작을 건너뜁니다. 로봇이 누르는 힘을 직접 재서 약하면 더 들어가고 강하면 물러납니다.
+step마다 이렇게 됩니다.
+```text
+힘 차이 = 힘 차이 * (1 - ke * ki * dt)
+약 1 / (ke * ki)초 만에 자리를 잡는다
+뻣뻣한 표면 = 큰 ke = 더 빠르다
+ke * ki * dt 가 2를 넘으면 step마다 더 크게 흔들린다
+```
 
 ![위치 제어의 실패](../assets/diagram-position-miss.png)
 
@@ -41,7 +47,7 @@ force control은 짐작을 건너뜁니다. 로봇이 누르는 힘을 직접 �
 
 *force control은 모든 표면에서 목표에 도달합니다.*
 
-실제 작업은 둘 다 필요합니다. 표면을 따라 미끄러지는 방향은 위치로, 표면을 누르는 방향은 힘으로 제어합니다. 이것이 hybrid control입니다.
+실제 작업은 둘 다 필요합니다. 이것이 hybrid control입니다.
 
 ![selection 행렬이 축마다 제어 법칙 하나를 고르는 그림](../assets/diagram-hybrid-selection.png)
 
@@ -65,7 +71,7 @@ spring 표면 `f = ke * x`에서는 차이가 `1 / (ke * ki)`초마다 약 3분�
 
 ## 만들기
 
-하이브리드 규칙은 미끄러지는 속도를 위치 규칙에서, 누르는 속도를 힘 규칙에서 가져옵니다.
+축마다 자기 규칙을 씁니다.
 
 ```python
 v = (1 - S) * v_pos + S * v_frc
@@ -73,6 +79,8 @@ p = p + np.clip(v, -lim, lim) * dt
 ```
 
 가정은 도구가 명령대로 정확히 움직이고 스펀지가 spring처럼 작용하며 힘 측정에 잡음이 없다는 것입니다.
+
+`main.py`는 울퉁불퉁한 표면도 지나갑니다. 0.5초 뒤부터 위치 제어만 쓰면 힘이 0에서 20 N까지 출렁입니다. hybrid는 7.3에서 12.7 N 사이에 머뭅니다.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -92,6 +100,9 @@ python3 phases/11-contact-and-manipulation/02-force-and-hybrid-control/code/main
 
 ## 연습 문제
 
-1. `K_EST`와 `X_EST`를 실제 강성과 표면 위치로 두면 위치 제어도 10 N에 닿지만 그 표면에서만 그렇다는 것을 보세요.
-2. 루프 gain을 힘이 흔들리기 시작할 때까지 올려 보세요.
-3. 힘 측정에 작은 지연을 더하고 안전한 gain이 줄어드는 것을 보세요.
+1. `X_EST`를 실제 표면 위치인 `0.1004`로 두세요(출력의 `5000.0` 행에서는 `K_EST`가 이미 맞습니다). 위치 제어도 10 N에 닿지만 그 표면에서만 그렇습니다.
+2. 힘을 흔들어 보세요. `code/main.py`에서 `KI`를 `0.5`로, `VMAX`를 `1.0`으로 바꾸고 `print(probe("force", 5e3)["f"][-5:])`를 마지막에 들여 써서 추가하세요.
+3. `probe`의 `v = KI * (fd - f)` 줄을 아래 줄로 바꿔 힘을 20 ms 늦게 읽으세요. 2번의 print 줄은 두고 `VMAX`는 `0.01`로 한 뒤 `KI`에 0.01과 0.02를 넣어 보세요.
+   ```python
+   v = KI * (fd - out["f"][max(i - 20, 0)])
+   ```

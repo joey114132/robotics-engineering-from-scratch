@@ -1,6 +1,6 @@
 # Complementary Filter
 
-> Learn how to combine a smooth-but-drifting sensor with a jittery-but-honest one to track tilt.
+> Learn how to combine a smooth-but-drifting sensor with a jittery one that is right on average to track tilt.
 
 **Type:** Build   **Prerequisites:** 07/03 IMU Integration and Drift   **Time:** ~15 minutes
 
@@ -22,19 +22,19 @@ A robot must balance upright. Tilt from its accelerometer alone jitters, so the 
 
 ## The Concept
 
-A balancing robot needs a tilt that is smooth and honest over minutes.
+A balancing robot needs a tilt that is smooth and still right after minutes.
 
 ![Two sensors](../assets/diagram-comp-split.png)
 
 *Fast changes come from the gyro, the slow average from the accelerometer.*
 
-A complementary filter lets each sensor do what it is good at. The gyro is trusted for quick changes and the accelerometer for the long-run average. One setting, the time constant, decides how long the gyro is trusted before the accelerometer takes over.
+One setting, the time constant, decides how long the gyro is trusted before the accelerometer takes over. At every speed of change their two shares add up to 1, so a true tilt passes unchanged.
 
 ![Estimates and crossover](../assets/fig-tilt-estimates.png)
 
 *Left: the combined tilt sits on the truth. Right: the crossover separates where each sensor is trusted.*
 
-A long time constant gives a smooth angle but lets gyro drift through. A short one removes the drift but lets accelerometer jitter through. A best value lies between.
+A long `tau` lets drift through, a short one lets jitter through. The sensors count equally at `1 / (2 pi tau)` Hz. A gyro bias `b` leaves a steady tilt error of `tau * b`. A best value lies between.
 
 ![Tuning tau](../assets/diagram-comp-tau.png)
 
@@ -89,4 +89,4 @@ Sources: imu_tools README, https://raw.githubusercontent.com/CCNYRoboticsLab/imu
 
 1. Try a few time constants and pick the best by eye.
 2. Halve the accelerometer noise and see where the best value moves.
-3. Think: should `tau` be larger or smaller while the board shakes? Check by trying it.
+3. Think: shaking also pushes the accelerometer. Should `tau` be larger or smaller?

@@ -60,3 +60,14 @@ def test_baseline_does_not_change_the_expected_gradient():
     base = np.array([m.grad_estimate(THETA0, rng, 16, True)[0] for _ in range(600)])
     se = np.hypot(raw.std(0), base.std(0)) / np.sqrt(600)
     assert np.all(np.abs(raw.mean(0) - base.mean(0)) < 4 * se)
+
+
+def test_main_prints_the_worst_score_after_update_20():
+    import pathlib
+    import subprocess
+    import sys
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "main.py"
+    out = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, check=True).stdout
+    assert 'worst after update 20: 32.72' in out
+    assert 'worst after update 20: 43.31' in out

@@ -1,6 +1,6 @@
 # A Learned Policy with a Safety Wrapper
 
-> Put a plain safety layer around a learned model and see it keep a robot arm inside its limits.
+> Put a plain safety layer around a learned model and limit how hard it can push a robot arm.
 
 **Type:** Build   **Prerequisites:** none   **Time:** ~30 minutes
 
@@ -24,7 +24,7 @@ A trained model picks how hard an arm pushes. It passes every test, then one wil
 
 ## The Concept
 
-Learned models are powerful but unpredictable, so real robots wrap them in code whose command limits you can test. The wrapper has three simple rules. If the picture is too old or the model's output is not a number, ease the push to zero. Never push harder than a safe maximum. Never change the push too fast. Each rule counts how often it acts, so you can see what the wrapper had to fix.
+Wrap a learned model in plain code whose limits you can test. The model here copies demonstrations: it averages the pushes of the five closest ones. The wrapper has three simple rules. If the picture is too old or the model's output is not a number, ease the push to zero. Never push harder than a safe maximum. Never change the push too fast. These rules limit the push, not where the arm ends up. A policy that keeps asking for 3 Nm still drives it far past its safe angle. Each rule counts how often it acts, so you can see what the wrapper had to fix.
 
 ![Policy system](../assets/diagram-policy-system.png)
 
@@ -36,7 +36,7 @@ Learned models are powerful but unpredictable, so real robots wrap them in code 
 
 [![Two arms](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*A sudden kick throws blue past the red limit bar. The wrapped green arm hardly notices.*
+*A sudden wild output throws blue past the red limit bar. The wrapped green arm hardly notices.*
 
 ![Wrapper barely changes a clean cloned-policy run](../assets/fig-policy-result.png)
 
@@ -48,21 +48,17 @@ Learned models are powerful but unpredictable, so real robots wrap them in code 
 
 <details><summary>The math (optional)</summary>
 
-These rules bound commands, not joint position: a policy that always asks for 3 Nm still drives the joint to 8.5 rad. Rules: request zero torque if the picture is over 3 steps old (a step is 0.02 s) or the action is not a number, clip torque to 3 Nm, and change it by at most 0.5 Nm per step. At step 30 a spike makes the policy ask for 39.9 Nm. Clipping gives 3 Nm, but the torque was 0.31 Nm, so the rate limit allows only 0.81 Nm. Spike: peak torque about 40 Nm without the wrapper, 3 Nm with it, joint peak 1.36 rad against 1.01. Lost observation: 1.47 against 1.01. Limit: 1.3 rad. The kick sends blue 0.056 rad past the limit (drawn 4 times larger). A clean run shows no clip and no hold, though the rate limit acts 19 times. The spike run shows 1 clip, the lost-observation run 23 zero-torque requests.
+These rules bound commands, not joint position: a policy that always asks for 3 Nm still drives the joint to 8.5 rad. Rules: request zero torque if the picture is over 3 steps old (a step is 0.02 s) or the action is not a number, clip torque to 3 Nm, and change it by at most 0.5 Nm per step. At step 30 a spike makes the policy ask for 39.9 Nm. Clipping gives 3 Nm, but the torque was 0.31 Nm, so the rate limit allows only 0.81 Nm. Spike: peak torque about 40 Nm without the wrapper, 3 Nm with it, joint peak 1.36 rad against 1.01. Lost observation: 1.47 against 1.01. Limit: 1.3 rad. The spike sends blue 0.056 rad past the limit (drawn 4 times larger). A clean run shows no clip and no hold, though the rate limit acts 19 times. The spike run shows 1 clip, the lost-observation run 23 zero-torque requests.
 
 </details>
 
 ## Build It
-
-The code runs the three rules in order.
 
 ```python
 if age > self.max_age or not np.isfinite(raw): raw = 0.0
 c = np.clip(raw, -self.umax, self.umax)
 r = self.u + np.clip(c - self.u, -self.du, self.du)
 ```
-
-Each rule counts how often it changed the action.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -72,7 +68,7 @@ python3 phases/16-capstones/03-learned-policy-with-safety-wrapper/code/main.py
 
 ## Use It
 
-ros2_control, a ROS 2 package for driving robot hardware, also limits joint commands. Read how it limits commands and match each limit to one of the three rules.
+ros2_control, a ROS 2 package for driving robot hardware, also limits joint commands.
 
 Sources: [ros2_control joint limiting](https://control.ros.org/rolling/doc/ros2_control/hardware_interface/doc/joint_limiting.html), 2026-11-09.
 

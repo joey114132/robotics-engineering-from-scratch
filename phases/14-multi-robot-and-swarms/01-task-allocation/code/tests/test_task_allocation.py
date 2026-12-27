@@ -64,3 +64,14 @@ def test_matches_scipy_on_larger_instances():
         C = rand_instance(30, seed)
         r, c = lsa(C)
         assert np.isclose(m.total(C, m.hungarian(C)), C[r, c].sum())
+
+
+def test_main_prints_the_five_cars_of_the_story():
+    import pathlib
+    import subprocess
+    import sys
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "main.py"
+    out = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, check=True).stdout
+    assert 'five cars, greedy: 5.3 m, cars 1 to 5 take pads [2, 4, 1, 5, 3]' in out
+    assert 'five cars, hungarian: 3.3 m, cars 1 to 5 take pads [2, 4, 3, 1, 5]' in out

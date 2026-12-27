@@ -47,9 +47,23 @@ Arrays have the same trap. Each point is a row, so to turn them all we first tra
 
 `np.cos(90)` reads radians: 90 minus fourteen full turns is 2.04 radians (about 117 degrees), and its cosine is -0.448 instead of 0, so the horizontal coordinate is off by 0.45 of a link length. On a 0.4 m link that puts the tip 0.18 m from the right spot. Turning a point `p` is `R @ p`; points stored as rows need `points @ R.T`. Turning `(1, 0, 0)` by +90 degrees about z should give `(0, 1, 0)`, and `points @ R` gives `(0, -1, 0)`. Across sensor readings from 0 to 90, the horizontal error peaks at almost 0.8 m, as the last figure's right panel shows.
 
+Combining shapes (3,) and (3, 1) gives (3, 3) with no error: numpy stretches a length of 1 to match the other array (broadcasting).
+
 </details>
 
 ## Build It
+
+First time? Set up once, then skip `cd` in the pytest box.
+
+```bash
+# Install Python 3.10 or newer (python.org) and Git (git-scm.com) first.
+git clone https://github.com/joey114132/robotics-engineering-from-scratch
+cd robotics-engineering-from-scratch
+python3 -m venv .venv          # a private folder for add-ons
+. .venv/bin/activate           # turn it on again in every new terminal
+pip install -r requirements.txt
+# Windows: python -m venv .venv, then .venv\Scripts\activate, and type python for python3.
+```
 
 One function checks an array's shape. Another flags values above one full turn in radians, which look like degrees.
 
@@ -74,7 +88,7 @@ python3 phases/00-start-here/07-python-env-and-numpy/code/main.py
 
 ## Use It
 
-`python3 -m venv .venv` makes a private folder holding the Python add-ons for one project. Good habits: one venv per project, and a unit in every variable name, such as `angle_rad`.
+Good habits: one venv per project, and a unit in every variable name, such as `angle_rad`.
 
 Sources: https://docs.python.org/3/library/venv.html (venv only), https://numpy.org/doc/stable/user/basics.broadcasting.html (broadcasting only).
 
@@ -86,4 +100,8 @@ Sources: https://docs.python.org/3/library/venv.html (venv only), https://numpy.
 
 1. Pass angles in degrees to `joint_angles` and read the error message.
 2. Reject NaN.
-3. Make `points` a 3-row array and `R` a rotation matrix from this lesson, then run `points @ R` and see which way it turns.
+3. With `points = np.eye(3)` and `R = np.array([[0,-1,0],[1,0,0],[0,0,1]])` (a quarter turn), run `points @ R` and `points @ R.T`. Each row is one point: see which way each turns.
+
+   ```bash
+   python3 -c "import numpy as np; points = np.eye(3); R = np.array([[0,-1,0],[1,0,0],[0,0,1]]); print(points @ R); print(points @ R.T)"
+   ```

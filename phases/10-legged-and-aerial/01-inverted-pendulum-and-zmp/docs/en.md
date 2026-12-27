@@ -21,13 +21,13 @@ After a bigger shove your body would come to rest farther out, beyond your toes.
 
 ## The Problem
 
-Picture a walking robot shoved from behind. Its ankles push back hard, yet it keeps tipping, because ankles can only shift the push inside the foot. Is a step needed, and where?
+A walking robot is shoved from behind. Its ankles push back hard, yet it keeps tipping, because ankles can only shift the push inside the foot. Is a step needed, and where?
 
 ## The Concept
 
-A walking robot has little time to react, so it needs one number that says where to step.
+A walking robot must decide fast where to step.
 
-A standing body falls like a balanced pencil: the farther it leans, the faster it falls. If you put a foot exactly where the body would come to rest, called the capture point, the fall stops.
+A standing body falls like a balanced pencil: the farther it leans, the faster it falls. If you put a foot exactly where the body would come to rest, called the capture point, the fall stops. At the shove it is 0.4 m/s x 0.30 s (tipping time) = 0.12 m ahead.
 
 ![Leg to time constant](../assets/diagram-lipm-flow.png)
 
@@ -83,6 +83,6 @@ The last test checks the model against a ready-made SciPy solver.
 
 ## Exercises
 
-1. Make the robot taller and see how much push the ankle can still absorb.
-2. Delay the step by a moment and see how the landing spot changes.
-3. Make the foot wider and watch the step target move.
+1. In `fall_or_recover(0.4, 0.9, 0.05, step)`, change push `0.4` to `0.15`, then height `0.9` to `1.8`: the ankle now fails. Taller travels farther.
+2. Delay the step (add `t_step=0.3`) and see where it lands.
+3. Lengthen the foot (`0.05` to `0.1`) and watch the target.

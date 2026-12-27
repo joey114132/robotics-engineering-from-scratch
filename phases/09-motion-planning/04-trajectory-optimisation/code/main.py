@@ -35,5 +35,6 @@ def optimise(X0, obstacles, iters=1000, lr=0.04, **w):
 if __name__ == "__main__":
     obs = [(np.array([3.5, 0.3]), 1.0), (np.array([7.0, -0.5]), 1.0)]
     X0 = np.linspace([0.0, 0.0], [10.0, 0.0], 22)
+    X0[1:-1, 1] += np.random.default_rng(0).uniform(-0.15, 0.15, 20)  # a zigzag start, as in the figure
     X, h = optimise(X0, obs, iters=4000)
     print(f"cost {cost(X0, obs)[0]:.2f} -> {h[-1]:.2f}, closest approach {min(np.linalg.norm(x - c) - r for x in X for c, r in obs):.3f} m outside")

@@ -22,7 +22,9 @@ A toy car must stop on a line and nobody can show it how. You can only score eac
 
 ## The Concept
 
-When no expert exists, trial and error with a score is the only teacher a robot has. The car tries random moves and nudges its steering toward the ones that scored well. If every try scores big, every move is pushed up and the real differences hide. Subtracting the other tries' average fixes that.
+When no expert exists, trial and error with a score is the only teacher a robot has. If every try scores big, every move is pushed up and the real differences hide. Subtracting the other tries' average fixes that.
+
+Do not judge a run by its last score: without a baseline it can end as high as with one. Compare the worst score after update 20. `main.py` prints 32.72 without a baseline and 43.31 with one.
 
 ![REINFORCE loop](../assets/diagram-reinforce-loop.png)
 
@@ -48,7 +50,7 @@ The policy is a Gaussian (a bell-shaped random choice): the car steers near `w*x
 
 ## Build It
 
-The car steers along a line toward a goal. The baseline for each try is the average reward-to-go of the other tries.
+The baseline for each try is the average reward-to-go of the other tries.
 
 ```python
 G = np.array([reward_to_go(r) for _, _, r in eps])
@@ -56,12 +58,11 @@ b = (G.sum(0) - G) / (batch - 1) if baseline else np.zeros_like(G)
 g += sum(score(theta, x, a) * (G[i, t] - b[i, t]) for t, (x, a) in enumerate(zip(xs, acts)))
 ```
 
-Tests check the nudge direction against a slow, simple calculation.
-
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/03-policy-gradients -q
 python3 phases/13-learning-for-robots/03-policy-gradients/code/figure.py
+python3 phases/13-learning-for-robots/03-policy-gradients/code/main.py
 ```
 
 ## Use It
@@ -76,6 +77,6 @@ Sources: OpenAI Spinning Up, "Intro to Policy Optimization", opened 2026-11-09.
 
 ## Exercises
 
-1. Add the same large bonus to every try's score. How does the gap between the two methods change?
-2. Run it again. Does the baseline still help?
+1. Raise `BONUS` from `3.0` to `6.0` (extra points every step). Does the gap change?
+2. In `code/main.py`, change `default_rng(0)` to `default_rng(1)`, then `default_rng(2)`. Does the baseline still help?
 3. Use the average of all tries as the baseline. Is it biased (does it lean the wrong way) with only two tries?

@@ -44,4 +44,5 @@ def steps_to_agree(x0, A, eps, tol=1e-3, limit=100000) -> int:
 if __name__ == "__main__":
     x0 = np.array([4.0, -1.0, 2.0, 7.0, 0.0, 3.0, -5.0, 1.0])
     for name, A in (("ring", ring(8)), ("complete", complete(8))):
-        print(name, round(lambda2(laplacian(A)), 3), steps_to_agree(x0, A, 0.05))
+        k = steps_to_agree(x0, A, 0.05)  # 100000 is the limit: it never agreed
+        print(name, round(lambda2(laplacian(A)), 3), k if k < 100000 else "no agreement")

@@ -62,13 +62,13 @@
  {
   "id": 6,
   "stage": "post",
-  "question": "You check the loop and the update matrix has a largest eigenvalue magnitude of 1.3. What happens?",
+  "question": "You run the loop check from this lesson and it gives 1.3. What happens?",
   "options": [
    "The motion settles with a small overshoot",
    "The motion decays slowly over many ticks",
    "The motion grows in size on every tick"
   ],
   "answer": 2,
-  "explanation": "The magnitude says how many times larger a motion pattern gets each tick, so 1.3 means it grows 1.3 times larger every tick."
+  "explanation": "The number says how many times larger the worst motion pattern gets each tick, so 1.3 means it grows 1.3 times larger every tick. The code gets it from `spectral_radius()`."
  }
 ]
