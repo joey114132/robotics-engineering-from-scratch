@@ -228,3 +228,7 @@ python3 scripts/build_figures.py          # all lessons, or pass a name fragment
 python3 scripts/check_lessons.py
 python3 -m pytest phases -q
 ```
+
+- Run these checks in a virtual environment built from `requirements.txt`, with numpy 2 or newer. CI installs the same file, and an older system numpy hides output differences.
+- When a test compares printed text, print numpy values through `float()`. numpy 2 prints them as `np.float64(0.05)` inside a list, tuple or dict.
+- Before a commit, also run `python3 -m pytest scripts/tests_robo -q`, as CI does.
