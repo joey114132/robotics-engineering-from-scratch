@@ -1,6 +1,6 @@
 # Points as Numbers
 
-> Learn that a place is just a pair of numbers counted from a corner, and how to measure the distance between two places.
+> Learn to write a place as numbers counted from a corner, and to find the distance between two places.
 
 **Type:** Learn   **Prerequisites:** 00/01 What Is a Robot   **Time:** ~15 minutes
 
@@ -8,66 +8,102 @@
 
 To tell a friend where treasure is buried, you say: start at the fence corner, walk across this far, then this far up. Two numbers are enough.
 
-A robot does the same, so every place becomes a pair of numbers. Pick a different corner and the numbers change, but the gap between two places stays the same.
+A robot does the same, so every place becomes a pair of numbers. Count from a different corner and the numbers change, but the gap between two places stays the same.
 
 ## Key Terms
 
 - **Point**: one place, written as a pair of numbers such as (2, 1.5), or three numbers in 3D.
-- **Origin**: the corner all counting starts from, written (0, 0).
+- **Origin**: the corner where counting starts, written (0, 0).
 - **Coordinates**: the numbers that name a point: how far across and how far up.
-- **Distance**: the straight-line gap between two points.
+- **Distance**: the length of the straight line between two points.
 - **Hypotenuse**: the slanted long side of a triangle that has one square corner.
 
 ## The Problem
 
-A rover must visit three marks on the floor. How far does it drive? Would going straight from the first mark to the last be shorter?
+A rover (a small robot car) must visit three marks on the floor: A, then B, then C. How far does it drive? Is going straight from A to C shorter?
 
 ## The Concept
 
-A robot must know where things are before it can move to them, so places need numbers.
+A robot can only drive to a place it has numbers for.
 
 ![A point is two numbers](../assets/diagram-point-from-origin.png)
 
-*Pick a corner, count across, then count up. Two numbers name the place.*
+*Start at the origin. Count 2 m across, then 1.5 m up.*
 
-To find how far apart two points are, find the gap across and the gap up. The straight line between the points is the long side of a triangle with those two gaps.
+The two gaps and the straight line make a triangle, and the line is its hypotenuse. To find its length, square both gaps, add them, and take the square root.
+
+```text
+A (0, 0) to C (2, 1.5)
+
+across: 2 - 0   = 2
+up:     1.5 - 0 = 1.5
+
+2 x 2     = 4
+1.5 x 1.5 = 2.25
+4 + 2.25  = 6.25
+square root of 6.25 = 2.5
+(because 2.5 x 2.5 = 6.25)
+
+distance: 2.5 m
+
+With gaps 3 and 4:
+9 + 16 = 25, square root 5
+```
 
 ![Distance recipe](../assets/diagram-distance-recipe.png)
 
-*Subtract to get the two gaps. Square each, add them, and take the square root. For gaps 3 and 4: 9 + 16 = 25, and the root of 25 is 5.*
+*The same steps as a picture. `math.hypot` squares, adds and takes the root. The 2.5 m is from A to C.*
 
-<details><summary>The math (optional)</summary>
+The rover stops at B (2, 0) on the way.
 
-A point is `(x, y)`. `shift` adds a move to each number, and `measured_from(point, origin)` subtracts the origin. The distance is `math.hypot(dx, dy)`, where `dx` and `dy` are the gaps. Across 3 and up 4 gives exactly 5. The route is A (0, 0), B (2, 0), C (2, 1.5). A to B is 2.0 m and B to C is 1.5 m, so driving via B is 3.5 m. Straight from A to C is 2.5 m. `math.hypot` also takes three numbers: (0, 0, 0) to (1, 2, 2) is 3.0.
-
-</details>
+```text
+A to B: 2 m
+B to C: 1.5 m
+through B:  2 + 1.5 = 3.5 m
+straight:   2.5 m
+```
 
 [![A rover visits three marks](../assets/clip.jpg)](../assets/clip.mp4)
 
-*The rover drives from mark to mark. Each leg is one distance.*
+*The rover drives from A to B, then from B to C.*
+
+Now make B the origin. Subtract B from every point.
+
+```text
+A: (0 - 2, 0 - 0)   = (-2, 0)
+C: (2 - 2, 1.5 - 0) = (0, 1.5)
+```
+
+-2 means 2 m to the left. The gaps are still 2 and 1.5.
 
 ![Route and origin](../assets/fig-route-and-origin.png)
 
-*Left: cutting the corner is shorter than going through B. Right: the distance is the same from any origin.*
+*Left: the straight line (orange) skips the bend at B. Right: from any origin, A to C is 2.5 m.*
+
+<details><summary>The math (optional)</summary>
+
+For gaps `dx` and `dy`, the distance is `sqrt(dx² + dy²)`. In 3D, add a third square: (0, 0, 0) to (1, 2, 2) is `sqrt(1 + 4 + 4)` = 3.
+
+</details>
 
 ## Build It
 
-Each function works on pairs or triples. `lerp(p, q, t)` goes the fraction `t` of the way from `p` to `q`; `t=0.5` is the midpoint.
+New to Python? Skip the code; the quiz does not need it. The notes show what goes in and what comes out.
 
 ```python
-def shift(point, move):
+def shift(point, move):   # shift((2, 1), (3, -1)) gives (5, 0)
     return tuple(c + d for c, d in zip(point, move))
 
-def measured_from(point, origin):
+def measured_from(point, origin):   # measured_from((0, 0), (2, 0)) gives (-2, 0)
     return tuple(c - o for c, o in zip(point, origin))
 
-def distance(p, q):
+def distance(p, q):   # distance((0, 0), (3, 4)) gives 5.0
     return math.hypot(*(b - a for a, b in zip(p, q)))
 
-def path_length(points):
+def path_length(points):   # add up the distance of every leg
     return sum(distance(a, b) for a, b in zip(points, points[1:]))
 
-def lerp(p, q, t):
+def lerp(p, q, t):   # a point between p and q: t=0 is p, t=1 is q, t=0.5 is halfway
     return tuple(a + (b - a) * t for a, b in zip(p, q))
 ```
 
@@ -79,14 +115,24 @@ python3 phases/00-start-here/02-points-as-numbers/code/main.py
 
 ## Use It
 
-Python's `math.dist(p, q)` gives the same distance as ours. A test checks that they agree.
+Python's `math.dist(p, q)` gives the same distance as ours.
 
 ## Ship It
 
-`outputs/skill-point-and-distance-check.md` is a short checklist for working with positions and distances.
+`outputs/skill-point-and-distance-check.md` is a checklist for positions and distances.
 
 ## Exercises
 
-1. Add a fourth mark D at (0, 1.5) and ask `path_length` for the new route.
-2. Count A and B from point C with `measured_from` and check the distance is still 2.0.
-3. Use `lerp` to find the point halfway between A and C.
+1. From C the rover drives on to D (0, 1.5). How long is the whole drive?
+2. Make C the origin. What are A and B now, and how far apart are they?
+3. Which point is halfway between A and C?
+
+<details><summary>Answers</summary>
+
+1. C to D is 2 m, so 3.5 + 2 = 5.5 m. In code: `path_length`.
+2. A is (-2, -1.5) and B is (0, -1.5). The gaps are 2 and 0, so the distance is still 2 m. In code: `measured_from`.
+3. (1, 0.75), half of each number of C. In code: `lerp`.
+
+Site mission: 3 + 4 = 7 m through the bend and 5 m straight, so 2 m shorter.
+
+</details>

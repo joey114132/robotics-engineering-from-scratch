@@ -9,11 +9,11 @@
 | **Accelerometer** | 미는 힘(가속도)을 재는 센서입니다. 중력도 느낍니다. | [07-03](phases/07-state-estimation/03-imu-integration-and-drift/docs/ko.md) |
 | **Action** | 로봇이 다음에 하는 일입니다. 여기서는 주행 방향입니다. | [13-01](phases/13-learning-for-robots/01-imitation-from-demonstrations/docs/ko.md) |
 | **Action chunk** | 앞으로의 몇 개 행동을 한꺼번에 고른 짧은 묶음입니다. | [13-06](phases/13-learning-for-robots/06-multimodal-demos-and-action-chunks/docs/ko.md) |
-| **Actuator** | 바퀴를 돌리는 모터처럼 움직임을 만드는 부품입니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
+| **Actuator** | 움직임을 만드는 부품입니다. 바퀴를 돌리는 모터가 그 예입니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
 | **Admissible** | 절대 부풀리지 않는 추측입니다. | [09-05](phases/09-motion-planning/05-grid-search-dijkstra-to-astar/docs/ko.md) |
 | **Admittance layer** | 미는 힘을 재고 그만큼 목표를 옮겨서 관절이 부드럽게 움직이게 하는 코드입니다. | [04-02](phases/04-actuators-and-sensors/02-torque-vs-position-modes/docs/ko.md) |
 | **Agreement speed (`lambda2`)** | 이웃 표에서 읽어 낸 수 하나로, 로봇들이 얼마나 빨리 합의하는지를 정합니다. | [14-02](phases/14-multi-robot-and-swarms/02-consensus/docs/ko.md) |
-| **Angle** | 어떤 것이 처음 방향에서 얼마나 돌았는지입니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
+| **Angle** | 각도입니다. 처음 방향에서 얼마나 돌았는지를 말합니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
 | **Array shape** | 배열의 행과 열이 몇 개인지입니다. 예를 들어 5행 3열입니다. | [00-07](phases/00-start-here/07-python-env-and-numpy/docs/ko.md) |
 | **Assignment** | 로봇과 일을 하나씩 짝짓는 것입니다. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/ko.md) |
 | **At sign (`@`)** | numpy에서 표와 점을 곱할 때 쓰는 기호입니다. | [00-05](phases/00-start-here/05-turning-a-point/docs/ko.md) |
@@ -49,7 +49,7 @@
 | **Convention** | 표를 읽는 약속입니다. 같은 숫자도 convention에 따라 다르게 읽힙니다. | [02-01](phases/02-manipulator-kinematics/01-dh-vs-urdf-origins/docs/ko.md) |
 | **Converged** | 오차가 허용값 아래로 내려온 상태입니다. 여기서는 100만 분의 1 m입니다. | [02-05](phases/02-manipulator-kinematics/05-numerical-inverse-kinematics/docs/ko.md) |
 | **Convex hull** | 점들의 집합을 팽팽하게 감싼 껍질입니다. | [11-03](phases/11-contact-and-manipulation/03-grasp-quality/docs/ko.md) |
-| **Coordinates** | 가로로 얼마나 가고 세로로 얼마나 가는지 나타내는 숫자입니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
+| **Coordinates** | 좌표입니다. 점이 가로로 얼마, 세로로 얼마인지 나타내는 숫자입니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
 | **Coriolis torque** | 링크가 빠르게 swing할 때 서로에게 가하는 당기는 힘입니다. | [03-05](phases/03-dynamics-and-control/05-computed-torque/docs/ko.md) |
 | **cos and sin** | 각도를 길이 1인 막대의 "옆으로 간 거리"와 "위로 간 거리"로 바꿔 주는 계산기 버튼 두 개입니다. | [00-04](phases/00-start-here/04-joints-and-links/docs/ko.md) |
 | **Cost** | 계획이 얼마나 나쁜지 매기는 점수입니다. | [03-08](phases/03-dynamics-and-control/08-model-predictive-control/docs/ko.md) |
@@ -74,7 +74,7 @@
 | **Deceleration `a`** | 제동하는 동안 속도가 줄어드는 빠르기입니다. | [15-02](phases/15-safety-and-deployment/02-watchdogs-and-stops/docs/ko.md) |
 | **Deflection** | 힘에 밀려 관절이 원래 자세에서 움직인 거리입니다. | [03-03](phases/03-dynamics-and-control/03-impedance-control/docs/ko.md) |
 | **Degenerate views** | 같은 단서를 되풀이해서 풀 수 없는 시점들입니다. | [06-02](phases/06-perception-and-calibration/02-camera-calibration/docs/ko.md) |
-| **Degree** | 한 바퀴를 똑같은 360조각으로 나눈 한 조각입니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
+| **Degree** | 도입니다. 한 바퀴를 똑같은 360조각으로 나눈 한 조각입니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
 | **Delay margin** | loop가 흔들리기 시작하기 전까지 견딜 수 있는 가장 긴 지연입니다. | [04-04](phases/04-actuators-and-sensors/04-latency-budget/docs/ko.md) |
 | **Depth (`z`)** | 카메라 앞에서 점까지의 거리입니다. | [06-01](phases/06-perception-and-calibration/01-pinhole-camera/docs/ko.md) |
 | **Depth image** | 픽셀마다 색 대신 거리를 담은 사진입니다. | [06-03](phases/06-perception-and-calibration/03-depth-and-point-clouds/docs/ko.md) |
@@ -82,7 +82,7 @@
 | **Differential drive** | 두 바퀴를 서로 다른 속도로 돌려서 방향을 바꾸는 로봇입니다. | [08-01](phases/08-mobile-robots/01-differential-drive-and-odometry/docs/ko.md) |
 | **Dijkstra** | 그 칸까지 이미 쓴 걸음 수 순서로 칸을 확장하는 탐색입니다. | [09-05](phases/09-motion-planning/05-grid-search-dijkstra-to-astar/docs/ko.md) |
 | **Discount (gamma)** | 나중 reward를 조금 덜 쳐 주는 1보다 작은 수입니다. | [13-05](phases/13-learning-for-robots/05-mdps-and-value-iteration/docs/ko.md) |
-| **Distance** | 두 점 사이의 곧은 간격입니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
+| **Distance** | 거리입니다. 두 점을 잇는 직선의 길이입니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
 | **Domain randomisation** | 수치를 무작위로 바꾼 여러 시뮬레이션 로봇에 걸쳐 controller를 튜닝하는 방법입니다. | [12-04](phases/12-simulation-and-sim-to-real/04-domain-randomisation/docs/ko.md) |
 | **Dot product** | 두 quaternion의 대응하는 숫자끼리 곱해 더한 값입니다. 음수이면 두 자세 사이를 매끄럽게 돌릴 때 먼 길로 돕니다. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/ko.md) |
 | **Double integrator** | 가속도로 모는 자동차입니다. 위치는 속도로, 속도는 미는 힘으로 변합니다. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/ko.md) |
@@ -122,7 +122,7 @@
 | **Friction** | 움직임을 조금씩 빼앗는 마찰입니다. | [12-01](phases/12-simulation-and-sim-to-real/01-what-a-simulator-approximates/docs/ko.md) |
 | **Friction coefficient (`mu`)** | 표면이 얼마나 잘 붙는지를 나타내는 값입니다. | [11-01](phases/11-contact-and-manipulation/01-contact-models/docs/ko.md) |
 | **Friction cone** | 접촉에서 가능한 normal force와 옆 방향 마찰력의 조합입니다. | [11-01](phases/11-contact-and-manipulation/01-contact-models/docs/ko.md) |
-| **Full turn** | 처음 향한 방향으로 돌아오는 한 바퀴입니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
+| **Full turn** | 한 바퀴입니다. 처음 향한 방향으로 돌아올 때까지 도는 것입니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
 | **Fuzzing** | 코드가 깨지는지 보려고 무작위 입력을 마구 던지는 시험입니다. | [13-04](phases/13-learning-for-robots/04-learned-policy-safety-wrapper/docs/ko.md) |
 | **Gain** | 컨트롤러가 얼마나 세게 반응하는지입니다. 예를 들어 오차 한 단위당 미는 힘입니다. | [03-04](phases/03-dynamics-and-control/04-pid-and-tuning/docs/ko.md) |
 | **Gain (`ki`)** | 힘 오차를 도구 속도로 바꾸는 배율입니다. | [11-02](phases/11-contact-and-manipulation/02-force-and-hybrid-control/docs/ko.md) |
@@ -152,7 +152,7 @@
 | **Hover** | 한 높이에 머무는 것입니다. | [10-03](phases/10-legged-and-aerial/03-quadrotor-model/docs/ko.md) |
 | **Hungarian method** | 전체 거리가 가장 낮은 배정을 차근차근 찾는 방법입니다. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/ko.md) |
 | **Hybrid control** | 어떤 축은 위치 제어로, 나머지 축은 힘 제어로 다루는 방식입니다. | [11-02](phases/11-contact-and-manipulation/02-force-and-hybrid-control/docs/ko.md) |
-| **Hypotenuse** | 직각이 하나 있는 삼각형에서 비스듬한 가장 긴 변입니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
+| **Hypotenuse** | 빗변입니다. 직각삼각형에서 비스듬한 가장 긴 변입니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
 | **ICP** | iterative closest point입니다. 가까운 점끼리 짝짓고 이동을 맞추는 일을 반복합니다. | [08-05](phases/08-mobile-robots/05-icp-scan-matching/docs/ko.md) |
 | **Imitation learning** | 전문가가 일하는 예시를 로봇에게 보여 주며 가르치는 방법입니다. | [13-01](phases/13-learning-for-robots/01-imitation-from-demonstrations/docs/ko.md) |
 | **Impedance** | 관절을 밀었을 때 spring과 damper처럼 되미는 방식입니다. | [03-03](phases/03-dynamics-and-control/03-impedance-control/docs/ko.md) |
@@ -203,7 +203,7 @@
 | **Local minimum** | 작은 움직임으로는 오차가 더 줄지 않는 막다른 곳입니다. 답이 틀렸는데도 더는 줄지 않습니다. | [08-05](phases/08-mobile-robots/05-icp-scan-matching/docs/ko.md) |
 | **Log-odds (`L`)** | 칸 하나의 증거 점수입니다. 양수면 막혀 있을 가능성이 높고 음수면 비어 있을 가능성이 높으며 0은 모른다는 뜻입니다. | [08-03](phases/08-mobile-robots/03-occupancy-grid-and-slam-idea/docs/ko.md) |
 | **Lookahead (`Ld`)** | 겨냥하는 점이 로봇에서 적어도 이만큼 떨어져야 한다는 거리입니다. 곧게 잰 거리이며 조절하는 값은 이것 하나입니다. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/ko.md) |
-| **Loop** | 계속 되풀이되는 단계입니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
+| **Loop** | 반복입니다. 같은 단계를 계속 되풀이하는 것을 말합니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
 | **Loop closure** | 이미 지난 곳을 알아보는 일입니다. 스프링이 하나 더 생깁니다. | [08-06](phases/08-mobile-robots/06-pose-graph-and-loop-closure/docs/ko.md) |
 | **LQR** | 모델과 cost weights로부터 feedback gain을 계산하는 방법입니다. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/ko.md) |
 | **Lyapunov function (`V`)** | 목표에서는 0이고 다른 곳에서는 양수인 에너지 같은 수입니다. 이 수가 오르지 않으면 목표 가까이에서 시작한 상태는 계속 가까이에 머뭅니다. | [03-09](phases/03-dynamics-and-control/09-lyapunov-stability/docs/ko.md) |
@@ -234,7 +234,7 @@
 | **Old-speed update** | 옛 속도로 움직이는 integrator입니다. | [12-02](phases/12-simulation-and-sim-to-real/02-timestep-and-solver/docs/ko.md) |
 | **Open-loop** | 센서로 확인해서 고치지 않고 명령만 보내는 방식입니다. | [12-01](phases/12-simulation-and-sim-to-real/01-what-a-simulator-approximates/docs/ko.md) |
 | **Orientation** | 어떤 것이 어느 쪽을 보는지입니다. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/ko.md) |
-| **Origin** | 모든 세기가 시작되는 구석이고 (0, 0)으로 적습니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
+| **Origin** | 원점입니다. 숫자를 세기 시작하는 구석이고 (0, 0)으로 적습니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
 | **Overshoot** | 최종 위치를 지나쳤다가 돌아오는 것입니다. | [03-03](phases/03-dynamics-and-control/03-impedance-control/docs/ko.md) |
 | **p99** | cycle의 99%가 넘지 않는 지연 값입니다. | [05-03](phases/05-robot-software/03-control-loop-jitter/docs/ko.md) |
 | **Padding** | 검사가 안전한 쪽으로 틀리도록 장애물을 여유만큼 키우는 일입니다. | [09-03](phases/09-motion-planning/03-collision-checking/docs/ko.md) |
@@ -252,7 +252,7 @@
 | **Pitch (`theta`)** | 드론 몸체가 기운 각도입니다. | [10-03](phases/10-legged-and-aerial/03-quadrotor-model/docs/ko.md) |
 | **Pixel** | 카메라 이미지의 점 하나입니다. | [06-01](phases/06-perception-and-calibration/01-pinhole-camera/docs/ko.md) |
 | **Planner** | 경로를 그리고 요청할 속도를 정하는 계층입니다. | [15-03](phases/15-safety-and-deployment/03-limits-at-every-layer/docs/ko.md) |
-| **Point** | (2, 1.5) 같은 숫자 한 쌍으로 적는 자리 하나입니다. 3D에서는 숫자 세 개입니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
+| **Point** | 점입니다. 위치 하나를 (2, 1.5) 같은 숫자 한 쌍으로 적습니다. 3D에서는 숫자 세 개입니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
 | **Point cloud** | 3D 점의 모음입니다. 여기서는 depth 픽셀마다 3D 점으로 되돌려서 만듭니다. | [06-03](phases/06-perception-and-calibration/03-depth-and-point-clouds/docs/ko.md) |
 | **Policy** | 관측을 행동으로 바꾸는 규칙입니다. | [13-01](phases/13-learning-for-robots/01-imitation-from-demonstrations/docs/ko.md) |
 | **Policy gradient** | 평균보다 높은 점수를 받은 움직임 쪽으로 policy를 미는 방법입니다. | [13-03](phases/13-learning-for-robots/03-policy-gradients/docs/ko.md) |
@@ -277,7 +277,7 @@
 | **Queue depth** | subscriber가 읽기 전까지 보관하는 메시지의 개수입니다. | [00-10](phases/00-start-here/10-ros2-in-one-page/docs/ko.md) |
 | **Quintic** | 양 끝의 위치, 속도, 가속도가 모두 정해진 가장 간단한 곡선입니다. | [09-01](phases/09-motion-planning/01-trajectory-profiles/docs/ko.md) |
 | **rad/s** | 초당 radian으로 나타낸 회전 속도입니다. 한 바퀴는 약 6.28 radian입니다. | [08-01](phases/08-mobile-robots/01-differential-drive-and-odometry/docs/ko.md) |
-| **Radian** | 한 바퀴가 약 6.28인 각도 단위입니다. 코드는 이 단위를 씁니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
+| **Radian** | 라디안입니다. 원의 가장자리를 따라 반지름만큼 걸었을 때 돈 각도가 1 radian이고 약 57도입니다. 코드는 이 단위를 씁니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
 | **Radian (rad)** | 각도의 단위로 한 바퀴가 약 6.28입니다. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/ko.md) |
 | **RANSAC** | 무작위 점으로 평면을 여러 번 만들어 보고 가까운 점이 가장 많은 평면을 고르는 방법입니다. 절반이 나쁜 점이면 35번 뽑을 때 99% 확률로 깨끗한 세 점이 한 번은 나옵니다. | [06-03](phases/06-perception-and-calibration/03-depth-and-point-clouds/docs/ko.md) |
 | **Rate limit** | tick 한 번에 명령이 바뀔 수 있는 크기의 상한입니다. | [13-04](phases/13-learning-for-robots/04-learned-policy-safety-wrapper/docs/ko.md) |
@@ -293,7 +293,7 @@
 | **Riccati recursion** | 모델과 가중치를 feedback gain으로 바꾸는 반복 계산입니다. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/ko.md) |
 | **Rigid move** | 모양을 늘이거나 구부리지 않고 돌리고 밀기만 하는 움직임입니다. | [08-05](phases/08-mobile-robots/05-icp-scan-matching/docs/ko.md) |
 | **rms error** | pose와 로봇이 실제로 있던 곳 사이의 전형적인 거리입니다. | [08-06](phases/08-mobile-robots/06-pose-graph-and-loop-closure/docs/ko.md) |
-| **Robot** | 주변을 재고 할 일을 정해서 움직이는 일을 되풀이하는 기계입니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
+| **Robot** | 로봇입니다. 주변을 재고 할 일을 정해서 움직이는 일을 되풀이하는 기계입니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
 | **Robot frame** | 로봇과 함께 움직이는 좌표계입니다. x는 앞, y는 왼쪽입니다. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/ko.md) |
 | **Roll, pitch, yaw** | 앞쪽 축, 옆쪽 축, 수직 축을 도는 회전입니다. | [01-05](phases/01-math-foundations/05-euler-angles-and-gimbal-lock/docs/ko.md) |
 | **Rollout** | 시작 위치에서 policy를 한 번 시험 주행해 보는 것입니다. | [13-02](phases/13-learning-for-robots/02-behaviour-cloning-pitfalls/docs/ko.md) |
@@ -312,7 +312,7 @@
 | **Seed** | 한 번의 실행이 시작하는 자세입니다. | [02-05](phases/02-manipulator-kinematics/05-numerical-inverse-kinematics/docs/ko.md) |
 | **Segment** | 경로 위 두 점 사이의 곧은 구간입니다. | [09-03](phases/09-motion-planning/03-collision-checking/docs/ko.md) |
 | **Selection matrix (`S`)** | 방향마다 힘 제어와 위치 제어 중 하나를 고르는 스위치입니다. | [11-02](phases/11-contact-and-manipulation/02-force-and-hybrid-control/docs/ko.md) |
-| **Sensor** | 벽까지의 거리처럼 무언가를 재는 부품입니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
+| **Sensor** | 센서입니다. 벽까지의 거리처럼 무언가를 재는 부품입니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
 | **Sensor fusion** | 여러 센서의 값을 합쳐 하나의 추정값을 만드는 일입니다. | [05-04](phases/05-robot-software/04-time-sync-and-traces/docs/ko.md) |
 | **Sequence** | 아래에 있는 단계들을 순서대로 실행하고 처음 실패에서 멈추는 단계입니다. | [05-05](phases/05-robot-software/05-behaviour-trees-and-state-machines/docs/ko.md) |
 | **Service** | 요청 하나에 응답 하나를 돌려주는 방식입니다. 끝없이 흐르는 topic과 다릅니다. | [00-10](phases/00-start-here/10-ros2-in-one-page/docs/ko.md) |
@@ -397,7 +397,7 @@
 | **Windup** | 포화된 동안 I 부분이 계속 쌓였다가 overshoot를 일으키는 현상입니다. | [03-04](phases/03-dynamics-and-control/04-pid-and-tuning/docs/ko.md) |
 | **Wobble (jitter)** | 스텝마다 행동이 바뀌는 크기입니다. 크면 흔들려 보입니다. | [13-06](phases/13-learning-for-robots/06-multimodal-demos-and-action-chunks/docs/ko.md) |
 | **Workspace** | 손끝이 닿을 수 있는 모든 곳입니다. | [01-02](phases/01-math-foundations/02-forward-kinematics/docs/ko.md) |
-| **Wrap** | 가리키는 방향은 그대로 두고 각도를 한 바퀴 안으로 되돌리는 일입니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
+| **Wrap** | 가리키는 방향은 그대로 두고 각도를 한 바퀴 안의 값으로 바꾸는 일입니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
 | **Wrench** | 밀기와 비틀기를 함께 묶은 것입니다. 2차원에서는 세 숫자, 즉 좌우로 미는 힘, 위아래로 미는 힘, 비틀림입니다. | [11-03](phases/11-contact-and-manipulation/03-grasp-quality/docs/ko.md) |
 | **Zero pose** | 모든 joint 각도가 0인 팔의 자세입니다. | [02-01](phases/02-manipulator-kinematics/01-dh-vs-urdf-origins/docs/ko.md) |
 | **ZMP** | zero-moment point입니다. 발 아래에서 지면의 미는 힘이 작용하는 점입니다. | [10-01](phases/10-legged-and-aerial/01-inverted-pendulum-and-zmp/docs/ko.md) |

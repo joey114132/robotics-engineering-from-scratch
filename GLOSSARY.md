@@ -82,7 +82,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Differential drive** | a robot that steers by spinning its two wheels at different speeds. | [08-01](phases/08-mobile-robots/01-differential-drive-and-odometry/docs/en.md) |
 | **Dijkstra** | a search that expands squares in order of the steps already spent reaching them. | [09-05](phases/09-motion-planning/05-grid-search-dijkstra-to-astar/docs/en.md) |
 | **Discount (gamma)** | a number below one that makes later rewards count a little less. | [13-05](phases/13-learning-for-robots/05-mdps-and-value-iteration/docs/en.md) |
-| **Distance** | the straight-line gap between two points. | [00-02](phases/00-start-here/02-points-as-numbers/docs/en.md) |
+| **Distance** | the length of the straight line between two points. | [00-02](phases/00-start-here/02-points-as-numbers/docs/en.md) |
 | **Domain randomisation** | tuning a controller across many simulated robots whose numbers are randomly changed. | [12-04](phases/12-simulation-and-sim-to-real/04-domain-randomisation/docs/en.md) |
 | **Dot product** | multiply matching numbers of two quaternions and add them up. Negative means the smooth turn between them would take the long way round. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
 | **Double integrator** | a car steered by acceleration; position changes by speed, speed by push. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/en.md) |
@@ -203,7 +203,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Local minimum** | a dead end where small moves no longer reduce the error, although the answer is wrong. | [08-05](phases/08-mobile-robots/05-icp-scan-matching/docs/en.md) |
 | **Log-odds (`L`)** | a square's evidence score. Positive means probably occupied, negative probably free, and 0 unknown. | [08-03](phases/08-mobile-robots/03-occupancy-grid-and-slam-idea/docs/en.md) |
 | **Lookahead (`Ld`)** | the least straight-line distance from the robot to the aim point; the one knob you tune. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/en.md) |
-| **Loop** | steps that repeat over and over. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/en.md) |
+| **Loop** | steps that repeat over and over. Going through the steps once is one pass. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/en.md) |
 | **Loop closure** | recognising a place already visited, which adds one more spring. | [08-06](phases/08-mobile-robots/06-pose-graph-and-loop-closure/docs/en.md) |
 | **LQR** | a method that computes a feedback gain from a model and the cost weights. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/en.md) |
 | **Lyapunov function (`V`)** | an energy-like number, zero at the goal and positive elsewhere. If it never rises, a start near the goal stays near it. | [03-09](phases/03-dynamics-and-control/09-lyapunov-stability/docs/en.md) |
@@ -234,7 +234,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Old-speed update** | an integrator that moves using the old speed. | [12-02](phases/12-simulation-and-sim-to-real/02-timestep-and-solver/docs/en.md) |
 | **Open-loop** | sending commands without checking sensors to correct them. | [12-01](phases/12-simulation-and-sim-to-real/01-what-a-simulator-approximates/docs/en.md) |
 | **Orientation** | which way something faces. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
-| **Origin** | the corner all counting starts from, written (0, 0). | [00-02](phases/00-start-here/02-points-as-numbers/docs/en.md) |
+| **Origin** | the corner where counting starts, written (0, 0). | [00-02](phases/00-start-here/02-points-as-numbers/docs/en.md) |
 | **Overshoot** | passing the final position before coming back. | [03-03](phases/03-dynamics-and-control/03-impedance-control/docs/en.md) |
 | **p99** | the delay that 99% of cycles stay under. | [05-03](phases/05-robot-software/03-control-loop-jitter/docs/en.md) |
 | **Padding** | growing the obstacle by a margin so the check errs on the safe side. | [09-03](phases/09-motion-planning/03-collision-checking/docs/en.md) |
@@ -277,7 +277,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Queue depth** | how many messages a subscriber keeps while it waits to read them. | [00-10](phases/00-start-here/10-ros2-in-one-page/docs/en.md) |
 | **Quintic** | the simplest curve whose position, speed and acceleration are all set at both ends. | [09-01](phases/09-motion-planning/01-trajectory-profiles/docs/en.md) |
 | **rad/s** | radians per second, a spin speed. One full turn is about 6.28 radians. | [08-01](phases/08-mobile-robots/01-differential-drive-and-odometry/docs/en.md) |
-| **Radian** | an angle unit where a full turn is about 6.28. Code uses this unit. | [00-03](phases/00-start-here/03-angles-and-radians/docs/en.md) |
+| **Radian** | walk along a circle's edge as far as its radius, and you have turned 1 radian, about 57 degrees. Code uses this unit. | [00-03](phases/00-start-here/03-angles-and-radians/docs/en.md) |
 | **Radian (rad)** | an angle unit where one full turn is about 6.28. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
 | **RANSAC** | try planes from random points, keep the one with most points near it. Half bad points: 35 tries give 99% odds of a clean one. | [06-03](phases/06-perception-and-calibration/03-depth-and-point-clouds/docs/en.md) |
 | **Rate limit** | a cap on how much a command may change in one tick. | [13-04](phases/13-learning-for-robots/04-learned-policy-safety-wrapper/docs/en.md) |
@@ -293,7 +293,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Riccati recursion** | a repeated calculation that turns the model and the weights into the feedback gain. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/en.md) |
 | **Rigid move** | a turn plus a slide that does not stretch or bend the shape. | [08-05](phases/08-mobile-robots/05-icp-scan-matching/docs/en.md) |
 | **rms error** | the typical distance between a pose and where the robot really was. | [08-06](phases/08-mobile-robots/06-pose-graph-and-loop-closure/docs/en.md) |
-| **Robot** | a machine that senses its surroundings, decides what to do, and moves, again and again. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/en.md) |
+| **Robot** | a machine that measures its surroundings, decides what to do, and moves, again and again. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/en.md) |
 | **Robot frame** | coordinates that move with the robot, x forward and y left. | [08-04](phases/08-mobile-robots/04-path-following-pure-pursuit/docs/en.md) |
 | **Roll, pitch, yaw** | turns about the forward axis, the side axis and the vertical axis. | [01-05](phases/01-math-foundations/05-euler-angles-and-gimbal-lock/docs/en.md) |
 | **Rollout** | one test drive of a policy from a start spot. | [13-02](phases/13-learning-for-robots/02-behaviour-cloning-pitfalls/docs/en.md) |
