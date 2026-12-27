@@ -77,4 +77,4 @@ def excitation_error(a, sw, sq, seeds) -> dict:
 if __name__ == "__main__":
     for a in (0.0, 1.0):
         est, cond, _ = fit(record(experiment(a), 0.01, 1e-4, 1))
-        print(f"a={a}: cond {cond:.0f}", {k: round(v, 4) for k, v in est.items()}, "true", TRUE)
+        print(f"a={a}: cond {cond:.0f}", {k: round(float(v), 4) for k, v in est.items()}, "true", TRUE)
