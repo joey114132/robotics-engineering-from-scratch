@@ -23,5 +23,5 @@ def rotate_with_table(point, angle):
 
 if __name__ == "__main__":
     q = math.radians(90)
-    print("plain math:", rotate((1.0, 0.0), q))
-    print("table @ point:", rotate_with_table((1.0, 0.0), q))
+    print("plain math:", tuple(round(v, 4) for v in rotate((1.0, 0.0), q)))
+    print("table @ point:", tuple(round(float(v), 4) for v in rotate_with_table((1.0, 0.0), q)))
