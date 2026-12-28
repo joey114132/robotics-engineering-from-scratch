@@ -27,53 +27,73 @@
 
 ## 개념
 
-틀린 위치를 믿는 로봇은 그 뒤의 계획도 모두 틀립니다.
+바퀴의 반지름은 0.05 m이고 두 바퀴는 0.3 m 떨어져 있습니다. 왼쪽은 10 rad/s, 오른쪽은 14 rad/s로 돕니다.
 
-로봇은 바퀴가 얼마나 돌았는지 세어서 얼마나 움직였는지 계산합니다. 두 바퀴가 똑같이 돌면 직진합니다. 한쪽 바퀴가 더 빨리 돌면 느린 쪽으로 휘어 돕니다. 도는 속도는 `r (오른쪽 - 왼쪽) / b`이고, 오른쪽과 왼쪽은 각 바퀴의 회전 속도입니다.
+```text
+왼쪽:    0.05 x 10 = 0.5 m/s
+오른쪽:  0.05 x 14 = 0.7 m/s
+
+앞으로:  (0.5 + 0.7) / 2   = 0.6 m/s
+회전:    (0.7 - 0.5) / 0.3 = 0.67 rad/s
+```
+
+그래서 로봇은 왼쪽으로 휩니다. 이것을 걸음마다 더하면 odometry가 됩니다.
 
 ![바퀴 속도에서 자세까지](../assets/diagram-wheels-to-pose.png)
 
-*바퀴 속도가 들어가고 전진 속도와 회전이 나옵니다.*
+*번호를 따라가세요. 파랑은 두 바퀴의 속도(Left and right wheel speed)입니다. 보라는 위의 계산을 하고 더해 가는 것이고 초록은 위치와 방향(Pose estimate)입니다.*
 
 [![로버 둘](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파랑은 직진합니다. 초록은 오른쪽 바퀴가 더 빨리 돌아서 왼쪽으로 휩니다.*
+*파랑은 두 바퀴가 같아서 곧게 갑니다. 초록은 오른쪽 바퀴가 더 빨라서 왼쪽으로 휩니다.*
 
-이제 설정을 아주 조금 틀리게 해 봅시다. 로봇은 자기 기록을 그대로 믿으므로 종이 위에서는 길이 닫힙니다. 실제로는 바퀴가 설정보다 더 멀리 떨어져 있어서 모든 회전이 조금씩 모자라고 네 변이 서로 상쇄되지 않습니다.
+이제 설정 하나가 틀렸다고 하겠습니다. 바퀴 간격이 프로그램이 아는 것보다 실제로 2% 더 넓습니다.
+
+```text
+실제 회전:  90 / 1.02 = 88.2도
+모자란 각:  모서리마다 1.8도
+```
+
+한 변이 2 m인 사각형을 돌고 나면 로봇은 출발점에서 0.18 m 떨어져 있습니다. 로봇의 기록은 같은 틀린 숫자를 쓰므로 이것을 보여 주지 못합니다. 줄자로 재야만 알 수 있습니다.
 
 ![보이지 않는 어긋남](../assets/diagram-two-errors.png)
 
-*공책과 명령이 같은 실수를 하므로 루프가 닫힌 것처럼 보입니다. 틈을 찾아보세요.*
+*노랑은 1% 틀린 설정(is 1% off)입니다. 빨강은 그 결과이고 실제 로봇은 출발점에서 0.089 m 떨어져 멈춥니다(Real robot ends 0.089 m from start).*
 
 ![odometry 어긋남](../assets/fig-odometry-drift.png)
 
-*회색은 로봇이 믿는 경로이고 주황색은 실제로 간 경로입니다.*
+*왼쪽의 회색 점선은 로봇이 믿는 길(odometry estimate)이고 주황은 실제로 간 길(real robot)입니다. 오른쪽은 오차가 클수록 틈이 커지는 모습입니다. 바퀴 간격(track width error, 파랑)과 반지름(wheel radius error, 주황)이 거의 같습니다.*
 
 <details><summary>The math (optional)</summary>
 
-`r`은 바퀴 반지름이고 `b`는 두 바퀴 사이의 거리입니다.
-전진 속도는 `v = r (wr + wl) / 2`이고 회전율은 `w = r (wr - wl) / b`입니다.
-`r = 0.05 m`, `b = 0.30 m`이고 바퀴가 10과 14 rad/s이면 `v = 0.6 m/s`, `w = 0.67 rad/s`이고 원의 반지름은 `v / w = 0.9 m`입니다.
-코드의 한 변이 2 m인 사각형에서 실제 `b`가 2% 크면 모서리마다 90°가 아니라 88.2°만 돌아서 로봇은 출발점에서 0.18 m 떨어져 끝납니다.
-어긋난 거리는 `L |1 + e^(ia) + e^(2ia) + e^(3ia)|`이고 테스트로 확인했습니다.
-`L`은 한 변이고 `a`는 회전 각도입니다.
+앞으로 가는 속도는 `v = r (wr + wl) / 2`이고 회전 속도는 `w = r (wr - wl) / b`입니다. 휘는 원의 반지름은 `v / w`이고 여기서는 0.9 m입니다. 한 변이 `L`이고 회전각이 `a`이면 틈은 `L |1 + e^(ia) + e^(2ia) + e^(3ia)|`이고 90도일 때 0입니다.
 
 </details>
 
 ## 만들기
 
 ```python
+# wheels_to_twist(10, 14, 0.05, 0.3) -> (0.6, 0.67)       forward m/s, turn rad/s
 def wheels_to_twist(wl, wr, r, b):
     return r * (wr + wl) / 2, r * (wr - wl) / b
 
+# twist_to_wheels(0.6, 0, 0.05, 0.3) -> (12, 12)          the other way round
+def twist_to_wheels(v, w, r, b):
+    return (v - w * b / 2) / r, (v + w * b / 2) / r
+
+# 100 steps of 0.01 s at 12 rad/s on both wheels -> ends at (0.6, 0), heading 0
 def dead_reckon(wl, wr, dt, r, b, pose0=(0.0, 0.0, 0.0)):
     v, w = wheels_to_twist(np.asarray(wl, float), np.asarray(wr, float), r, b)
     dth = w * dt
-    step = v * dt * np.sinc(dth / (2 * np.pi))  # chord of the arc
-    th = pose0[2] + np.cumsum(dth) - dth / 2
-```
+    step = v * dt * np.sinc(dth / (2 * np.pi))      # straight distance across a small curve
+    th = pose0[2] + np.cumsum(dth) - dth / 2        # heading in the middle of each step
+    xy = np.array(pose0[:2]) + np.cumsum(np.stack([step * np.cos(th), step * np.sin(th)], 1), axis=0)
+    return np.vstack([pose0, np.column_stack([xy, pose0[2] + np.cumsum(dth)])])
 
-`square_wheels()`는 사각형을 계획하고 `closure_error()`는 다른 설정으로 그것을 다시 재생합니다.
+# how far from the start a closed loop ends with these r and b
+def closure_error(wl, wr, dt, r, b):
+    return float(np.linalg.norm(dead_reckon(wl, wr, dt, r, b)[-1, :2]))
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -89,24 +109,20 @@ ROS 2는 로봇 소프트웨어 도구 모음인데 바퀴 달린 로봇용 드�
 
 ## 결과물
 
-`outputs/skill-odometry-calibration-check.md`는 루프에서 잰 틈을 의심되는 설정 하나로 바꿔 줍니다.
+`outputs/skill-odometry-calibration-check.md`는 잰 틈에서 의심되는 설정을 찾아 주는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 오른쪽 바퀴가 조금 더 큰 것처럼 1% 빠르게 돌리고 직선이 휘는 것을 보세요. `main.py` 끝, 마지막 블록 안에 이 줄을 넣습니다.
+1. 이 로봇의 두 바퀴가 모두 12 rad/s로 돕니다. 얼마나 빨리 가고 얼마나 빨리 돌까요?
+2. 다른 로봇은 바퀴 간격이 0.4 m입니다. 10과 14 rad/s이면 속도와 회전은 얼마일까요?
+3. `code/main.py`에서 `R * 1.01`을 `R * 1.02`로 바꾸세요. radius 줄의 틈은 얼마가 될까요?
 
-   ```python
-   print(dead_reckon(np.full(1000, 10.0), np.full(1000, 10.1), DT, R, B)[-1])
-   ```
-2. 두 바퀴를 서로 바꿔 사각형을 반대 방향으로 달리고 어긋남이 어느 쪽을 가리키는지 보세요.
+<details><summary>정답</summary>
 
-   ```python
-   print(dead_reckon(wl, wr, DT, R, B * 1.01)[-1, :2])
-   print(dead_reckon(wr, wl, DT, R, B * 1.01)[-1, :2])
-   ```
-3. 오른쪽 바퀴가 처음 1초 동안 미끄러지게 해 보세요. 그때 생기는 틈을 track +1%, radius +1% 줄과 비교하세요.
+1. 0.05 x 12 = 0.6 m/s이고 돌지 않습니다.
+2. 속도는 그대로 0.6 m/s이고 회전은 0.2 / 0.4 = 0.5 rad/s입니다. 바퀴 간격은 회전만 바꿉니다.
+3. 0.178 m이고 전에 나온 0.089 m의 두 배입니다.
 
-   ```python
-   wr[:100] *= 0.9
-   print(closure_error(wl, wr, DT, R, B))
-   ```
+사이트 미션: 0.177 m이고 역시 두 배쯤입니다. 오차가 두 배이면 틈도 두 배입니다.
+
+</details>

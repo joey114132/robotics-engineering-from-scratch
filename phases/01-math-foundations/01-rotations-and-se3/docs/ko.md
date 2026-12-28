@@ -12,12 +12,12 @@ pose는 어느 쪽을 보는지와 어디에 있는지를 합친 것이에요. p
 
 ## 핵심 용어
 
-- **Rotation matrix**: 점을 늘이지 않고 돌리는 3x3 숫자 표입니다.
+- **Rotation matrix**: 회전 행렬입니다. 점을 늘이지 않고 돌리는 숫자 표이고 3D에서는 3행 3열입니다.
 - **Pose**: 물체가 어느 쪽을 보는지와 어디에 있는지를 합친 것입니다.
-- **Transform (`T`)**: 회전과 이동을 한 표에 담은 4x4 행렬입니다.
-- **Frame**: 카메라나 팔의 base 같은 대상에 붙은 x, y, z축입니다.
-- **Inverse**: 다른 transform을 되돌리는 transform입니다.
-- **Drift**: 반올림된 숫자를 여러 번 곱하면서 쌓이는 느린 오차입니다.
+- **Transform (`T`)**: 변환입니다. 회전 하나와 이동 하나를 담은 4x4 표이고 이 표에 pose를 담을 수 있습니다.
+- **Frame**: 좌표계입니다. 카메라나 팔의 base 같은 대상에 붙은 x, y, z축입니다.
+- **Inverse**: 역변환입니다. 다른 변환을 되돌리는 변환입니다.
+- **Drift**: 반올림된 숫자를 여러 번 곱하면서 천천히 쌓이는 오차입니다.
 
 ## 문제
 
@@ -25,79 +25,109 @@ pose는 어느 쪽을 보는지와 어디에 있는지를 합친 것이에요. p
 
 ## 개념
 
-로봇은 각 부품이 어디에 있고 어느 쪽을 보는지 알아야 합니다.
-
-진짜 회전행렬은 열의 길이가 1이고 서로 직각이며 determinant가 +1입니다. pose는 4x4 표 한 장입니다. 아래 표는 z축으로 직각만큼 돌린 다음 (1, 2, 0)만큼 옮깁니다. 그래서 점 (1, 0, 0)은 (1, 3, 0)에 갑니다.
+로봇은 각 부품이 어디에 있고 어느 쪽을 보는지 알아야 합니다. 아래 표는 z축 둘레로 4분의 1바퀴 돌린 다음 (1, 2, 0)만큼 옮깁니다.
 
 ```text
-[ 0 -1  0  1 ]
-[ 1  0  0  2 ]
-[ 0  0  1  0 ]
-[ 0  0  0  1 ]
+회전        이동
+0  -1  0    1
+1   0  0    2
+0   0  1    0
+0   0  0    1   (마지막 줄은 늘 같음)
+
+점 (1, 0, 0)을 넣으면
+x: 0 x 1 + -1 x 0 + 0 x 0 + 1 = 1
+y: 1 x 1 +  0 x 0 + 0 x 0 + 2 = 3
+z: 0 x 1 +  0 x 0 + 1 x 0 + 0 = 0
+(1, 3, 0)에 놓임
 ```
 
 ![transform과 inverse](../assets/diagram-transform-chain.png)
 
-*pose 하나로 카메라의 시점에서 base의 시점으로 가는 방법을 알 수 있습니다.*
+*파란 상자는 카메라가 본 컵(Cup seen by camera)입니다. 보라 상자가 돌린 다음 옮깁니다(turn, then shift). 초록 상자는 같은 컵을 base가 본 것(Cup seen by base)입니다. inverse를 쓰면 거꾸로 돌아갑니다(inverse goes back).*
 
-돌리고 이동하는 것과 이동하고 돌리는 것은 다른 곳에 닿습니다.
+이번에는 순서를 바꿔 봅시다. pose를 되돌릴 때는 이동을 먼저 되돌리고 그다음에 회전을 되돌립니다.
+
+```text
+돌린 다음 옮기기
+(1, 0, 0) → (0, 1, 0) → (1, 3, 0)
+
+옮긴 다음 돌리기
+(1, 0, 0) → (2, 2, 0) → (-2, 2, 0)
+
+되돌리기: 이동부터, 그다음 회전
+(1, 3, 0) → (0, 1, 0) → (1, 0, 0)
+```
 
 [![반대 순서의 드론 두 대](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*초록은 먼저 돌고 나서 이동합니다. 파랑은 먼저 이동하므로 회전할 때 원점을 중심으로 크게 휘돌아 갑니다.*
+*초록 드론은 돌고 나서 움직여 회색 목표에 닿습니다. 파란 드론은 먼저 움직이므로 회전할 때 출발점 둘레로 크게 휘돌아 갑니다.*
 
 ![회전 순서 두 가지](../assets/diagram-rotation-order.png)
 
-*같은 회전 두 개도 순서가 다르면 코가 다른 방향을 가리킵니다.*
+*맨 앞에서 본 드론입니다. 출발(파랑, Nose at door)과 회전 두 개(보라)는 같지만 코가 왼쪽(초록, Nose left)이나 위(빨강, Nose up)를 향하며 끝납니다. Roll x는 x축 둘레로 굴리기, spin z는 z축 둘레로 돌리기입니다.*
 
-반올림 오차 때문에 회전 행렬은 서서히 진짜 회전에서 벗어납니다. 그래서 오래 도는 프로그램은 가끔 이를 바로잡습니다.
+진짜 회전이라면 표의 열마다 길이가 1이고 열끼리 직각을 이룹니다. 거울처럼 뒤집는 표도 그렇습니다. 그래서 determinant(행렬식)라는 숫자를 하나 더 봅니다. 회전이면 +1이고 거울이면 -1입니다.
+
+반올림 때문에 이 성질이 조금씩 망가지므로 프로그램은 가끔 표를 바로잡습니다.
 
 ![drift와 보정 효과](../assets/fig-rotation-drift.png)
 
-*바로잡지 않으면 오차가 계속 커지고 바로잡으면 오차가 아주 작게 유지됩니다.*
+*가로축은 회전을 곱한 횟수이고 세로축은 오차(drift)입니다. 바로잡지 않으면(주황, no repair) 오차가 계속 커지고 100번마다 바로잡으면(파랑) 아주 작게 유지됩니다.*
 
 <details><summary>The math (optional)</summary>
 
-회전 행렬 `R`은 열이 서로 수직이고 길이가 1이며 determinant가 +1입니다. pose `T`는 `R`과 위치 `p`를 4x4 행렬 하나에 쌓은 것으로 점을 `R`로 돌린 다음 `p`만큼 이동합니다. `A @ B`에서는 오른쪽 행렬이 먼저 작용합니다.
-inverse는 `[R^T, -R^T p]`입니다. 이런 4x4 pose 전체를 제목에 있는 SE(3)라고 부릅니다. 위의 표로 돌린 다음 이동하면 (1, 0, 0)이 (1, 3, 0)이 되고 이동한 다음 돌리면 (-2, 2, 0)이 됩니다.
-float32로 작은 회전을 20,000번 곱하면 drift가 생깁니다. 100번마다 `reorthonormalize`를 하면 오차가 반올림 수준에 머뭅니다.
+pose는 점을 `R`로 돌린 다음 `p`만큼 옮깁니다. 식으로는 `R x + p`입니다. inverse는 `[R^T, -R^T p]`이고 `R^T`는 `R`의 행과 열을 맞바꾼 표입니다.
+`A @ B`에서는 오른쪽 것이 먼저 작용합니다. 이런 pose 전체를 SE(3)라고 부릅니다.
 
 </details>
 
 ## 만들기
 
-작은 도우미 세 개가 행렬이 진짜 회전인지 검사하고 pose를 되돌리고 어긋난 회전을 바로잡습니다.
+같은 파일의 `is_rotation`과 `reorthonormalize`는 회전을 검사하고 바로잡습니다.
 
 ```python
-def is_rotation(R, tol=1e-9):
-    return np.allclose(R.T @ R, np.eye(3), atol=tol, rtol=0.0) and np.isclose(np.linalg.det(R), 1.0, atol=tol, rtol=0.0)
+def make_T(R: np.ndarray, p) -> np.ndarray:   # puts a turn R and a shift p into one 4x4 table
+    T = np.eye(4)
+    T[:3, :3] = R
+    T[:3, 3] = p
+    return T
 
-def invert_T(T):
+def transform_point(T: np.ndarray, point) -> np.ndarray:   # turn first, then shift: [1, 0, 0] gives [1, 3, 0] with the pose above
+    return T[:3, :3] @ np.asarray(point, dtype=float) + T[:3, 3]
+
+def invert_T(T: np.ndarray) -> np.ndarray:   # the pose that undoes T: [1, 3, 0] gives [1, 0, 0] back
     R, p = T[:3, :3], T[:3, 3]
     return make_T(R.T, -R.T @ p)
-
-def reorthonormalize(R):
-    U, _, Vt = np.linalg.svd(R)
-    return U @ np.diag([1, 1, np.linalg.det(U @ Vt)]) @ Vt
 ```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/01-math-foundations/01-rotations-and-se3 -q
+python3 phases/01-math-foundations/01-rotations-and-se3/code/main.py
 ```
 
 ## 실제 도구로 보기
 
-SciPy는 Python 도구이고 `Rotation`이 이 모든 일을 해 줍니다. 테스트 하나가 이 레슨에서 z축으로 0.8 radians 돌린 회전과 결과를 비교합니다.
+SciPy는 Python 도구이고 `Rotation`이 회전 부분을 해 줍니다.
 
 출처: Craig, *Introduction to Robotics*, 3판, 2장.
 
 ## 결과물
 
-`outputs/skill-transform-sanity.md`는 이런 pose 버그가 하드웨어에 닿기 전에 잡는 체크리스트입니다.
+`outputs/skill-transform-sanity.md`는 pose 버그가 하드웨어에 닿기 전에 잡는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 점을 z축 둘레로 90도 돌리고 이동한 다음 순서를 바꿔 보고 답이 어떻게 다른지 보세요.
-2. `code/main.py`에서 `step = rot_z(0.001).astype(np.float32)`, `R = step`으로 두세요. `R = R @ step`을 20,000번 한 다음 `is_rotation(R)`을 출력해 보세요.
-3. pose 리스트를 곱하는 `compose`를 쓰세요.
+1. (0, 1, 0)을 위의 표에 넣어 보세요. 그다음 옮기기를 먼저 하고 돌리기를 나중에 해 보세요.
+2. 점 (1, 4, 0)에서 pose를 되돌려 보세요.
+3. 어떤 표의 열이 (1.01, 0, 0), (0, 1.01, 0), (0, 0, 1.01)입니다. 진짜 회전일까요?
+
+<details><summary>정답</summary>
+
+1. 돌리면 (-1, 0, 0)이고 옮기면 (0, 2, 0)입니다. 순서를 바꾸면 (1, 3, 0)이 된 다음 (-3, 1, 0)이 됩니다.
+2. 이동을 되돌리면 (0, 2, 0)이고 회전을 되돌리면 (2, 0, 0)입니다.
+3. 아닙니다. 열의 길이가 1.01이라서 모든 점을 1%씩 늘입니다.
+
+사이트 미션: (0, 2, 0)입니다. 반 바퀴를 돌리면 (1, 0, 0)이 (-1, 0, 0)이 되고 거기에 (1, 2, 0)을 더합니다.
+
+</details>

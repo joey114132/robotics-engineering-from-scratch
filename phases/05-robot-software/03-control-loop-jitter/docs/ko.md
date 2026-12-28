@@ -25,43 +25,76 @@ control loop는 한 번 돌 때마다(cycle) 로봇 팔에 새 목표를 줘요.
 
 ## 개념
 
-팔은 평균 제어 cycle이 아니라 가장 느린 제어 cycle만큼만 안정적입니다.
+loop는 1 ms마다 cycle을 시작해야 합니다. 한 번은 0.5 ms 늦게 깨어납니다.
 
-![loop 한 바퀴](../assets/diagram-loop-anatomy.png)
+```text
+시작:  0    1    2.5    3    4 ms
+간격:    1   1.5    0.5    1
 
-*한 cycle은 정해진 시각까지 자고 조금 늦게 깨어나 일하고 다음 deadline 전에 끝나야 합니다.*
+평균 간격 = 4 / 4   = 1 ms, 완벽함
+최악 간격 = 1.5 - 1 = 0.5 ms 벗어남
+```
 
-loop가 시계의 정해진 시각까지 자면 평균이 완벽하게 유지됩니다. 늦게 깨어나는 일은 평균 둘레의 흩어짐으로만 나타납니다. 아주 늦은 깨어남 하나가 다음 cycle도 늦게 만들어서 목표가 움직이는 동안 팔의 명령이 늦게 나갑니다.
+긴 간격과 짧은 간격이 서로 지워져서 평균은 나쁜 cycle을 숨깁니다.
 
 ![평균과 최악](../assets/diagram-average-hides.png)
 
-*평균은 멀쩡해 보일 수 있습니다. 모터는 가장 나쁜 cycle 하나에 좌우됩니다.*
+*초록은 평균 지터(Mean jitter)가 0이라 건강해 보인다(Looks healthy)는 뜻입니다. 빨강은 1.5 ms 늦은 최악의 cycle(Worst cycle)이고 모터를 움찔하게(Motor twitches) 합니다.*
+
+cycle은 다음 cycle이 시작할 시각 전에 끝나야 합니다. 이번에는 1.5 ms 늦게 깨어나고 일은 0.2 ms 걸립니다.
+
+```text
+일이 끝난 때:        1.5 + 0.2 = 1.7 ms
+다음 cycle의 시각:               1 ms
+늦은 시간:           1.7 - 1   = 0.7 ms
+```
+
+deadline을 놓쳤습니다. 다음 cycle도 0.7 ms 늦게 시작합니다.
+
+![loop 한 바퀴](../assets/diagram-loop-anatomy.png)
+
+*번호를 따라가세요. 회색은 정해진 시각까지 자는 것(Sleep until i x T)입니다. 노랑은 조금 늦게 깨는 것(Wake a little late)이고 파랑은 일(Work)입니다. 보라는 다음 deadline 전에 끝났는지(Done before next deadline?) 묻고 빨강은 deadline을 놓친 것(Deadline missed)입니다.*
 
 [![목표에 뒤처진 팔](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*공은 일정대로 움직입니다. 팔은 명령이 나갈 때 움직여서 한 번 뒤처졌다가 튑니다.*
+*호박색 공은 손이 있어야 할 자리입니다. 팔은 한 번 1.5 ms 뒤처졌다가 껑충 따라잡습니다. 450배 느리게 보여 줍니다.*
 
 ![지터 히스토그램과 타임라인](../assets/fig-jitter.png)
 
-*평균은 완벽하지만 가장 나쁜 cycle은 크게 벗어나고 deadline을 몇 번 놓칩니다.*
+*cycle 5000번이고 단위는 마이크로초(us, 1000이 1 ms)입니다. 왼쪽 파랑은 간격이 계획에서 벗어난 정도입니다. 점선은 평균(mean) 0이고 주황 선은 최악(worst) 1498입니다. 오른쪽 주황 삼각형은 놓친 deadline(deadline miss) 5개입니다.*
 
 <details><summary>The math (optional)</summary>
 
-1 kHz loop는 초당 1000번 깨어나고 평균 주기를 정확히 1.000 ms로 보고합니다. `i * T`까지 자면 평균이 `T`로 유지됩니다.
-이 실행에서 2098번째 주기는 1.5 ms 늦게 깨어나고 그 cycle의 작업 0.2 ms가 다음 시각보다 0.7 ms 뒤에 끝나서(1.5 + 0.2 - 1.0) 다음 주기도 0.7 ms 늦게 시작합니다.
-5000 cycle(고정 seed)에서 평균 jitter는 0 us(마이크로초), p99는 113 us, 최악은 1498 us이고 놓친 deadline은 5개입니다. spike는 0.5에서 1.5 주기 길이입니다. 영상은 열 cycle을 450배 느리게 재생한 것입니다.
+`i * T`까지 자면 한 번 늦어도 뒤의 시작 시각이 밀리지 않아서 평균 간격이 `T`로 남습니다. 일을 끝낸 뒤 `T`만큼 자면 간격이 `T + 일 + 늦은 시간`이 되어 loop가 갈수록 밀립니다. 이 실행의 p99는 113마이크로초입니다.
 
 </details>
 
 ## 만들기
 
 ```python
-wake = (done + T if relative else i * T) + lat[i]
-s[i] = max(wake, done)
-d[i] = done = s[i] + work
+# simulate(3, lat_scale=0, spike_p=0) -> starts [0, 0.001, 0.002], ends [0.0002, 0.0012, 0.0022]
+def simulate(n, T=1e-3, work=2e-4, lat_scale=2e-5, spike_p=0.002, relative=False, seed=0):
+    rng = np.random.default_rng(seed)
+    lat = rng.exponential(lat_scale, n)             # every wake-up is a little late
+    spike = rng.random(n) < spike_p                 # a few are very late
+    lat[spike] += rng.uniform(0.5 * T, 1.5 * T, spike.sum())
+    s, d = np.empty(n), np.empty(n)
+    done = 0.0
+    for i in range(n):
+        wake = (done + T if relative else i * T) + lat[i]   # sleep T after the work, or until i * T
+        s[i] = max(wake, done)                      # can't start before the last cycle is done
+        d[i] = done = s[i] + work
+    return s, d                                     # start and end times
+
+# starts 0, 1, 2.5, 3, 4 ms -> mean_period 1 ms, worst 0.5 ms
+def stats(s, d, T):
+    jit = np.diff(s) - T                            # gap between two starts, minus the plan
+    return dict(mean_period=float(np.mean(np.diff(s))), mean_jitter=float(jit.mean()), std=float(jit.std()),
+                p99=float(np.percentile(np.abs(jit), 99)), worst=float(np.abs(jit).max()),
+                misses=int(np.sum(d[:-1] > (np.arange(len(d) - 1) + 1) * T)))
 ```
 
-`simulate()`는 작은 무작위 깨어남 지연과 드문 spike를 만듭니다. `stats()`는 평균, p99, 최악 jitter를 보고하고 놓친 deadline을 셉니다. spike는 preemption을 흉내 낸 것이고 측정값이 아닙니다.
+아주 늦은 깨어남은 지어낸 것이고 잰 값이 아닙니다.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -77,10 +110,20 @@ Linux에서 `TIMER_ABSTIME`을 준 `clock_nanosleep`은 시계의 정해진 시�
 
 ## 결과물
 
-`outputs/skill-loop-jitter-report.md`는 loop 타임스탬프를 타이밍 보고서로 바꿉니다.
+`outputs/skill-loop-jitter-report.md`는 loop의 시각 기록을 타이밍 보고서로 바꾸는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 드문 spike를 더 자주 나오게 해 보세요.
-2. 늦은 cycle 다음 cycle이 왜 여전히 늦게 시작할 수 있는지 설명하세요.
-3. 두 번 연속 놓치면 작동하는 watchdog을 더하세요. `spike_p=0.05`로 바꾸면 실제로 일어납니다.
+1. 간격이 1, 1.8, 0.2, 1 ms입니다. 평균 간격과 최악의 jitter는 얼마일까요?
+2. loop가 0.2 ms 일하고 1 ms를 잡니다. cycle 1000번 뒤에는 얼마나 늦을까요?
+3. `code/main.py`에서 `spike_p=0.003`을 `spike_p=0.01`로 바꾸세요. 어떤 숫자가 가장 많이 바뀔까요?
+
+<details><summary>정답</summary>
+
+1. 평균 간격은 1 ms라서 완벽해 보입니다. 최악의 jitter는 0.8 ms입니다.
+2. cycle마다 1.2 ms가 걸리므로 1000 x 0.2 = 200 ms 늦습니다. 그래서 loop는 정해진 시각까지 잡니다.
+3. `mean_period`는 1000 그대로입니다. p99는 112.6에서 800.0으로, `misses`는 5에서 29로 늘어납니다.
+
+사이트 미션: `mean_period`는 1000 그대로입니다. `worst`는 1498.5에서 173.5로, `misses`는 5에서 0으로 줄어듭니다.
+
+</details>

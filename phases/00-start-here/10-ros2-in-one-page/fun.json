@@ -1,13 +1,13 @@
 {
   "en": {
     "hook": "A longer waiting line won't keep me safe. It just makes the messages I read older, and now I'm reading old news.",
-    "mission": "Make the waiting line long and see how old the message you read gets. In `code/main.py` change `(1, 10, 50)` to `(100,)` and keep the comma. With depth 1 the message is 5 ms old, and each extra place in line adds 10 ms. Predict the printed last age, then run `python3 phases/00-start-here/10-ros2-in-one-page/code/main.py`.",
-    "clip": "Two arms follow a cup that slides back and forth and then stops. The green arm reads from a waiting line of length 1 and stays on the cup. The blue arm reads from a line of length 50, so its messages are about half a second old and it aims where the cup was, shown by the see-through ghost cup. The cup's path was chosen for the picture."
+    "mission": "How old is the report the arm reads from a full waiting line of 100? The newest is up to 5 ms old, and each place further back adds 10 ms. Work it out. To check, change `(1, 10, 50)` in `code/main.py` to `(100,)`, keep the comma, and run `python3 phases/00-start-here/10-ros2-in-one-page/code/main.py`. Read the last age, then put the numbers back.",
+    "clip": "Two arms follow a cup that slides back and forth and then stops. The green arm reads from a waiting line of length 1 and stays on the cup. The blue arm reads from a line of length 50, so its messages are about half a second old and it aims where the cup was, shown by the see-through blue cup. The cup's path was chosen for the picture."
   },
   "ko": {
     "hook": "대기열을 길게 한다고 안전해지지 않아요. 읽는 메시지만 점점 낡아져서 저는 묵은 소식만 읽게 돼요.",
-    "mission": "대기열을 길게 하면 읽는 메시지가 얼마나 낡는지 봅니다. `code/main.py`에서 `(1, 10, 50)`을 `(100,)`으로 바꾸고 쉼표는 그대로 두세요. 길이가 1이면 5 ms 전 메시지를 읽고 한 칸 늘 때마다 10 ms가 더해집니다. 출력될 last age를 예측한 다음 `python3 phases/00-start-here/10-ros2-in-one-page/code/main.py`를 실행하세요.",
-    "clip": "팔 두 대가 앞뒤로 미끄러지다 멈추는 컵을 따라갑니다. 초록 팔은 길이 1짜리 대기열에서 읽어서 컵 위에 머뭅니다. 파란 팔은 길이 50짜리 대기열에서 읽습니다. 그래서 메시지가 약 0.5초 지난 것이어서 투명한 ghost 컵이 보여 주는 예전 위치를 향합니다. 컵의 경로는 그림을 위해 정했습니다."
+    "mission": "대기열이 100개로 가득 찼을 때 팔이 읽는 보고는 얼마나 오래된 것일까요? 가장 새 보고는 길어야 5 ms 전 것이고 한 자리 뒤로 갈 때마다 10 ms가 더해집니다. 먼저 계산해 보세요. 확인하려면 `code/main.py`의 `(1, 10, 50)`을 `(100,)`으로 바꾸고(쉼표는 그대로) `python3 phases/00-start-here/10-ros2-in-one-page/code/main.py`를 실행하세요. last age를 읽은 다음 숫자를 되돌리세요.",
+    "clip": "팔 두 대가 앞뒤로 미끄러지다 멈추는 컵을 따라갑니다. 초록 팔은 길이 1짜리 대기열에서 읽어서 컵 위에 머뭅니다. 파란 팔은 길이 50짜리 대기열에서 읽습니다. 메시지가 약 0.5초 지난 것이라서 투명한 파란 컵이 보여 주는 예전 위치를 향합니다. 컵의 경로는 그림을 위해 정했습니다."
   },
   "toy": "blocks-topic-queue",
   "three": "topic-queue-tray-3d"

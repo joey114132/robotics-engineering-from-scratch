@@ -25,54 +25,79 @@
 
 ## 개념
 
-로봇에게는 센서 값 하나보다 더 믿을 수 있는 위치가 필요합니다.
+자동차가 0 m에 있다고 추측하고 불확실성은 4(퍼짐 2 m의 제곱)입니다. 센서는 3 m라고 합니다. 추측을 얼마나 옮겨야 할까요?
+
+```text
+gain = 불확실성 / (불확실성 + 센서 노이즈)
+
+좋은 센서, 노이즈 4 (2 m의 제곱):
+  gain = 4 / (4 + 4) = 0.5
+  새 추측 = 0 + 0.5 x 3 = 1.5 m
+  새 불확실성 = (1 - 0.5) x 4 = 2
+
+나쁜 센서, 노이즈 36 (6 m의 제곱):
+  gain = 4 / (4 + 36) = 0.1
+  새 추측 = 0 + 0.1 x 3 = 0.3 m
+  새 불확실성 = (1 - 0.1) x 4 = 3.6
+```
+
+어느 쪽이든 불확실성이 줄어듭니다. 그다음 자동차가 계속 달리면 필터는 다음 자리를 예측하고 불확실성을 조금 더한 뒤 처음부터 다시 합니다.
 
 ![Kalman 한 주기](../assets/diagram-kalman-loop.png)
 
-*모델로 predict하고 센서 값으로 correct합니다.*
-
-Kalman filter는 가장 좋은 추측과 그것이 얼마나 불확실한지를 함께 지닙니다. 한 주기마다 모델(로봇이 어떻게 움직이는지의 규칙)로 로봇이 어디 있어야 하는지 예측하며 불확실성을 더합니다. 그다음 추측을 센서 값 쪽으로 gain만큼 옮깁니다. 위치를 바로 재는 센서라면 gain은 `P / (P + R)`입니다.
-정직한(consistent) 필터는 실제 오차와 비슷한 크기의 오차를 말합니다. 과신하는(over-confident) 필터는 그보다 작게 말합니다.
-보정할 때마다 필터는 덜 불확실해집니다.
+*파랑은 지난 추측(Last estimate)입니다. 보라는 예측(Predict)이고 불확실성이 커집니다(P grows by Q). 노랑은 센서 값(Position reading)이고 초록은 gain으로 바로잡는 것(Correct with gain K)입니다.*
 
 [![같은 센서 값, 두 도로](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파란 도로는 센서 값이 많이 흔들려서 추정(핀)이 거의 움직이지 않습니다. 초록 도로는 핀이 절반쯤 움직입니다.*
+*호박색 핀은 두 도로에 똑같이 들어온 센서 값 3 m입니다. 파란 쪽은 나쁜 센서라서 추측이 거의 움직이지 않습니다. 초록 쪽은 좋은 센서라서 절반을 움직입니다. 길 위의 띠는 불확실성입니다.*
 
 ![gain은 신뢰 다이얼](../assets/diagram-kalman-trust.png)
 
-*센서 값이 많이 흔들리면 gain이 작고 예측이 불확실하면 gain이 큽니다.*
+*위는 노이즈가 큰 센서(Noisy sensor, 빨강)이고 gain이 0에 가깝습니다(K near 0). 아래는 확실하지 않은 모델(Unsure model, 파랑)이고 gain이 1에 가깝습니다(K near 1).*
 
 ![추정과 측정 오차](../assets/fig-kalman-band.png)
 
-*왼쪽은 추정이 불확실성 띠 안에 머무는 모습입니다. 오른쪽은 여러 번 실행에서 오차가 원래 오차의 절반 근처에 자리 잡는 모습입니다.*
+*왼쪽은 센서 값(measurement, 주황)과 추측(estimate, 파랑)과 참값(truth, 점선)입니다. 옅은 파란 띠는 불확실성입니다. 오른쪽은 센서의 오차 2 m(주황)와 필터의 실제 오차 약 1 m(파란 점)입니다. 필터가 스스로 말하는 오차(점선)도 똑같아서 정직합니다(consistent).*
 
 <details><summary>The math (optional)</summary>
 
-state `x`는 `[position, velocity]`이고 2 m의 불확실성은 `P = 4`입니다. Predict: `x = F x`, `P = F P F^T + Q`(`F`는 한 스텝의 움직임)입니다. 센서 값 `z = H x + noise`는 위치만 봅니다.
-Correct: `x = x + K (z - H x)`이고 가장 좋은 `K = P H^T (H P H^T + R)^-1`이며 `P`는 `(I - K H) P`로 갱신합니다. 위치만 보면 `K = P / (P + R)`입니다.
-0에서 시작해 `P = 4`이고 센서 값이 3 m일 때 `R = 4`이면 `K = 0.5`여서 추정은 1.5 m 움직이고 `P`는 2로 떨어집니다. 잡음이 6 m인 센서는 `R = 36`이므로 `K = 4 / 40 = 0.1`이고 0.3 m만 움직입니다.
-4000번 실행에서 오차는 2.0 m가 아니라 1.0 m 근처에 자리 잡고 오차의 95%가 2 sigma 안에 듭니다.
+상태 `x`는 `[위치, 속도]`입니다. 예측은 `x = F x`와 `P = F P F^T + Q`입니다. 바로잡기는 `K = P H^T (H P H^T + R)^-1`, `x = x + K (z - H x)`, `P = (I - K H) P`입니다. 필터가 정직하면 오차의 95%가 퍼짐의 두 배 안에 듭니다.
 
 </details>
 
 ## 만들기
 
 ```python
+# model() -> how x moves (F), what the sensor sees (H), and the two noises (Q, R = [[4]])
+def model(dt=DT, sa=SA, r=R_STD):
+    F = np.array([[1.0, dt], [0.0, 1.0]])           # new position = position + speed x dt
+    G = np.array([[dt**2 / 2], [dt]])
+    return F, np.array([[1.0, 0.0]]), sa**2 * G @ G.T, np.array([[r**2]])
+
+# position only: gain([[4]], [[1]], [[4]]) -> [[0.5]]      gain([[4]], [[1]], [[36]]) -> [[0.1]]
 def gain(P, H, R):
     return P @ H.T @ np.linalg.inv(H @ P @ H.T + R)
 
-x, P = F @ x, F @ P @ F.T + Q        # predict
-K = gain(P, H, R)
-x = x + K @ (z[None, :] - H @ x)     # update
-P = (np.eye(2) - K @ H) @ P
+# readings -> the guesses and the doubt after each reading
+def kalman(zs, **kw):
+    F, H, Q, R = model(**kw)
+    x, P = np.tile(X0[:, None], (1, zs.shape[1])), P0
+    xs, Ps = [], []
+    for k, z in enumerate(zs):
+        if k:
+            x, P = F @ x, F @ P @ F.T + Q           # predict: move the guess, add doubt
+        K = gain(P, H, R)
+        x = x + K @ (z[None, :] - H @ x)            # correct: guess + K x surprise
+        P = (np.eye(2) - K @ H) @ P                 # less doubt after a reading
+        xs.append(x)
+        Ps.append(P)
+    return np.array(xs), np.array(Ps)
 ```
-
-테스트는 다른 gain이 불확실성을 더 적게 남기지 못하는지, 오차의 95%가 필터가 말한 퍼짐의 두 배(2 sigma) 안에 드는지 확인합니다.
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/07-state-estimation/02-kalman-filter -q
+python3 phases/07-state-estimation/02-kalman-filter/code/main.py
 ```
 
 ## 실제 도구로 보기
@@ -83,10 +108,20 @@ python3 -m pytest phases/07-state-estimation/02-kalman-filter -q
 
 ## 결과물
 
-`outputs/skill-kalman-filter-check.md`는 `Q`, `R`, `P`의 실수를 점검합니다.
+`outputs/skill-kalman-filter-check.md`는 필터의 `Q`, `R`, `P`에 실수가 있는지 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 센서 잡음을 두 배로 하고 자리 잡은 불확실성이 오를지 내릴지 예측하세요.
-2. 필터가 센서를 실제보다 열 배 좋다고 믿게 해 보세요. `kalman(zs, r=0.2)`를 쓰세요.
-3. 움직임 잡음을 0으로 두고 gain이 줄어드는 것을 보세요.
+1. 추측은 10 m이고 불확실성은 9입니다. 노이즈가 1인 센서가 12 m라고 합니다. gain과 새 추측과 새 불확실성은 얼마일까요?
+2. 개념의 좋은 센서(노이즈 4)로 바로잡으면 불확실성이 2입니다. 그 뒤 계속 달려서 불확실성이 2 늘었습니다. 다음 센서 값에서 gain은 얼마일까요?
+3. `code/main.py`에서 `kalman(zs)`를 `kalman(zs, r=0.2)`로 바꿔서 필터가 센서를 너무 믿게 하세요. 필터는 여전히 정직할까요?
+
+<details><summary>정답</summary>
+
+1. 9 / 10 = 0.9이고 10 + 0.9 x 2 = 11.8 m이고 0.1 x 9 = 0.9입니다.
+2. 불확실성이 2 + 2 = 4이므로 gain은 다시 4 / 8 = 0.5입니다.
+3. 아닙니다. 오차가 0.16 m라고 말하지만 실제 오차는 1.47 m입니다.
+
+사이트 미션: rmse가 1.05에서 1.37 m로 나빠지고 필터가 말하는 오차 2.45 m는 너무 큽니다. 필터가 지나치게 겸손합니다.
+
+</details>

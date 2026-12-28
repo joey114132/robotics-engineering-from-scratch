@@ -23,46 +23,94 @@ An arm reaches a crate, grasps it and carries it. As nested ifs, a missed grasp 
 
 ## The Concept
 
-Real tasks often fail halfway, so a task needs a place to remember where it was.
+Going to the crate takes 3 ticks. The grasp misses twice, then works:
+
+```text
+tick 1  go to crate: running
+tick 2  go to crate: running
+tick 3  go to crate: success, grasp: failure
+tick 4  grasp: failure
+tick 5  grasp: success, go to bin: running
+tick 6  go to bin: success, release: success
+```
+
+The third grasp comes at tick 3 + 1 + 1 = 5. Code that starts over after each miss needs 3 + 3 + 3 = 9.
 
 ![A fetch task as a tree](../assets/diagram-fetch-tree.png)
 
-*One Sequence runs go to crate, Grasp, go to bin, release. A Retry wraps Grasp, so a miss does not end the task.*
+*Purple: a Sequence runs its steps in order. Blue: go and release. Yellow: a Retry around the grasp, up to 3 tries. Green: the grasp.*
 
-Every cycle the tree is ticked and each step answers `success`, `failure` or `running`. A Sequence stops at the first failure, a Fallback at the first success, and both resume at the step that said running. A Retry wraps one step and tries it again after a failure.
+The Retry turns a miss into "running", so the Sequence above it waits instead of failing.
 
 ![What a parent does with each answer](../assets/diagram-status-rules.png)
 
-*Sequence continues on success, Fallback on failure; running pauses both.*
+*Green: after a success a Sequence goes on, a Fallback stops. Red: after a failure it is the other way round. Yellow: running makes both wait and remember the step.*
 
-A Fallback tries bin A, then bin B. Bin A is full, so it answers failure and the Fallback moves on to bin B, which answers running. The next tick resumes at bin B without asking about A again.
+A Fallback is for plan B. Bin A is full:
+
+```text
+tick 1  room in A? failure, go to B: running
+tick 2  go to B: running, A not asked again
+tick 3  go to B: success
+```
 
 [![An arm skips a full bin](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*A red frame flashes on the full bin. The arm then carries the crate to bin B.*
+*A red frame flashes: bin A is full. The arm takes the crate to bin B.*
 
 ![Which steps tick on which cycle](../assets/fig-fetch-ticks.png)
 
-*The grasp fails twice and the Retry reports running. Reach, once done, is not ticked again.*
+*Yellow: running. Orange: failure. Green: success. Each column is a tick. "go object" is done at tick 3 and never asked again.*
 
 <details><summary>The math (optional)</summary>
 
-In the bin example, tick 1 fails the check `A has room` and moves on to `go B`, which answers running. Tick 2 resumes at `go B`, and tick 3 succeeds. `Retry` turns a failure into `running` until it has tried `n` times. A state machine needs a retry added to each state that can fail. A tree needs one Retry step around the step that can fail.
+A state machine lists every exit of every state, so a retry must be added to each state that can fail. If 4 states can fail, that is 4 changes. In a tree one Retry wraps the step, or a whole Sequence of steps.
 
 </details>
 
 ## Build It
 
 ```python
-def tick(self, log):
-    for k in range(self.i, len(self.children)):
-        s = self.children[k].tick(log)
-        if s == RUNNING or s == self.stop:
-            self.i = k if s == RUNNING else 0
-            return self.done(log, s)
+class Node:
+    def __init__(self, name, children=()):
+        self.name, self.children, self.i = name, list(children), 0   # i: where to go on next tick
+
+    def done(self, log, status):
+        return log.append((self.name, status)) or status
+
+# children [success, running] -> "running", and the next tick starts at the second child
+class Sequence(Node):
+    stop, end = FAILURE, SUCCESS
+
+    def tick(self, log):
+        for k in range(self.i, len(self.children)):
+            s = self.children[k].tick(log)
+            if s == RUNNING or s == self.stop:
+                self.i = k if s == RUNNING else 0
+                return self.done(log, s)
+        self.i = 0
+        return self.done(log, self.end)
+
+# children [failure, success] -> "success"    the same walk, but a success stops it
+class Fallback(Sequence):
+    stop, end = SUCCESS, FAILURE
+
+# 3 tries, the child fails, fails, works -> "running", "running", "success"
+class Retry(Node):
+    def __init__(self, name, tries, child):
+        super().__init__(name, [child])
+        self.tries, self.used = tries, 0
+
+    def tick(self, log):
+        s = self.children[0].tick(log)
+        if s == FAILURE:
+            self.used += 1
+            s = RUNNING if self.used < self.tries else FAILURE
+        self.used = self.used if s == RUNNING else 0
+        return self.done(log, s)
 ```
 
-`Sequence` and `Fallback` share this walk and differ only in which answer stops it.
+`Leaf` is a single step that answers for itself.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -80,6 +128,16 @@ BehaviorTree.CPP and `py_trees` (two behaviour tree libraries) use the same answ
 
 ## Exercises
 
-1. Add a Fallback that moves the robot to a safe pose when the Retry gives up.
-2. Make a Sequence recheck a condition every tick.
-3. Write the fetch task as a state machine table.
+1. The grasp would only work on its fourth try, but the Retry allows 3. In which tick does the task end, and how?
+2. A Fallback tries bins A, B and C. A and B are full. What do the three answer, and the Fallback?
+3. In `code/main.py` change `[FAILURE, FAILURE, SUCCESS]` to `[SUCCESS]`. How many ticks does the task take?
+
+<details><summary>Answers</summary>
+
+1. It fails in tick 5. The misses are in ticks 3, 4 and 5, and the third uses up the Retry.
+2. Failure, failure, success. The Fallback answers success.
+3. 4 ticks: the grasp works in tick 3, and the bin and the release finish in tick 4.
+
+Site mission: tick 4. The second miss uses up the two tries, so the root returns failure.
+
+</details>

@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "A bench arm's joint-by-joint PD tracks a slow motion well but lags on a fast swing. Why?",
-  "options": [
-   "kd is too large, so the PD brakes the whole swing early",
-   "The PD ignores the coupling torques that grow with speed",
-   "The encoder rate drops at high speed, so PD sees stale angles"
-  ],
-  "answer": 1,
-  "explanation": "Inertial and Coriolis terms grow with acceleration and velocity squared, but a joint-by-joint PD cannot see them and reacts only after the error appears."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "Computed torque is tau = M(q) a + h(q, qd) with a = qdd_d + kd*ed + kp*e. What does the error obey with an exact model?",
-  "options": [
-   "e'' = h(q, qd), the leftover swing terms",
-   "The error is zero from the first tick",
-   "e'' + kd e' + kp e = 0, a linear equation"
-  ],
-  "answer": 2,
-  "explanation": "With an exact model, M and h cancel the arm's own dynamics, so only the linear PD terms are left in the error equation."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "An arm swings freely in a horizontal plane with no torque and no friction. What stays constant?",
-  "options": [
-   "The arm's kinetic energy",
-   "The angle of joint 2 alone",
-   "The velocity of joint 1 alone"
-  ],
-  "answer": 0,
-  "explanation": "With no gravity or torque nothing adds or removes energy, so kinetic energy is conserved. A single joint's angle or speed still changes as the links pull on each other."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "M11 of a 2-link arm changes most with which variable?",
-  "options": [
-   "The joint speed qd at that moment",
-   "The shoulder angle q1 of the arm",
-   "The elbow angle q2 of the arm"
-  ],
-  "answer": 2,
-  "explanation": "M depends only on the elbow angle q2, through cos(q2), so q1 and the joint speed do not change it."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "In the lesson's test, the masses in the arm model are 20% wrong. How does computed torque compare with PD?",
-  "options": [
-   "Does no better than PD, because the model terms are wrong",
-   "Becomes unstable, since any model error gets amplified at every tick",
-   "Still tracks better, with more error than the exact model"
-  ],
-  "answer": 2,
-  "explanation": "The cancelation is imperfect but removes most model terms. In this lesson's case (real m1 20% larger, real m2 20% smaller than modelled) the largest error drops from 0.19 rad with PD to 0.038 rad."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "You wrote inverse dynamics for an arm. Which check gives the most independent test of it?",
-  "options": [
-   "Compare with mj_inverse on random states",
-   "Plot the path and see that it looks smooth",
-   "Check that M stays a symmetric 2x2 array"
-  ],
-  "answer": 0,
-  "explanation": "mj_inverse is a separate implementation, so a bug in your equations is not copied into it. Matching it on random states for the same model tests far more than symmetry or a smooth path."
- }
+  {"id": 1, "stage": "pre", "question": "A bench arm's joint-by-joint PD tracks a slow motion well but lags on a fast swing. Why?", "options": ["kd is too large, so the PD brakes the whole swing early", "The PD ignores the coupling torques that grow with speed", "The encoder rate drops at high speed, so PD sees stale angles"], "answer": 1, "explanation": "Inertial and Coriolis terms grow with acceleration and velocity squared, but a joint-by-joint PD cannot see them and reacts only after the error appears."},
+  {"id": 2, "stage": "check", "question": "Computed torque is tau = M(q) a + h(q, qd) with a = qdd_d + kd*ed + kp*e. What does the error obey with an exact model?", "options": ["e'' = h(q, qd), the leftover swing terms", "The error is zero from the first tick", "e'' + kd e' + kp e = 0, a linear equation"], "answer": 2, "explanation": "With an exact model, M and h cancel the arm's own dynamics, so only the linear PD terms are left in the error equation."},
+  {"id": 3, "stage": "check", "question": "An arm swings freely in a horizontal plane with no torque and no friction. What stays constant?", "options": ["The arm's kinetic energy", "The angle of joint 2 alone", "The velocity of joint 1 alone"], "answer": 0, "explanation": "With no gravity or torque nothing adds or removes energy, so kinetic energy is conserved. A single joint's angle or speed still changes as the links pull on each other."},
+  {"id": 4, "stage": "check", "question": "M11 of a 2-link arm changes most with which variable?", "options": ["The joint speed qd at that moment", "The elbow angle q2 of the arm", "The shoulder angle q1 of the arm"], "answer": 1, "explanation": "M depends only on the elbow angle q2, through cos(q2), so q1 and the joint speed do not change it."},
+  {"id": 5, "stage": "post", "question": "In the lesson's test, the masses in the arm model are 20% wrong. How does computed torque compare with PD?", "options": ["Does no better than PD, because the model terms are wrong", "Becomes unstable, since any model error gets amplified at every tick", "Still tracks better, with more error than the exact model"], "answer": 2, "explanation": "The cancelation is imperfect but removes most model terms. In this lesson's case (real m1 20% larger, real m2 20% smaller than modelled) the largest error drops from 0.19 rad with PD to 0.038 rad."},
+  {"id": 6, "stage": "post", "question": "You wrote inverse dynamics for an arm. Which check gives the most independent test of it?", "options": ["Compare with mj_inverse on random states", "Plot the path and see that it looks smooth", "Check that M stays a symmetric 2x2 array"], "answer": 0, "explanation": "mj_inverse is a separate implementation, so a bug in your equations is not copied into it. Matching it on random states for the same model tests far more than symmetry or a smooth path."}
 ]

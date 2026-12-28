@@ -24,53 +24,83 @@
 
 ## 개념
 
-카메라는 저마다 조금씩 달라서 datasheet를 믿는 로봇은 물건의 위치를 잘못 판단합니다.
+보드의 한 칸은 너비가 0.06 m입니다. 카메라 두 대가 이 칸을 정면에서 찍습니다.
 
-![선형 네 단계](../assets/diagram-calib-steps.png)
+```text
+pixel 너비 = 줌 x 크기 / 거리
 
-*사진에서 카메라 숫자까지 이어지는 네 단계를 보세요.*
+줌 620,  0.6 m 거리:   620 x 0.06 / 0.6 = 62
+줌 1240, 1.2 m 거리:  1240 x 0.06 / 1.2 = 62
+```
 
-평평한 체커보드는 모서리 위치가 알려져 있습니다. 새 각도에서 찍은 사진마다 그 위치와 pixel을 잇는 식이 나옵니다. 기울기가 다른 사진 두 장이면 간단한 matrix 계산만으로 카메라의 줌과 중심을 풀 수 있습니다. 기울여 찍은 사진 한 장은 그 숫자에 대한 식 두 개를 줍니다.
-보드를 밀기만 한 사진은 같은 단서를 되풀이하므로 solver가 거부합니다.
+사진이 똑같아서 줌을 알 수 없습니다. 이제 보드를 기울입니다. 한쪽 끝은 0.1 m 가까워지고 반대쪽 끝은 0.1 m 멀어집니다.
+
+```text
+          가까운 끝       먼 끝
+줌 620    0.5 m, 74 px    0.7 m, 53 px
+줌 1240   1.1 m, 68 px    1.3 m, 57 px
+```
+
+이제 두 사진이 다릅니다. 기울기가 단서였습니다.
 
 [![밀기만 한 보드와 기울인 보드](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파란 보드는 밀기만 해서 빨간 십자로 거부됩니다. 초록 보드는 매번 기울여서 초록 공으로 풀립니다.*
+*초록 보드는 매번 다르게 기울여서 풀립니다(초록 공). 파란 보드는 밀기만 해서 거부당합니다(빨간 십자).*
 
 ![어떤 시점이 통하는가](../assets/diagram-calib-views.png)
 
-*미는 것은 같은 단서를 되풀이하고 기울이면 새 단서가 더해집니다.*
+*빨강은 밀기만 한 것(Only slid)이고 같은 단서를 되풀이합니다(Same clue again). 초록은 매번 새로 기울인 것(Tilted a new way each time)이고 새 단서를 줍니다(New clue).*
+
+카메라에서 찾을 숫자는 넷입니다. 가로와 세로의 줌(`fx`, `fy`)과 중심(`cx`, `cy`)입니다. 새로 기울일 때마다 단서가 2개 생기므로 두 번이면 됩니다. 사진이 더 많으면 노이즈가 평균으로 줄어듭니다.
+
+![선형 네 단계](../assets/diagram-calib-steps.png)
+
+*파랑은 보드 위의 모서리(Board corners)이고 노랑은 사진에서 찾은 같은 모서리(Corners found in each photo)입니다. 보라는 계산이고 초록은 찾아낸 숫자 넷(Read off fx, fy, cx, cy)입니다.*
 
 ![pixel 노이즈에 따른 오차](../assets/fig-calib-noise.png)
 
-*사진이 적으면 pixel 노이즈의 몇 배 오차가 나옵니다. 사진을 늘리면 오차가 줄어듭니다.*
+*주황은 사진 3장(3 views), 파랑은 10장(10 views)이고 오차가 절반쯤입니다. 왼쪽은 pixel로 빗나간 정도이고 오른쪽은 `fx`의 오차(error of fx, 퍼센트)입니다. 점선은 노이즈 자체의 크기(error = noise)입니다.*
 
 <details><summary>The math (optional)</summary>
 
-시점마다 보드 모서리 `(X, Y, 1)`을 pixel로 보내는 3x3 `H = K [r1 r2 t]`가 나오고 `K`는 `fx, fy, cx, cy`를 담습니다.
-변 `r1, r2`는 서로 수직이고 길이가 같으므로 `B = K^-T K^-1`로 두면 `h1' B h2 = 0`과 `h1' B h1 = h2' B h2`가 성립하고 시점마다 식이 두 개 나옵니다.
-`B`는 대칭이라 숫자가 여섯 개이고 zero skew가 하나를 없애며 scale은 모르므로 식 네 개면 충분합니다. 기울인 시점 두 장이면 됩니다.
-`fx = 620`, `fy = 580`, `cx = 330`, `cy = 235`일 때 `make_views(K, 4, 0.0, 3)`은 28도에서 42도로 기울어진 시점 4개를 만들고(노이즈 없음, seed 3) 이 시점으로 풀면 정확히 그 `K`가 돌아옵니다.
-1 px 노이즈에서 시점을 3장에서 10장으로 늘리면 오차가 대략 절반이 됩니다(100번 실행의 median).
+시점마다 `H = K [r1 r2 t]`가 나오고 `K`에 숫자 넷이 들어 있습니다. 보드의 두 변 `r1`과 `r2`는 직각이고 길이가 같습니다. `B = K^-T K^-1`이라고 하면 `h1' B h2 = 0`이고 `h1' B h1 = h2' B h2`입니다. 시점 하나에 식이 두 개입니다.
 
 </details>
 
 ## 만들기
 
 ```python
-A = np.array([r for H in Hs for r in (_v(H, 0, 1), _v(H, 0, 0) - _v(H, 1, 1))])
-b = np.linalg.svd(A)[2][-1]          # smallest singular vector
-B11, B22, B13, B23, B33 = b
-cx, cy = -B13 / B11, -B23 / B22
-lam = B33 - B13**2 / B11 - B23**2 / B22
-fx, fy = np.sqrt(lam / B11), np.sqrt(lam / B22)
-```
+# corners on the board (m) and in the photo (px) -> the 3x3 table H of this photo
+def homography_dlt(XY, uv):
+    Tx, Tu = _normalise(XY), _normalise(uv)         # rescale both, for a steadier fit
+    a = (Tx @ np.vstack([XY.T, np.ones(len(XY))]))[:2].T
+    b = (Tu @ np.vstack([uv.T, np.ones(len(uv))]))[:2].T
+    A = []
+    for (X, Y), (u, v) in zip(a, b):                # two rows per corner
+        A += [[-X, -Y, -1, 0, 0, 0, u * X, u * Y, u], [0, 0, 0, -X, -Y, -1, v * X, v * Y, v]]
+    H = np.linalg.svd(np.array(A))[2][-1].reshape(3, 3)
+    H = np.linalg.inv(Tu) @ H @ Tx
+    return H / np.linalg.norm(H)
 
-`homography_dlt()`는 점의 크기를 맞춘 뒤 가장 잘 맞는 값을 찾는 matrix 도구인 SVD를 씁니다. `calibrate()`는 퇴화한 시점과 물리적으로 말이 안 되는 결과를 거부합니다.
+# one H per photo -> {"fx": 620, "fy": 580, "cx": 330, "cy": 235} when the corners have no noise
+def calibrate(Hs):
+    A = np.array([r for H in Hs for r in (_v(H, 0, 1), _v(H, 0, 0) - _v(H, 1, 1))])   # two clues per photo
+    _, s, Vt = np.linalg.svd(A)
+    if len(Hs) < 2 or s[3] < 1e-6 * s[0]:           # the same clue again and again
+        raise ValueError("degenerate views: need at least 2 distinct plane orientations")
+    b = Vt[-1] * np.sign(Vt[-1][0])
+    B11, B22, B13, B23, B33 = b
+    cx, cy = -B13 / B11, -B23 / B22
+    lam = B33 - B13 ** 2 / B11 - B23 ** 2 / B22
+    if min(B11, B22, lam) <= 0:                     # numbers no real camera can have
+        raise ValueError("ill-posed: noise too large for the number of views")
+    return dict(fx=np.sqrt(lam / B11), fy=np.sqrt(lam / B22), cx=cx, cy=cy)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/06-perception-and-calibration/02-camera-calibration -q
+python3 phases/06-perception-and-calibration/02-camera-calibration/code/main.py
 ```
 
 ## 실제 도구로 보기
@@ -81,10 +111,20 @@ python3 -m pytest phases/06-perception-and-calibration/02-camera-calibration -q
 
 ## 결과물
 
-`outputs/skill-intrinsics-calibration-check.md`는 시점이 충분히 다양한지, 오차는 얼마나 큰지, 결과가 말이 되는지 점검합니다.
+`outputs/skill-intrinsics-calibration-check.md`는 시점이 충분히 다양한지, 오차는 얼마나 큰지, 결과가 말이 되는지 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. `make_views`의 시점 수를 늘리고 오차를 보세요.
-2. 호출을 `make_views(K, 6, 0.0, 1, tilt=0)`로 바꿔 모든 시점을 미는 것으로만 만들고 거부되는 것을 보세요.
-3. pixel 노이즈를 더 주고 시점이 몇 장 필요한지 보세요.
+1. 너비 0.05 m인 칸이 0.5 m 앞에서 정면으로 60 pixel로 보입니다. 줌은 얼마일까요?
+2. 서로 다르게 기울인 사진을 3장 찍었습니다. 단서는 몇 개이고 충분할까요?
+3. `code/main.py`에서 `make_views(K, 6, 0.5, 1)`을 `make_views(K, 6, 0.5, 1, tilt=0)`으로 바꿔서 모든 시점을 밀기만 하게 하세요. 어떻게 될까요?
+
+<details><summary>정답</summary>
+
+1. 60 x 0.5 / 0.05 = 600입니다.
+2. 3 x 2 = 6개이고 찾을 숫자는 4개라서 충분합니다. 남는 2개는 노이즈를 줄여 줍니다.
+3. 오류(`ill-posed`)를 내고 멈춥니다. 기울이지 않으면 답이 없습니다.
+
+사이트 미션: 오차가 2.24 pixel에서 2.95 pixel로 커집니다. 사진이 적으면 노이즈가 덜 줄어듭니다.
+
+</details>

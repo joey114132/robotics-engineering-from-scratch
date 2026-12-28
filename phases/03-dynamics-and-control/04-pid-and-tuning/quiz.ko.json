@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "장난감 자동차가 정지선 앞에서 윙윙거려서 kp와 kd를 함께 올립니다. 무엇이 잘못될 수 있습니까?",
-  "options": [
-   "encoder 잡음만 크게 증폭되고 다른 것은 그대로입니다",
-   "gain이 클수록 감쇠만 커지므로 문제가 없습니다",
-   "kd가 샘플링 한계를 넘으면 명령이 부호를 뒤집습니다"
-  ],
-  "answer": 2,
-  "explanation": "tick 동안 유지되는 명령은 낡은 속도에 작용하므로 kd가 크면 브레이크가 지나쳐서 명령이 tick마다 부호를 뒤집습니다(레슨 03/01)."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "장난감 자동차가 일정한 맞바람을 받으며 I 없는 PD 제어로 달립니다. steady offset은 얼마입니까?",
-  "options": [
-   "load / kp",
-   "load * kp",
-   "load / kp^2"
-  ],
-  "answer": 0,
-  "explanation": "차가 멈추면 P 부분만 되밀기 때문에 kp * e = load이고 오차는 load / kp에서 멈춥니다."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "자동차의 컨트롤러에 적분 항을 넣으면 무엇을 고칩니까?",
-  "options": [
-   "속도 신호에 섞여 들어오는 센서 잡음 성분",
-   "일정한 부하 때문에 남는 steady offset",
-   "setpoint를 바꾼 뒤의 overshoot"
-  ],
-  "answer": 1,
-  "explanation": "I 부분은 offset이 남아 있는 동안 오차를 계속 쌓으므로 결국 일정한 부하를 이겨 내고 offset이 사라집니다."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "모터가 한계에 걸렸던 자동차가 정지선을 지나쳐 굴러갑니다. windup은 왜 생깁니까?",
-  "options": [
-   "loop가 encoder 갱신보다 빨리 돌기 때문입니다",
-   "모터가 한계에 닿아도 적분기가 계속 더하기 때문입니다",
-   "kd가 너무 작아서 관절을 제때 제동하지 못하기 때문입니다"
-  ],
-  "answer": 1,
-  "explanation": "출력은 한계에서 잘리지만 적분 상태는 잘리지 않아서 쌓인 오차가 자동차를 정지선 너머로 밀어 버립니다."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "조건부 적분(conditional integration)은 적분기를 언제 멈춥니까?",
-  "options": [
-   "출력이 한 tick이라도 0보다 클 때",
-   "오차의 부호가 실행 중 처음으로 바뀔 때",
-   "출력이 포화됐고 오차가 한계 쪽으로 미는 때"
-  ],
-  "answer": 2,
-  "explanation": "출력이 포화됐는데 오차가 출력을 한계 쪽으로 더 밀 때만 적분을 멈춥니다. 오차가 출력을 한계에서 끌어낼 때는 계속 적분합니다."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "이 레슨의 loop 검사를 돌렸더니 1.3이 나왔습니다. 어떻게 됩니까?",
-  "options": [
-   "움직임이 조금 넘쳤다가 부드럽게 가라앉습니다",
-   "움직임이 여러 tick에 걸쳐 천천히 줄어듭니다",
-   "움직임이 tick이 갈수록 계속 커집니다"
-  ],
-  "answer": 2,
-  "explanation": "이 숫자는 가장 나쁜 움직임 패턴이 tick마다 몇 배가 되는지를 뜻하므로 1.3이면 tick마다 1.3배씩 커집니다. 코드에서는 `spectral_radius()`가 이 숫자를 구합니다."
- }
+  {"id": 1, "stage": "pre", "question": "장난감 자동차가 정지선 앞에서 윙윙거려서 kp와 kd를 함께 올립니다. 무엇이 잘못될 수 있습니까?", "options": ["encoder 잡음만 크게 증폭되고 다른 것은 그대로입니다", "gain이 클수록 감쇠만 커지므로 문제가 없습니다", "kd가 샘플링 한계를 넘으면 명령이 부호를 뒤집습니다"], "answer": 2, "explanation": "tick 동안 유지되는 명령은 낡은 속도에 작용하므로 kd가 크면 브레이크가 지나쳐서 명령이 tick마다 부호를 뒤집습니다(레슨 03/01)."},
+  {"id": 2, "stage": "check", "question": "장난감 자동차가 일정한 맞바람을 받으며 I 없는 PD 제어로 달립니다. steady offset은 얼마입니까?", "options": ["load / kp", "load * kp", "load / kp^2"], "answer": 0, "explanation": "차가 멈추면 P 부분만 되밀기 때문에 kp * e = load이고 오차는 load / kp에서 멈춥니다."},
+  {"id": 3, "stage": "check", "question": "자동차의 컨트롤러에 적분 항을 넣으면 무엇을 고칩니까?", "options": ["속도 신호에 섞여 들어오는 센서 잡음 성분", "일정한 부하 때문에 남는 steady offset", "setpoint를 바꾼 뒤의 overshoot"], "answer": 1, "explanation": "I 부분은 offset이 남아 있는 동안 오차를 계속 쌓으므로 결국 일정한 부하를 이겨 내고 offset이 사라집니다."},
+  {"id": 4, "stage": "check", "question": "모터가 한계에 걸렸던 자동차가 정지선을 지나쳐 굴러갑니다. windup은 왜 생깁니까?", "options": ["loop가 encoder 갱신보다 빨리 돌기 때문입니다", "모터가 한계에 닿아도 적분기가 계속 더하기 때문입니다", "kd가 너무 작아서 관절을 제때 제동하지 못하기 때문입니다"], "answer": 1, "explanation": "출력은 한계에서 잘리지만 적분 상태는 잘리지 않아서 쌓인 오차가 자동차를 정지선 너머로 밀어 버립니다."},
+  {"id": 5, "stage": "post", "question": "조건부 적분(conditional integration)은 적분기를 언제 멈춥니까?", "options": ["출력이 포화됐고 오차가 한계 쪽으로 미는 때", "오차의 부호가 실행 중 처음으로 바뀔 때", "출력이 한 tick이라도 0보다 클 때"], "answer": 0, "explanation": "출력이 포화됐는데 오차가 출력을 한계 쪽으로 더 밀 때만 적분을 멈춥니다. 오차가 출력을 한계에서 끌어낼 때는 계속 적분합니다."},
+  {"id": 6, "stage": "post", "question": "이 레슨의 loop 검사를 돌렸더니 1.3이 나왔습니다. 어떻게 됩니까?", "options": ["움직임이 조금 넘쳤다가 부드럽게 가라앉습니다", "움직임이 여러 tick에 걸쳐 천천히 줄어듭니다", "움직임이 tick이 갈수록 계속 커집니다"], "answer": 2, "explanation": "이 숫자는 가장 나쁜 움직임 패턴이 tick마다 몇 배가 되는지를 뜻하므로 1.3이면 tick마다 1.3배씩 커집니다. 코드에서는 `spectral_radius()`가 이 숫자를 구합니다."}
 ]

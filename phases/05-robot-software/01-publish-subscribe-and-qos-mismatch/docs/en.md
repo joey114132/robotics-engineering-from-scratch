@@ -23,52 +23,84 @@ A rover sends its position and an arm listens, yet the arm never moves and nothi
 
 ## The Concept
 
-This silent mismatch looks just like a dead sensor.
+Best effort sends a message once. Reliable sends it again if it got lost. Count best effort as 1 and reliable as 2:
+
+```text
+they connect when offer >= ask
+
+rover offers 1, arm asks 2:  no
+rover offers 2, arm asks 1:  yes
+rover offers 2, arm asks 2:  yes
+```
+
+In the first pair 20 messages go out, 0 arrive and no error appears.
 
 ![Request versus offer](../assets/diagram-qos-match.png)
 
-*The rover offers best effort, the arm asks for reliable: no match.*
+*Blue: the rover's offer. Yellow: what the arm asks. Purple: is it more? Red: no match, no error.*
 
-Each side declares a delivery promise. Best effort sends once and moves on, while reliable resends a lost message. A pair connects only if the listener asks for no more than the sender offers. A reliable sender with a best effort listener is fine; the reverse is not.
+Old messages too: a `transient local` arm never connects to a `volatile` rover that keeps none.
 
-Durability works the same way. A volatile sender keeps no old messages; a transient local listener asks for them, so that pair never connects.
+A short queue loses messages too. Here 8 arrive at once and the arm handles 1 per tick (program step):
+
+```text
+room for 1:  8 - 1 = 7 dropped
+room for 3:  8 - 3 = 5 dropped
+room for 8:  8 - 8 = 0 dropped
+```
 
 ![Queue with depth](../assets/diagram-qos-queue.png)
 
-*A keep-last queue holds the newest few and drops the oldest.*
-
-A deeper queue absorbs bursts; sustained overload still loses messages.
+*Blue: the burst. Yellow: the queue. Green: the arm. Red: the oldest, dropped.*
 
 [![Eight messages, two arms](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Same burst of eight messages. Blue's queue holds one: most are dropped. Green's holds enough: the arm steps through all.*
+*Amber: a waiting message. Red: a dropped one. Blue's queue has room for 1, green's for 8.*
 
 ![Delivery and drops](../assets/fig-qos-delivery.png)
 
-*Left: the mismatched pair delivers nothing. Right: a burst needs a queue as deep as the burst, while constant overload drops messages at any depth.*
+*Left: the last pair gets 0%. The 79% pairs use best effort on a lossy link. Right: room for 8 saves a burst of 8 (blue) but not a constant overload (orange).*
 
 <details><summary>The math (optional)</summary>
 
-Say the rover sends 8 messages at once and the arm handles one per tick (a simulation step). With depth 1, `run()` delivers 1 and drops 7. With depth 8 it delivers all 8. In the figure the mismatched pair delivers 0%, and a constant overload drops half the messages at any depth.
+A burst of `n` into a queue of depth `d` drops `n - d` messages. If 2 arrive per tick and 1 is handled, the queue grows by 1 every tick until it is full. Then 1 is dropped every tick, whatever the depth.
 
 </details>
 
 ## Build It
 
 ```python
-def compatible(pub, sub):
-    if pub.reliability == "best_effort" and sub.reliability == "reliable":
-        return False, "reliability: ..."
-    if pub.durability == "volatile" and sub.durability == "transient_local":
-        return False, "durability: ..."
-    return True, "ok"
-```
+@dataclass(frozen=True)
+class Qos:
+    reliability: str = "reliable"
+    durability: str = "volatile"          # keeps no old messages. "transient_local" keeps them
+    depth: int = 10                       # how many unread messages may wait
 
-`Queue.push()` throws away the oldest message when the queue is full and counts it as dropped.
+# compatible(Qos("best_effort"), Qos("reliable")) -> (False, "reliability: ...")
+# compatible(Qos("reliable"), Qos("best_effort")) -> (True, "ok")
+def compatible(pub: Qos, sub: Qos) -> tuple[bool, str]:
+    if pub.reliability == "best_effort" and sub.reliability == "reliable":
+        return False, "reliability: publisher offers best_effort, subscriber requests reliable"
+    if pub.durability == "volatile" and sub.durability == "transient_local":
+        return False, "durability: publisher offers volatile, subscriber requests transient_local"
+    return True, "ok"
+
+# depth 3, push 1 2 3 4 5 -> items [3, 4, 5], dropped 2
+class Queue:
+    def __init__(self, depth: int):
+        self.depth, self.items, self.dropped = depth, [], 0
+
+    def push(self, msg):
+        self.items.append(msg)
+        if len(self.items) > self.depth:
+            self.items.pop(0)             # the oldest one goes
+            self.dropped += 1
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/05-robot-software/01-publish-subscribe-and-qos-mismatch -q
+python3 phases/05-robot-software/01-publish-subscribe-and-qos-mismatch/code/main.py
 ```
 
 ## Use It
@@ -83,11 +115,16 @@ Sources: ROS 2 Jazzy, "Quality of Service settings" (https://docs.ros.org/en/jaz
 
 ## Exercises
 
-1. Change the sender or listener setting and see when they connect.
-2. Make the queue deeper and watch the drops change.
-3. Add to `code/main.py`'s last block (only the match is checked):
-   ```python
-   late = Qos(depth=1, durability="transient_local")
-   print(run(Qos(), late, [8]))
-   print(run(Qos(durability="transient_local"), late, [8]))
-   ```
+1. A queue has room for 5 and 12 messages arrive at once. How many are dropped?
+2. Room for 3. Each tick 2 messages arrive, then 1 is handled. In which tick is the first one dropped?
+3. In `code/main.py` change `Qos(depth=1)` to `Qos(depth=8)`. What do `delivered` and `dropped` become?
+
+<details><summary>Answers</summary>
+
+1. 12 - 5 = 7, the oldest ones.
+2. The third. After tick 1 one waits, after tick 2 two wait, and in tick 3 there are 4 for 3 places.
+3. `delivered` goes from 1 to 8 and `dropped` from 7 to 0.
+
+Site mission: `connected` becomes True and all 20 are delivered. The rover still offers only best effort, but the arm no longer asks for more.
+
+</details>

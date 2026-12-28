@@ -25,65 +25,118 @@ You tune a robot's push and brake gains by feel. The result is slow or violent, 
 
 ## The Concept
 
-LQR lets you say two things instead: how much you dislike error, and how much you dislike effort. A short repeated calculation returns the best gains, plus a table `P`: from a start `x0`, the whole run costs `x0' P x0`.
+A tiny car is 1 m away, and a push of 0.5 moves it 0.5 m. Score each push; lower is better.
 
-![Weights to a gain](../assets/diagram-lqr-flow.png)
+```text
+score = error x error + R x push x push
 
-*A model and two weights in, the gains out.*
+push   error   R = 1        R = 10
+0      1       1            1
+0.1    0.9     0.82         0.91
+0.5    0.5     0.25+0.25    2.75
+               = 0.5 best
+1      0       1            10
+```
+
+Best push: 0.5 with R = 1, about 0.1 with R = 10.
 
 ![R sets the trade](../assets/diagram-lqr-tradeoff.png)
 
-*A bigger effort weight makes big pushes cost more.*
+*Red: cheap effort, a hard first push. Blue: costly effort, a gentle one.*
 
-![Four values of R](../assets/fig-lqr-r-sweep.png)
+A real car goes on moving, so LQR counts every later step too, by repeating two lines. For the tiny car, `P` starts at 1:
 
-*A cheap push settles fastest; an expensive push crawls.*
+```text
+gain = P / (R + P)
+new P = 1 + P x (1 - gain)
 
-The calculation must repeat until its answer stops changing. Stop early and the gains are too weak.
+gain                  new P
+1 / 2 = 0.5           1 + 1 x 0.5   = 1.5
+1.5 / 2.5 = 0.6       1 + 1.5 x 0.4 = 1.6
+1.6 / 2.6 = 0.615     ... settles at 0.618
+```
+
+![Weights to a gain](../assets/diagram-lqr-flow.png)
+
+*Blue: your two weights. Yellow: the car's model. Purple: the repeats. Green: the gain, then the push.*
+
+Stop early and the gain is weak.
 
 [![More loops](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*1 repeat: the car creeps. 10: it crosses the line. Finished (green): it settles.*
+*Blue, far: 1 repeat, it creeps. Blue, middle: 10, it crosses the line. Green: finished, it settles.*
+
+The full car has position and speed, so it has two gains:
+
+```text
+push = -(0.96 x position + 1.42 x speed)
+1 m away, at rest: -(0.96 + 0) = -0.96
+```
+
+![Four values of R](../assets/fig-lqr-r-sweep.png)
+
+*Orange: R 0.01, fastest, first push 8.7. Blue 0.1, gray 1. Green: R 10, slowest, first push 0.3.*
 
 <details><summary>The math (optional)</summary>
 
-The cost is the sum of `x'Qx + u'Ru` over time for the model `x+ = A x + B u`. Start with `P = Q` and repeat `K = (R + B'PB)^-1 B'PA`, then `P = Q + A'P(A - BK)`; `u = -Kx`. A double integrator 1 m away: R = 0.01 settles fastest with an 8.7 m/s^2 first push, R = 10 pushes 0.3. With `R = 1`, `Q = diag(1, 0.1)`, `dt = 0.05`: 1 repeat gives `K = [0.005, 0.010]` (moves 0.09 m in 6 s), 10 repeats `K = [0.15, 0.11]` (crosses the line at about 4.5 s), a steady `P` gives `K = [0.96, 1.42]` (within 0.05 m at 3 s).
+Minimise the sum of `x'Qx + u'Ru` for `x+ = A x + B u`. Repeat `K = (R + B'PB)^-1 B'PA`, then `P = Q + A'P(A - BK)`. Then `u = -Kx`, and the whole run from `x0` costs `x0' P x0`.
 
 </details>
 
 ## Build It
 
-Two lines repeat: compute the gains, then update the running total of future cost.
-
 ```python
-K = np.linalg.solve(R + B.T @ P @ B, B.T @ P @ A)
-P = Q + A.T @ P @ (A - B @ K)      # repeat until P is steady
-```
+def dare(A, B, Q, R, tol=1e-12, max_iter=100000):   # all four 1: K goes 0.5, 0.6, 0.615 ... 0.618
+    P = Q.copy()
+    for _ in range(max_iter):
+        K = np.linalg.solve(R + B.T @ P @ B, B.T @ P @ A)   # 1 / (1 + 1) = 0.5
+        P_new = Q + A.T @ P @ (A - B @ K)                   # 1 + 1 x (1 - 0.5) = 1.5
+        done = np.abs(P_new - P).max() < tol
+        P = P_new
+        if done:
+            break
+    return np.linalg.solve(R + B.T @ P @ B, B.T @ P @ A), P
 
-`dare()` loops them; `rollout()` runs the car and adds up the cost. Tests check the car settles, the gains satisfy their equations, and a bigger effort weight lowers the peak push.
+def rollout(A, B, K, x0, n, Q, R, umax=np.inf):   # drives the car n steps and adds up the cost
+    x, xs, us, cost = np.array(x0, float), [], [], 0.0
+    for _ in range(n):
+        u = np.clip(-K @ x, -umax, umax)
+        xs.append(x), us.append(u)
+        cost += float(x @ Q @ x + u @ R @ u)
+        x = A @ x + B @ u
+    return np.array(xs), np.array(us), cost
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/03-dynamics-and-control/06-lqr -q
-python3 phases/03-dynamics-and-control/06-lqr/code/figure.py
+python3 phases/03-dynamics-and-control/06-lqr/code/main.py
 ```
 
 ## Use It
 
-SciPy's `scipy.linalg.solve_discrete_are` solves it directly; cross-check with it. Hard actuator limits need explicit constraints.
+SciPy's `solve_discrete_are` finds `P` directly. LQR knows no motor limit, so check the push.
 
 ## Ship It
 
-`outputs/skill-lqr-gain-review.md` reviews a Q and R choice by how the car settles and how hard the biggest push is.
+`outputs/skill-lqr-gain-review.md` reviews a choice of Q and R.
 
 ## Exercises
 
-Prints gains, biggest push and position after 6 s (start: 1 m):
+1. The tiny car is 2 m away and R is 1. Score the pushes 0, 1 and 2. Which is best?
+2. The full car is 2 m away, moving at speed -1 toward the line. What push does it get?
+3. This prints the biggest push. Change `[[1.0]]` to `[[0.01]]`.
 
 ```bash
-(cd phases/03-dynamics-and-control/06-lqr/code && python3 -c "from main import *; A,B=double_integrator(0.05); Q=np.diag([1,0.1]); R=np.array([[1.0]]); K,P=dare(A,B,Q,R); x,u,c=rollout(A,B,K,[1,0],120,Q,R); print(K.round(2), abs(u).max().round(2), x[-1,0].round(2))")
+(cd phases/03-dynamics-and-control/06-lqr/code && python3 -c "from main import *; A,B=double_integrator(0.05); Q=np.diag([1,0.1]); R=np.array([[1.0]]); K,P=dare(A,B,Q,R); print(round(float(abs(rollout(A,B,K,[1,0],120,Q,R)[1]).max()),2))")
 ```
 
-1. Set `R`'s `1.0` to `0.01`, then `10`; watch the biggest push.
-2. Raise the velocity weight `0.1` in `Q` tenfold, to `1`.
-3. Use `dare(A,B,Q,R,max_iter=1)`; watch the car creep.
+<details><summary>Answers</summary>
+
+1. 4, then 1 + 1 = 2, then 4. Push 1 is best.
+2. -(0.96 x 2 - 1.42 x 1) = -0.5.
+3. From 0.96 to 8.72: cheap effort, nine times the push.
+
+Site mission: 8.72, 0.96 and 0.1. The cheapest effort has the biggest first number.
+
+</details>

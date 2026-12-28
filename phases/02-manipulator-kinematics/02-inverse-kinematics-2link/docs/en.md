@@ -6,7 +6,7 @@
 
 ## In Plain Words
 
-A desk arm has two links, and its hand must touch a ball. Base, elbow and ball form a triangle, and the elbow can sit on either side of the base-to-ball line, giving two ways to reach it.
+A desk arm has two links, and its hand must touch a ball. Base, elbow and ball form a triangle. The elbow can sit on either side, so there are two ways to reach.
 
 Past full stretch nothing reaches. Inverse kinematics (IK) finds joint angles for a target; forward kinematics (FK) checks them.
 
@@ -25,46 +25,74 @@ You ask a robot arm to touch a point, and the math fails with `nan`, or the arm 
 
 ## The Concept
 
-A robot told where to reach must work out the joint angles. For two links this is a triangle: the links are two sides, and the line from base to target is the third.
+The triangle's sides are two links and the distance to the ball. The law of cosines turns them into the elbow angle, 0 when straight.
+
+Both links 1 m, ball at (1, 1):
+
+```text
+distance squared: 1 x 1 + 1 x 1 = 2
+
+cos(elbow) = (2 - 1 x 1 - 1 x 1)
+             / (2 x 1 x 1)
+           = 0 / 2 = 0
+elbow = 90 or -90 degrees
+```
 
 ![IK as a triangle](../assets/diagram-triangle.png)
 
-*Base, elbow and target form a triangle.*
+*Follow the numbers. Blue: the ball. Purple: the calculations. Yellow: two answers.*
 
-The triangle can bend either way, so there are two answers: elbow up and elbow down. A target too far, or too close, has none.
+Walk along both arms to check:
 
-![Reach check and FK check](../assets/diagram-decision.png)
+```text
+elbow down: shoulder 0, elbow 90
+(1, 0) + (0, 1) = (1, 1)
 
-*Refuse out-of-reach targets, and check every answer.*
-
-![Two elbows and the reach limit](../assets/fig-two-elbows.png)
-
-*Both elbows reach; at full stretch they merge.*
+elbow up: shoulder 90, elbow -90
+(0, 1) + (1, 0) = (1, 1)
+```
 
 [![Elbows follow a circling target](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The target circles; the elbow angle stays the same.*
+*Blue: elbow down. Green: elbow up. The distance (black) stays the same, so the elbow angles do too.*
+
+The reach band, checked first:
+
+```text
+links 0.5 and 0.4
+farthest: 0.5 + 0.4 = 0.9
+nearest:  0.5 - 0.4 = 0.1
+```
+
+![Reach check and FK check](../assets/diagram-decision.png)
+
+*Yellow: the reach check. Red: refuse. Purple: two answers. Green: FK must land on the ball.*
+
+![Two elbows and the reach limit](../assets/fig-two-elbows.png)
+
+*Blue: elbow down. Orange: elbow up. Right: as the target slides outward both answers merge. Gray: out of reach.*
 
 <details><summary>The math (optional)</summary>
 
-The law of cosines gives `cos q2 = (r² - L1² - L2²) / (2 L1 L2)`; positive `q2` is elbow down, negative elbow up (Craig, Ch. 4). `q1` is the shoulder angle, `q2` the elbow angle, 0 when straight. A target 0.05 m from the base is refused. Links 0.5 m and 0.4 m, target (0.6, 0.3) m: `r = 0.67` m, `cos q2 = 0.1`, `q2 = ±1.47` rad (84°).
+`cos q2 = (r² - L1² - L2²) / (2 L1 L2)` (Craig, ch. 4). `q1` is the direction to the ball minus the triangle's angle at the base. For links 0.5 and 0.4 m and target (0.6, 0.3) m, `cos q2 = 0.1` and `q2 = ±1.47` rad (84°).
 
 </details>
 
 ## Build It
 
-The code uses the law of cosines for the elbow. For the shoulder, it takes the direction to the target and subtracts the triangle's angle at the base.
+The heart of `ik()`: links `l1` and `l2`, ball `(x, y)`.
 
 ```python
-c2 = (x*x + y*y - l1*l1 - l2*l2) / (2*l1*l2)
-if abs(c2) > 1 + tol: raise ValueError("unreachable")
-c2 = np.clip(c2, -1.0, 1.0)
-s2 = np.sqrt(1 - c2*c2) * (1 if elbow == "down" else -1)
-q2 = np.arctan2(s2, c2)
-q1 = np.arctan2(y, x) - np.arctan2(l2*s2, l1 + l2*c2)
+c2 = (x * x + y * y - l1 * l1 - l2 * l2) / (2 * l1 * l2)  # links 1 and 1, ball (1, 1): (2 - 1 - 1) / 2 = 0
+if abs(c2) > 1 + tol:                                     # tol: a tiny allowance for rounding, 1e-9
+    raise ValueError(f"unreachable: |p| = {np.hypot(x, y):.4f} m, reachable band is {abs(l1 - l2):.4f} to {l1 + l2:.4f} m")
+c2 = np.clip(c2, -1.0, 1.0)                               # 1.0000000001 becomes 1
+s2 = np.sqrt(1 - c2 * c2) * (1 if elbow == "down" else -1)   # the sign picks the elbow: 1 or -1
+q2 = np.arctan2(s2, c2)                                   # 90 or -90 degrees, in radians
+q1 = np.arctan2(y, x) - np.arctan2(l2 * s2, l1 + l2 * c2)    # down: 45 - 45 = 0.  up: 45 + 45 = 90 degrees
 ```
 
-A small tolerance stops rounding noise from causing a false refusal; `np.clip` keeps the root real. Tests run `fk(ik(p))` on 200 targets for each elbow choice.
+A test sends 200 targets through IK and back through FK, for both elbows.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -74,7 +102,7 @@ python3 phases/02-manipulator-kinematics/02-inverse-kinematics-2link/code/main.p
 
 ## Use It
 
-Bigger arms use numerical solvers; compare one with this formula.
+Bigger arms use numerical solvers (lesson 20). Check one against this formula.
 
 ## Ship It
 
@@ -82,6 +110,16 @@ Bigger arms use numerical solvers; compare one with this formula.
 
 ## Exercises
 
-1. Ask for targets just inside and just outside the reach.
-2. Switch between elbow up and elbow down.
-3. Reject any answer with elbow angle above 2.8 rad and use the other elbow shape instead.
+1. Links of 3 m and 4 m, ball 5 m away. What is the elbow angle?
+2. Links of 3 m and 1 m. Can the hand touch a ball 1 m away? And one 4 m away?
+3. In `code/main.py`, change `(0.6, 0.3)` to `(0.5, 0.4)`. What are the shoulder and elbow angles with the elbow down?
+
+<details><summary>Answers</summary>
+
+1. (25 - 9 - 16) / 24 = 0, so 90 or -90 degrees.
+2. 1 m: no, the nearest is 3 - 1 = 2 m. 4 m: yes, at full stretch, with one answer.
+3. The first link lies along x and the second points up: 0 and 90 degrees, printed as [0. 1.5708] in radians. Put the target back afterwards.
+
+Site mission: both give 0 and 0. At full stretch the two elbows merge into one straight arm. A -0. is also 0.
+
+</details>

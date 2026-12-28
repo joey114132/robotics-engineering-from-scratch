@@ -13,15 +13,15 @@ The file lists links (rigid parts) joined by joints. Each joint's offset is meas
 ## Key Terms
 
 - **Link**: one rigid part of the robot, such as an upper arm.
-- **Joint**: a hinge between two links that lets one turn relative to the other.
+- **Joint**: the place where two links meet. Most joints are hinges that turn; a fixed joint never moves.
 - **URDF**: a text file that describes a robot as links joined by joints.
-- **Frame**: a set of x, y, z axes attached to something, such as a link or the room.
+- **Frame**: x, y and z directions attached to something. A link's frame turns with the link; the room's frame never turns.
 - **Joint offset (`<origin>`)**: how far a joint sits from the part before it and how much it is turned, in that part's own directions.
 - **Transform**: a 4x4 table of numbers holding one turn and one shift.
 
 ## The Problem
 
-A robot's description file says each part sits a set distance ahead of the part before it. You add the distances to find the hand, and the answer is far from where the arm really is.
+A robot's file says how far ahead each part sits. You add the distances to find the hand, and the answer is far from the real arm.
 
 ## The Concept
 
@@ -44,43 +44,73 @@ Many simulators start from this file. Two of its joints:
 
 ![URDF tree](../assets/diagram-urdf-tree.png)
 
-*Each box is a part, each arrow a joint.*
+*Each box is a link; "via" names its joint. Green: the hand. Gray: a side branch. Every link after the base has one parent, the link before it.*
 
-Each offset is measured in the previous part's own directions. Read in the room's fixed directions, it gives the wrong spot. The shoulder is turned 90 degrees, so the elbow's (0.3, 0) becomes (0, 0.3) in the room.
+The wrist puts the hand 0.2 m beyond the elbow. Walk from base to hand:
+
+```text
+             the file says   in the room
+shoulder     (0, 0, 0.1)     (0, 0, 0.1)
+then everything after it turns 90 degrees:
+elbow        (0.3, 0, 0)     (0, 0.3, 0)
+wrist        (0.2, 0, 0)     (0, 0.2, 0)
+add them up: the hand is at  (0, 0.5, 0.1)
+```
+
+As in lesson 5, (0.3, 0) becomes (0, 0.3). Without the turn:
+
+```text
+(0, 0, 0.1) + (0.3, 0, 0) + (0.2, 0, 0)
+= (0.5, 0, 0.1)
+miss: 0.5 m in x and 0.5 m in y
+0.25 + 0.25 = 0.5, square root 0.71 m
+```
 
 ![Which frame](../assets/diagram-origin-frame.png)
 
-*Measured the file's way, the offset turns with the arm.*
+*Yellow: the offset as written. Green: along the upper arm (parent), right. Red: along the room (world), wrong.*
 
 [![Offsets read two ways](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue added the offsets in room directions and misses the ball. Green turns them first.*
+*Green turns with the shoulder. Blue stays in room directions. The red line is the miss.*
 
 ![Top view](../assets/fig-origin-frames.png)
 
-*From above, the elbow offset points sideways.*
+*From above. Blue: right. Orange: wrong. (In the clip, blue is wrong.)*
+
+When a joint moves, its own turn comes after the offset, about its `<axis>`. With no `<axis>`, our reader stops instead of guessing.
 
 <details><summary>The math (optional)</summary>
 
-A joint's `<origin>` is its parent-to-child transform: a position `xyz` and a rotation `rpy` (roll about x, pitch about y, yaw about z). In the example every joint angle is 0, the shoulder origin lifts 0.1 m along z and turns 90 degrees about z, and the elbow and wrist offsets are `0.3 0 0` and `0.2 0 0`. Added as room directions they give (0.5, 0, 0.1). Turned correctly, the hand is at (0, 0.5, 0.1), 0.71 m from the wrong answer.
+`rpy` is three turns: roll about x, pitch about y, yaw about z. Each joint gives one transform, and multiplying them in order from base to hand carries every turn along.
 
 </details>
 
 ## Build It
 
-Read the file with the standard library, then walk from the base to the tip, multiplying one transform per joint.
+`parse_urdf` reads the file and `chain` lists the joints. These functions find the places.
 
 ```python
-root = ET.fromstring(xml)
-for e in root.findall("joint"):
-    o = e.find("origin")
-    joints[e.get("name")] = dict(parent=e.find("parent").get("link"),
-                                 child=e.find("child").get("link"),
-                                 xyz=_vec(o, "xyz"), rpy=_vec(o, "rpy"))
-# T = T @ T_origin @ R_axis(q), for each joint on the chain
-```
+def _vec(e, key):   # reads the text "0.3 0 0" as the numbers [0.3, 0, 0]
+    return np.array([float(v) for v in (e.get(key) if e is not None and e.get(key) else "0 0 0").split()])
 
-`chain()` walks from the tip back to the base. `link_positions()` applies the origin first, then the joint's own turn, and rejects values outside the limits.
+def naive_position(ch):   # the wrong way: just adds the offsets, gives [0.5, 0, 0.1] for the hand
+    return sum(j["xyz"] for j in ch)
+
+def link_positions(ch, q):   # the right way: with both joints at 0 the hand is at [0, 0.5, 0.1]
+    T, pos = np.eye(4), {ch[0]["parent"]: np.zeros(3)}   # T holds all the turns and shifts so far
+    for j in ch:
+        r, p, y = j["rpy"]
+        To = np.eye(4)
+        To[:3, :3] = _rot(np.array([0, 0, 1.0]), y) @ _rot(np.array([0, 1.0, 0]), p) @ _rot(np.array([1.0, 0, 0]), r)
+        To[:3, 3] = j["xyz"]                       # first the offset and turn written in the file
+        if j["type"] == "revolute":
+            check_limit(j, q[j["name"]])
+            To[:3, :3] = To[:3, :3] @ _rot(j["axis"], q[j["name"]])   # then the joint's own angle
+        T = T @ To                                 # carry the turn on to the next part
+        pos[j["child"]] = T[:3, 3].copy()
+    return pos
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -89,16 +119,26 @@ python3 -m pytest phases/00-start-here/09-reading-a-urdf -q
 
 ## Use It
 
-ROS 2, robot software made of small programs, has `robot_state_publisher`, which turns the file and joint values into every part's place. Compare it with `link_positions()`.
+ROS 2 (lesson 10) has `robot_state_publisher`, which does the same job as `link_positions`.
 
 Sources: https://wiki.ros.org/urdf/XML/joint, https://github.com/ros/robot_state_publisher
 
 ## Ship It
 
-`outputs/skill-urdf-reading-check.md` lists what to check when a URDF position looks wrong.
+`outputs/skill-urdf-reading-check.md` helps when a URDF position looks wrong.
 
 ## Exercises
 
-1. Add a joint that slides straight instead of turning, and move a link along it.
-2. Print every part that has more than one child.
-3. Make the parser reject a file with two base parts.
+1. The shoulder joint itself turns 90 degrees more. Where is the hand?
+2. The camera's offset from the upper arm is (0, 0, 0.05). Where is it?
+3. In `code/main.py`, change the wrist's `xyz="0.2 0 0"` to `xyz="0 0.2 0"`. Where is the hand now?
+
+<details><summary>Answers</summary>
+
+1. 180 degrees in all, so the offsets point along minus x: (-0.5, 0, 0.1).
+2. (0, 0, 0.15). Turning about z does not change "up", so add 0.1 and 0.05.
+3. A quarter turn sends (0, 0.2) to (-0.2, 0), so the hand is at (-0.2, 0.3, 0.1). To check, run the site mission's command, then put the number back.
+
+Site mission: the second, (0, 0.5, 0.1). The first ignores the shoulder's turn.
+
+</details>

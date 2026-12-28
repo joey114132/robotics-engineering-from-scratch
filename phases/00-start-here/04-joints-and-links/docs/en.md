@@ -15,7 +15,7 @@ So if you know each bar's length and each hinge's turn, you know exactly where t
 - **Joint**: a hinge that turns. How far it has turned is an angle.
 - **Link**: a stiff bar between two joints. It never bends or stretches.
 - **Hand**: the tip of the last link, the point we want to place.
-- **cos and sin**: two calculator buttons that turn an angle into "how far across" and "how far up" for a bar of length one.
+- **cos and sin**: for a bar of length 1 at some angle, cos is how far across its tip is and sin is how far up.
 
 ## The Problem
 
@@ -23,19 +23,45 @@ You want the hand to touch a cup, but you can only tell the joints how far to tu
 
 ## The Concept
 
-Every reach starts with one question: given the angles, where is the hand?
+A robot arm can only reach a cup if its program knows where the hand is.
 
 ![Arm parts](../assets/diagram-arm-parts.png)
 
-*The base holds still, each joint turns, and each link is a stiff bar.*
+*The base (gray) holds still. Each joint (yellow) turns the link (blue) after it. The hand is green.*
 
-Picture one link lying flat, pointing across. Turn its joint, and the tip lifts. How far across the tip still is comes from cos. How far up it has risen comes from sin.
+Angles count up from straight across. A calculator's cos and sin buttons, set to degrees, give this table.
+
+```text
+a bar of length 1
+angle         across (cos)   up (sin)
+  0 degrees    1             0
+ 30 degrees    0.87          0.5
+ 60 degrees    0.5           0.87
+ 90 degrees    0             1
+120 degrees   -0.5           0.87
+(-0.5: it leans back, past straight up)
+```
+
+For another length, multiply by it. The second link starts at the first one's tip, and its angle is counted from the first link. So add the angles, then the distances.
+
+```text
+link 1: 0.4 m, turned 30 degrees
+across: 0.4 x 0.87 = 0.35
+up:     0.4 x 0.5  = 0.2
+
+link 2: 0.3 m, turned 60 more
+it points at 30 + 60 = 90 degrees
+across: 0.3 x 0 = 0
+up:     0.3 x 1 = 0.3
+
+hand
+across: 0.35 + 0  = 0.35 m
+up:     0.2 + 0.3 = 0.5 m
+```
 
 ![Angle to position](../assets/diagram-angle-to-position.png)
 
-*The angle and the length together give two numbers: across and up.*
-
-A second link starts at the tip of the first. Its angle is counted from the first link, not from the floor. Add the two links' across amounts, and add their up amounts.
+*Blue goes in. cos and sin (purple) turn it into two numbers (green).*
 
 [![Two links reaching](../assets/clip.jpg)](../assets/clip.mp4)
 
@@ -43,33 +69,29 @@ A second link starts at the tip of the first. Its angle is counted from the firs
 
 ![Reach ring](../assets/fig-reach-ring.png)
 
-*Turning both joints through every angle fills a ring. The hand cannot enter the hole.*
+*Orange: the arm above. Blue dots: every place its hand can reach. Straight, it reaches 0.4 + 0.3 = 0.7 m. Folded, 0.4 - 0.3 = 0.1 m, so the middle is empty.*
 
 <details><summary>The math (optional)</summary>
 
-One link of length `L` at angle `q` (radians, from straight across): across = `L cos q`, up = `L sin q`. For `L` = 0.4 and `q` = 30 degrees that is (0.346, 0.200).
+One link of length `L` at angle `q`: across = `L cos q`, up = `L sin q`.
 
-Two links: across = `L1 cos q1 + L2 cos(q1 + q2)`, up = `L1 sin q1 + L2 sin(q1 + q2)`. With `L1` = 0.4, `L2` = 0.3, `q1` = 30 and `q2` = 60 degrees, the second link points at 90 degrees and the hand is at (0.346, 0.500). Both links straight reach 0.7. The elbow folded fully back reaches 0.1.
+Two links: across = `L1 cos q1 + L2 cos(q1 + q2)`, up = `L1 sin q1 + L2 sin(q1 + q2)`.
 
 </details>
 
 ## Build It
 
-`hand_position` is the one-link rule. `two_link_position` adds the second link on top.
+New to Python? Skip the code; the quiz does not need it.
 
 ```python
 import math
 
-
-def hand_position(length, angle):
-    """Hand of one link: (how far across, how far up). The angle is in radians, counted from straight across."""
+def hand_position(length, angle):   # hand_position(0.4, math.radians(30)) gives about (0.35, 0.2)
     return length * math.cos(angle), length * math.sin(angle)
 
-
-def two_link_position(length1, length2, angle1, angle2):
-    """Hand of two links. angle2 is measured from the first link, so the second link points at angle1 + angle2."""
-    x1, z1 = hand_position(length1, angle1)
-    x2, z2 = hand_position(length2, angle1 + angle2)
+def two_link_position(length1, length2, angle1, angle2):   # 0.4, 0.3 and 30, 60 degrees (in radians) give about (0.35, 0.5)
+    x1, z1 = hand_position(length1, angle1)            # tip of the first link
+    x2, z2 = hand_position(length2, angle1 + angle2)   # the second link adds its own turn to the first
     return x1 + x2, z1 + z2
 ```
 
@@ -81,7 +103,7 @@ python3 phases/00-start-here/04-joints-and-links/code/main.py
 
 ## Use It
 
-Python's `math` module has `cos` and `sin`, and both expect radians.
+Python's `math` module has `cos` and `sin`. Both expect radians, so convert with `math.radians` first.
 
 Sources: https://docs.python.org/3/library/math.html (cos and sin only).
 
@@ -91,6 +113,16 @@ Sources: https://docs.python.org/3/library/math.html (cos and sin only).
 
 ## Exercises
 
-1. Set the first angle to a quarter turn. Does the hand point straight up?
-2. Give the second angle a negative value. Which way does the hand move?
-3. Fold the elbow fully back. How close does the hand get to the shoulder?
+1. The first link alone (0.4 m) points straight up. Where is its tip?
+2. Keep the shoulder at 30 degrees and turn the elbow -30 degrees, the other way. Where is the hand?
+3. With the shoulder at 0, fold the elbow fully back (180 degrees). How far is the hand from the shoulder?
+
+<details><summary>Answers</summary>
+
+1. (0, 0.4): nothing across, all 0.4 m up.
+2. The second link points at 30 - 30 = 0 degrees. It adds 0.3 across and nothing up: (0.65, 0.2). To check, change `math.radians(60)` in the last line of `code/main.py` to `math.radians(-30)`. Put it back afterwards. Python prints more digits: 0.6464... is our 0.65.
+3. 0.4 - 0.3 = 0.1 m. The second link runs straight back.
+
+Site mission: about 0.2 m across and 0.46 m up. The second link points at 120 degrees, so it leans back.
+
+</details>

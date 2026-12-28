@@ -1,12 +1,12 @@
 {
   "en": {
     "hook": "A program will happily turn me 90 radians and never say a word. Let's put a bouncer at the door.",
-    "mission": "Feed the checker degree-looking numbers and then radian-looking ones, and see which it stops. Run `(cd phases/00-start-here/07-python-env-and-numpy/code && python3 -c \"from main import joint_angles; print(joint_angles([90, 45]))\")` and guess the result first. Then swap in `[1.5, 0.8]` and see why the guard stays quiet.",
+    "mission": "Will the guard stop [90, 45]? And [1.5, 0.8]? Guess first, then run `(cd phases/00-start-here/07-python-env-and-numpy/code && python3 -c \"from main import joint_angles; print(joint_angles([90, 45]))\")`. Then change `[90, 45]` in the command to `[1.5, 0.8]` and run it again.",
     "clip": "Two small arms get the same sensor readings, 0 to 90 in steps of 15. The green arm treats them as degrees and lifts in steps to vertical. The blue arm reads the same numbers as radians, so it jumps between poses and ends about 27 degrees past vertical."
   },
   "ko": {
     "hook": "프로그램은 저를 90 radian이나 돌려도 아무 말이 없어요. 입구에 경비원을 하나 세워 봐요.",
-    "mission": "degree처럼 보이는 숫자와 radian처럼 보이는 숫자를 검사기에 넣고 어느 쪽을 막는지 봅니다. `(cd phases/00-start-here/07-python-env-and-numpy/code && python3 -c \"from main import joint_angles; print(joint_angles([90, 45]))\")`를 실행하되 결과를 먼저 예측해 보세요. 이어서 `[1.5, 0.8]`을 넣고 guard가 왜 가만히 있는지 확인하세요.",
+    "mission": "guard는 [90, 45]를 멈출까요? [1.5, 0.8]은 어떨까요? 먼저 예측하고 `(cd phases/00-start-here/07-python-env-and-numpy/code && python3 -c \"from main import joint_angles; print(joint_angles([90, 45]))\")`를 실행하세요. 이어서 명령의 `[90, 45]`를 `[1.5, 0.8]`로 바꿔 다시 실행하세요.",
     "clip": "작은 로봇 팔 두 대가 같은 센서 값을 받습니다. 값은 0에서 90까지 15씩 늘어납니다. 초록 팔은 이를 degree로 읽어서 한 단계씩 수직까지 올라갑니다. 파란 팔은 같은 숫자를 radian으로 읽어서 자세를 이리저리 바꾸다가 수직보다 약 27도 넘어간 채 끝납니다."
   },
   "toy": "blocks-guards",

@@ -1,12 +1,12 @@
 {
   "en": {
     "hook": "My map is only as honest as the spot where I straighten the curve. Start me with a wrong heading and one landmark and I lie with a straight face.",
-    "mission": "Compare one landmark with two and see which keeps the filter honest. In `code/main.py` change `for n in (1, 4):` to `for n in (1, 2):` and run `python3 phases/07-state-estimation/05-extended-kalman-filter/code/main.py`. Before you run it, predict which one stays near 3 in the lines with heading offset 0.6. (`LMS[:n]` keeps only the first `n` posts.)",
+    "mission": "Compare one landmark with two and see which keeps the filter honest. In `code/main.py` change `for n in (1, 4):` to `for n in (1, 2):` and run `python3 phases/07-state-estimation/05-extended-kalman-filter/code/main.py`. Before you run it, predict which one stays near 3 in the lines with heading offset 0.6. (`LMS[:n]` keeps only the first `n` posts.) Put the number back afterwards.",
     "clip": "A robot drives a circle and measures how far and in which direction three posts (amber lines) are. Both ghosts start with a wrong idea of where the robot faces, because its true heading is 0.6 rad off. The blue ghost only follows its own motion and drifts further away, while the green ghost corrects itself with the posts and ends up on the robot. The picture further down compares one post with four."
   },
   "ko": {
     "hook": "제 지도는 곡선을 펴는 그 자리만큼만 정직해요. heading을 틀리게 잡은 채 landmark 하나로 시작하면 저는 시치미를 떼고 거짓말을 해요.",
-    "mission": "landmark 하나와 둘을 견주어 어느 쪽이 필터를 정직하게 만드는지 봅니다. `code/main.py`에서 `for n in (1, 4):`를 `for n in (1, 2):`로 바꾸고 `python3 phases/07-state-estimation/05-extended-kalman-filter/code/main.py`를 실행하세요. 실행하기 전에 heading offset 0.6 줄에서 어느 쪽이 3 근처에 머물지 먼저 맞혀 보세요. (`LMS[:n]`은 앞의 기둥 `n`개만 남깁니다.)",
+    "mission": "landmark 하나와 둘을 견주어 어느 쪽이 필터를 정직하게 만드는지 봅니다. `code/main.py`에서 `for n in (1, 4):`를 `for n in (1, 2):`로 바꾸고 `python3 phases/07-state-estimation/05-extended-kalman-filter/code/main.py`를 실행하세요. 실행하기 전에 heading offset 0.6 줄에서 어느 쪽이 3 근처에 머물지 먼저 맞혀 보세요. (`LMS[:n]`은 앞의 기둥 `n`개만 남깁니다.) 나중에 숫자를 되돌리세요.",
     "clip": "로봇이 원을 그리며 달리면서 기둥 세 개(주황 선)가 얼마나 멀리 어느 방향에 있는지 잽니다. 두 유령은 로봇이 어느 쪽을 보는지 0.6 rad 틀리게 알고 출발합니다. 파란 유령은 자기 움직임만 따라가서 갈수록 멀어지고 초록 유령은 기둥으로 자기를 바로잡아 로봇 위에 놓입니다. 아래 그림은 기둥 하나와 넷을 견줍니다."
   },
   "toy": "ekf-consistency",

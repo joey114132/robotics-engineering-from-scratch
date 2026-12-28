@@ -25,54 +25,84 @@
 
 ## 개념
 
-이 조용한 불일치는 죽은 센서와 똑같아 보입니다.
+best effort는 메시지를 한 번만 보냅니다. reliable은 사라진 메시지를 다시 보냅니다. best effort를 1, reliable을 2라고 하겠습니다.
+
+```text
+제공 >= 요구 이면 연결됨
+
+로버가 1을 제공, 팔이 2를 요구:  안 됨
+로버가 2를 제공, 팔이 1을 요구:  됨
+로버가 2를 제공, 팔이 2를 요구:  됨
+```
+
+첫 번째 쌍에서는 메시지 20개가 나가고 0개가 도착합니다. 오류도 나오지 않아서 센서가 고장 난 것처럼 보입니다.
 
 ![요구와 제공](../assets/diagram-qos-match.png)
 
-*로버는 best effort를 제공하고 팔은 reliable을 요구하므로 맞지 않습니다.*
+*파랑은 로버의 제공(Rover offers best effort)이고 노랑은 팔의 요구(Arm asks for reliable)입니다. 보라는 더 많이 요구했는지(Asked for more?) 묻습니다. 빨강은 연결도 오류도 없다는 것(No match, no error)입니다.*
 
-양쪽은 각자 전달 약속을 밝힙니다. best effort는 한 번 보내고 넘어가고 reliable은 잃어버린 메시지를 다시 보냅니다. 듣는 쪽이 보내는 쪽의 제공보다 더 많이 요구하지 않을 때만 연결됩니다.
-reliable 보내는 쪽에 best effort 듣는 쪽은 괜찮고 best effort 보내는 쪽에 reliable 듣는 쪽은 안 됩니다.
+지난 메시지도 같은 규칙을 따릅니다. 지난 메시지를 요구하는(`transient local`) 팔은 그것을 보관하지 않는(`volatile`) 로버와 연결되지 않습니다.
 
-durability도 같습니다. volatile 보내는 쪽은 지난 메시지를 남기지 않습니다. transient local 듣는 쪽은 지난 메시지를 요구하므로 이 쌍은 연결되지 않습니다.
+연결된 쌍도 queue가 짧으면 메시지를 잃습니다. 8개가 한꺼번에 오고 팔은 tick(프로그램의 한 걸음)마다 1개를 처리합니다.
+
+```text
+자리 1개:  8 - 1 = 7개 버림
+자리 3개:  8 - 3 = 5개 버림
+자리 8개:  8 - 8 = 0개 버림
+```
 
 ![깊이가 있는 queue](../assets/diagram-qos-queue.png)
 
-*keep-last queue는 최신 몇 개를 담고 가장 오래된 것을 버립니다.*
-
-깊은 queue는 일시적으로 몰리는 메시지를 흡수하지만 과부하가 계속되면 메시지를 잃습니다.
+*파랑은 한꺼번에 보낸 메시지 8개입니다. 노랑은 최신 N개를 지키는 queue(Queue keeps the newest N)이고 초록은 tick마다 1개를 처리하는 팔입니다. 빨강은 가득 찼을 때 버리는 가장 오래된 메시지(Oldest dropped when full)입니다.*
 
 [![메시지 8개와 팔 두 개](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*같은 여덟 메시지 묶음입니다. 파랑의 queue는 하나만 담아서 대부분이 버려집니다. 초록은 충분히 담아서 팔이 모두 따라갑니다.*
+*호박색 공은 기다리는 메시지이고 빨간 공은 버린 메시지입니다. 파란 쪽 queue는 자리가 1개이고 초록 쪽은 8개입니다. 그래서 초록 팔은 모든 메시지를 따라 움직입니다.*
 
 ![전달과 손실](../assets/fig-qos-delivery.png)
 
-*왼쪽은 불일치한 쌍이 아무것도 전달하지 못하는 모습입니다. 오른쪽은 한꺼번에 오는 묶음에는 그 묶음만큼 깊은 queue가 필요하고 계속되는 과부하에는 depth와 상관없이 메시지가 버려지는 모습입니다.*
+*왼쪽 막대는 전달된 비율(messages delivered)입니다. pub은 보내는 쪽, sub은 듣는 쪽입니다. 맨 오른쪽 쌍은 0%입니다. 79%인 쌍은 메시지가 사라지는 통신에서 best effort를 씁니다. 오른쪽은 버린 비율(messages dropped)입니다. 자리가 8개이면 한꺼번에 온 8개(burst, 파랑)는 모두 지키지만 계속 넘치는 경우(주황)는 막지 못합니다.*
 
 <details><summary>The math (optional)</summary>
 
-로버가 메시지 8개를 한꺼번에 보내고 팔이 tick(시뮬레이션 한 스텝)마다 하나씩 처리한다고 합시다.
-depth 1이면 `run()`은 1개를 전달하고 7개를 버립니다. depth 8이면 8개를 모두 전달합니다. 그림에서 불일치한 쌍은 0%를 전달하고 계속되는 과부하는 depth와 상관없이 메시지의 절반을 버립니다.
+깊이가 `d`인 queue에 `n`개가 한꺼번에 오면 `n - d`개를 버립니다. tick마다 2개가 오고 1개를 처리하면 queue는 가득 찰 때까지 1개씩 늘어납니다. 그 뒤에는 깊이와 상관없이 tick마다 1개를 버립니다.
 
 </details>
 
 ## 만들기
 
 ```python
-def compatible(pub, sub):
-    if pub.reliability == "best_effort" and sub.reliability == "reliable":
-        return False, "reliability: ..."
-    if pub.durability == "volatile" and sub.durability == "transient_local":
-        return False, "durability: ..."
-    return True, "ok"
-```
+@dataclass(frozen=True)
+class Qos:
+    reliability: str = "reliable"
+    durability: str = "volatile"          # keeps no old messages. "transient_local" keeps them
+    depth: int = 10                       # how many unread messages may wait
 
-`Queue.push()`는 queue가 가득 차면 가장 오래된 메시지를 버리고 버린 수를 셉니다.
+# compatible(Qos("best_effort"), Qos("reliable")) -> (False, "reliability: ...")
+# compatible(Qos("reliable"), Qos("best_effort")) -> (True, "ok")
+def compatible(pub: Qos, sub: Qos) -> tuple[bool, str]:
+    if pub.reliability == "best_effort" and sub.reliability == "reliable":
+        return False, "reliability: publisher offers best_effort, subscriber requests reliable"
+    if pub.durability == "volatile" and sub.durability == "transient_local":
+        return False, "durability: publisher offers volatile, subscriber requests transient_local"
+    return True, "ok"
+
+# depth 3, push 1 2 3 4 5 -> items [3, 4, 5], dropped 2
+class Queue:
+    def __init__(self, depth: int):
+        self.depth, self.items, self.dropped = depth, [], 0
+
+    def push(self, msg):
+        self.items.append(msg)
+        if len(self.items) > self.depth:
+            self.items.pop(0)             # the oldest one goes
+            self.dropped += 1
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/05-robot-software/01-publish-subscribe-and-qos-mismatch -q
+python3 phases/05-robot-software/01-publish-subscribe-and-qos-mismatch/code/main.py
 ```
 
 ## 실제 도구로 보기
@@ -83,15 +113,20 @@ python3 -m pytest phases/05-robot-software/01-publish-subscribe-and-qos-mismatch
 
 ## 결과물
 
-`outputs/skill-qos-mismatch-check.md`는 조용한 topic을 profile, 호환성, queue 점검 순서로 따라가며 확인합니다.
+`outputs/skill-qos-mismatch-check.md`는 조용한 topic을 profile, 호환성, queue 순서로 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 보내는 쪽이나 듣는 쪽의 설정을 바꾸고 언제 연결되는지 보세요.
-2. queue를 더 깊게 하고 버리는 수가 어떻게 변하는지 보세요.
-3. `code/main.py`의 마지막 블록에 아래를 넣으세요. 연결되는지만 검사하고 지난 메시지를 다시 보내지는 않습니다.
-   ```python
-   late = Qos(depth=1, durability="transient_local")
-   print(run(Qos(), late, [8]))
-   print(run(Qos(durability="transient_local"), late, [8]))
-   ```
+1. 자리가 5개인 queue에 메시지 12개가 한꺼번에 옵니다. 몇 개를 버릴까요?
+2. 자리는 3개입니다. tick마다 메시지 2개가 온 다음 1개를 처리합니다. 몇 번째 tick에서 처음으로 버릴까요?
+3. `code/main.py`에서 `Qos(depth=1)`을 `Qos(depth=8)`로 바꾸세요. `delivered`와 `dropped`는 얼마가 될까요?
+
+<details><summary>정답</summary>
+
+1. 12 - 5 = 7개이고 가장 오래된 것들입니다.
+2. 3번째입니다. tick 1 뒤에는 1개, tick 2 뒤에는 2개가 남습니다. tick 3에서는 자리 3개에 4개가 됩니다.
+3. `delivered`는 1에서 8로, `dropped`는 7에서 0으로 바뀝니다.
+
+사이트 미션: `connected`가 True가 되고 20개가 모두 전달됩니다. 로버의 제공은 그대로 best effort이지만 팔이 더 많이 요구하지 않습니다.
+
+</details>

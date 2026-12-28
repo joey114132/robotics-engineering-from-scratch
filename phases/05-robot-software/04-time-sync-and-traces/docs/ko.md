@@ -23,49 +23,90 @@
 
 ## 개념
 
-로봇은 모든 센서 값이 잰 순간에 놓일 때만 센서를 이해할 수 있습니다.
+다른 컴퓨터에 지금 몇 시인지 묻습니다. 그 시계는 50 ms 앞서 있고 오가는 데 각각 20 ms가 걸립니다.
+
+```text
+묻는다        내 시계:     t0 = 0
+질문을 받는다  상대 시계:   t1 = 20 + 50 = 70
+답한다        상대 시계:   t2 = 70
+답을 받는다    내 시계:     t3 = 40
+
+갈 때:  t1 - t0 = 70    50 더하기 이동 시간
+올 때:  t2 - t3 = 30    50 빼기 이동 시간
+시계 차이 = (70 + 30) / 2 = 50 ms
+```
+
+이동 시간은 갈 때와 올 때가 같아야 지워집니다. 갈 때 30, 올 때 10이면 (80 + 40) / 2 = 60이 되어 10만큼 틀립니다. 그래서 여러 번 묻고 round trip이 가장 짧은 것을 믿습니다.
 
 ![타임스탬프 넷](../assets/diagram-offset-exchange.png)
 
-*한 컴퓨터가 상대에게 시각을 묻고 물은 때와 답이 돌아온 때를 적어 둡니다.*
-
-요청은 `t0`에 나가 `t1`에 도착하고 응답은 `t2`에 나가 `t3`에 도착합니다. 시계 offset은 `((t1 - t0) + (t2 - t3)) / 2`입니다. 가는 시간과 오는 시간이 다르면 그 차이의 절반이 오차로 남습니다. round trip이 가장 짧은 시도는 두 시간이 달라질 여지가 가장 작으므로 그 시도를 가장 믿으세요.
+*번호를 따라가세요. 파랑은 내 시계(client clock)이고 노랑은 상대 시계(server clock)입니다. 보라는 계산한 시계 차이(offset)입니다.*
 
 ![offset 추정과 순서 오류](../assets/fig-time-sync.png)
 
-*왼쪽은 여러 번 중 가장 좋은 것이 한 번보다 낫다는 모습입니다. 오른쪽은 offset이 충분히 크면 시각이 가까운 센서끼리 순서가 뒤집히는 모습입니다.*
+*왼쪽은 추정한 값의 오차입니다. 한 번 물은 것(one exchange)은 주황이고 8번 가운데 가장 짧은 것(lowest delay of 8)은 파랑입니다. 오른쪽은 10 ms 간격으로 번갈아 재는 두 센서입니다. 시계 차이가 10 ms를 넘으면 값의 순서가 뒤바뀝니다(주황). 고친 시계(offset estimate removed)는 바뀌지 않습니다(파랑).*
 
-trace는 단계마다 전후 상태를 기록합니다. trace reader(작은 검사 프로그램)는 각 단계를 intent와 견주어 처음 실패한 것을 알려 줍니다. 답은 `not_executed`(줄 없음), `no_motion`(상태가 그대로), `wrong_motion` 중 하나입니다.
+trace는 다른 질문에 답합니다. 실행이 처음 틀어진 곳은 어디일까요? 각 단계는 손을 자기 번호까지 보내야 합니다.
+
+```text
+단계 1:  전 0, 후 1   맞음
+단계 2:  전 1, 후 1   움직이지 않음, 멈춤
+단계 3:  전 1, 후 3   확인하지 않음
+```
+
+고장 이름은 `not_executed`, `no_motion`, `wrong_motion`입니다.
 
 ![trace를 순서대로 읽다가 처음 어긋난 줄에서 멈추는 reader](../assets/diagram-trace-reader.png)
 
-*reader는 intent를 순서대로 확인하고 처음 어긋난 곳에서 멈춥니다.*
+*파랑은 할 일(Intent)이고 노랑은 trace의 전후 상태(pre and post)입니다. 보라는 순서대로 확인하는 reader(Reader checks steps in order)이고 빨강은 처음 어긋난 단계(First mismatch)입니다.*
 
 [![목표 두 번째를 건너뛴 팔](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*팔이 가운데 목표를 놓칩니다. reader는 첫 번째를 초록, 두 번째를 빨강으로 바꾸고 멈춥니다.*
+*호박색 공은 목표입니다. reader는 첫 번째를 초록으로 바꾸고 팔이 놓친 두 번째를 빨강으로 바꾼 뒤 멈춥니다.*
 
 <details><summary>The math (optional)</summary>
 
-client는 `t0`에 요청을 보내고 `t3`에 응답을 받습니다. server는 `t1`에 받고 `t2`에 응답합니다. offset은 `((t1 - t0) + (t2 - t3)) / 2`입니다.
-server 시계가 50 ms 앞서고 편도가 20 ms이면 `t1 - t0`는 70 ms이고 `t2 - t3`는 30 ms이므로 평균은 50 ms입니다. 가는 데 30 ms, 오는 데 10 ms이면 추정은 10 ms 틀립니다.
-오차는 round trip의 절반을 넘지 않으므로 round trip이 가장 짧은 시도는 오차의 상한이 가장 작습니다.
-카메라 시계가 30 ms 앞서면 먼저 찍은 카메라 샘플이 나중에 잰 IMU 샘플보다 늦은 stamp를 받을 수 있습니다. 그림은 8번 시도 중 가장 좋은 것과 10 ms 간격의 센서를 씁니다.
+시계 차이는 `((t1 - t0) + (t2 - t3)) / 2`입니다. 갈 때와 올 때가 다르면 그 차이의 절반이 오차로 남고 오차는 round trip `(t3 - t0) - (t2 - t1)`의 절반을 넘지 않습니다. 그래서 가장 짧은 것이 가장 안전합니다.
 
 </details>
 
 ## 만들기
 
 ```python
+# exchange(50, 20, 20) -> (0, 70, 70, 40)      its clock is 50 ahead, each trip takes 20
+def exchange(offset, d_fwd, d_back, t0=0.0, proc=0.0):
+    t1 = t0 + d_fwd + offset                   # it gets the question, on its clock
+    t2 = t1 + proc                             # it answers
+    t3 = t0 + d_fwd + proc + d_back            # I get the answer, on my clock
+    return t0, t1, t2, t3
+
+# estimate(0, 70, 70, 40) -> (50, 40)          50 ahead, round trip 40
 def estimate(t0, t1, t2, t3):
     return ((t1 - t0) + (t2 - t3)) / 2, (t3 - t0) - (t2 - t1)
-```
 
-`order_errors()`는 time stamp로 정렬했을 때 엉뚱한 자리에 놓이는 값을 셉니다. `first_mismatch()`는 처음 실패한 intent를 돌려줍니다.
+# several tries -> the offset from the shortest round trip
+def best_offset(samples):
+    return min((estimate(*s) for s in samples), key=lambda od: od[1])[0]
+
+# the trace in the lesson -> {"step": 2, "kind": "no_motion"}, a good run -> None
+def first_mismatch(intents, lines, tol=1e-3, eps=1e-6):
+    recs = {r["step"]: r for r in map(json.loads, lines)}
+    for it in intents:
+        r = recs.get(it["step"])
+        if r is None:                          # no line for this step
+            return {"step": it["step"], "kind": "not_executed"}
+        moved = np.linalg.norm(np.subtract(r["post"], r["pre"])) > eps
+        if not moved and np.linalg.norm(np.subtract(it["target"], r["pre"])) > tol:
+            return {"step": it["step"], "kind": "no_motion"}
+        if np.linalg.norm(np.subtract(r["post"], it["target"])) > tol:
+            return {"step": it["step"], "kind": "wrong_motion"}
+    return None
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/05-robot-software/04-time-sync-and-traces -q
+python3 phases/05-robot-software/04-time-sync-and-traces/code/main.py
 ```
 
 ## 실제 도구로 보기
@@ -76,10 +117,20 @@ python3 -m pytest phases/05-robot-software/04-time-sync-and-traces -q
 
 ## 결과물
 
-`outputs/skill-trace-first-mismatch.md`는 trace에서 처음 실패한 단계를 알려 줍니다.
+`outputs/skill-trace-first-mismatch.md`는 trace에서 처음 실패한 단계를 찾는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. `code/main.py`의 마지막 `0.03`(초) 자리에 시계 offset `0.005`, `0.009`, `0.011`, `0.04`를 넣고 순서 오류를 세어 보세요.
-2. 가는 지연과 오는 지연을 다르게 하고 오차를 보세요.
-3. trace의 한 단계를 망가뜨리고 reader가 무엇이라고 하는지 보세요.
+1. `t0` = 0, `t1` = 20, `t2` = 20, `t3` = 30 ms입니다. 상대 시계는 얼마나 앞서 있을까요?
+2. 질문이 가는 데 26 ms, 답이 오는 데 14 ms가 걸립니다. 시계 차이를 얼마나 틀리게 추정할까요?
+3. `code/main.py`의 마지막 줄에서 `0.03`을 `0.009`로, 다음에는 `0.011`로 바꾸세요. 순서가 틀린 값은 몇 개일까요?
+
+<details><summary>정답</summary>
+
+1. (20 - 10) / 2 = 5 ms입니다.
+2. (26 - 14) / 2 = 6 ms입니다.
+3. 0개였다가 100개 가운데 98개가 됩니다. 두 센서는 0.01초 간격이라서 그보다 작은 차이로는 순서가 바뀌지 않습니다.
+
+사이트 미션: 0.123이고 참값과 똑같습니다(Python은 0.12299999999999998로 출력합니다). 0.03과 0.01일 때는 0.133이었습니다.
+
+</details>

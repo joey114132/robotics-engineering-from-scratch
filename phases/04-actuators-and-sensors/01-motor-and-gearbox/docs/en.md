@@ -24,62 +24,82 @@ Your robot arm moves the same way before and after you hang a heavy tool on it. 
 
 ## The Concept
 
-This tells you how much motor a joint needs, and why one tuning keeps working when the load changes.
+A 24 V motor with 1 ohm of wire makes 0.05 V per rad/s, and pushes 0.05 Nm per amp.
+
+```text
+speed   own voltage   amps         push
+0       0             24           1.2 Nm
+240     12            24 - 12 = 12  0.6 Nm
+480     24            24 - 24 = 0   0
+```
 
 ![Motor chain](../assets/diagram-motor-chain.png)
 
-*Red box: faster spin, less push.*
+*Blue: the supply. Purple: amps, then push. Yellow: speed. Red: its own voltage, subtracted.*
 
-The faster the motor spins, the more voltage it makes against its supply, so the weaker its push gets.
+Now a wheel 100 times harder to spin up than the motor's own shaft. A gearbox divides that by the ratio twice: the wheel turns slower, and the push grows.
+
+```text
+ratio   wheel as felt     with the shaft
+1       100               101 times
+10      100 / 100 = 1     2 times
+100     100 / 10000       1.01 times
+```
+
+At 100 the motor hardly notices the wheel.
 
 ![Reflected inertia](../assets/diagram-reflected-inertia.png)
 
-*The gearbox makes the load feel much lighter to the motor.*
-
-A gearbox turns the motor many times for one turn of the load. It multiplies the push. With a big ratio the motor feels almost only its own spinning part. From the output side that part feels `N^2` times heavier.
+*Yellow: the wheel. Purple: divide by the ratio squared. Blue: what the motor feels, and its shaft. Green: 1%.*
 
 [![Two gear ratios](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Left: no gearbox, the motor creeps. Right: it races.*
+*The same amber wheel. Blue: ratio 1, it creeps. Green: ratio 100, it races.*
 
 ![Torque line and spin-up](../assets/fig-motor-gearbox.png)
 
-*Left: with a gearbox the push-against-speed line shifts but stays straight. Right: with a big ratio, loaded and bare motors spin up alike.*
+*Left: the motor (blue) and a gearbox of 10 (orange), ten times the push at a tenth of the speed. Right: at 100 (blue), with and without the wheel look the same.*
+
+From the wheel's side, the motor's shaft feels ratio-squared times heavier.
 
 <details><summary>The math (optional)</summary>
 
-`V` is supply voltage, `w` shaft speed, `R` winding resistance and `kt` the torque constant (torque per amp). Current is `(V - kt*w) / R` and torque is `kt * current`, so torque falls on a line from the stall torque (at `w = 0`) to zero at `V / kt`. A gear ratio `N` multiplies torque by `N` and divides speed by `N`, so the motor feels the load inertia `J_L` as `J_L / N^2`. With rotor inertia `J_r = 2e-5` and `J_L = 2e-3` (kg m^2), `N = 1` feels 101 times the rotor's own inertia and needs 0.81 s instead of 8 ms to reach 63% of final speed. `N = 100` feels 1.01 times and needs 8.08 ms.
+Current is `(V - kt w) / R` and torque is `kt` times current. The load inertia `J_L` feels like `J_L / N^2`. Here `J_r = 2e-5` and `J_L = 2e-3` kg m^2. Spin-up time grows with the total inertia: 0.8 s at `N = 1`, 0.008 s at `N = 100`.
 
 </details>
 
 ## Build It
 
-The load torque arrives divided by `N`.
-
 ```python
-def motor_torque(w, kt, R, V):
+def motor_torque(w, kt, R, V):   # motor_torque(240, 0.05, 1, 24) gives 0.6
     return kt * (V - kt * np.asarray(w, float)) / R
 
-def load_at_motor(J_load, N):
+def load_at_motor(J_load, N):   # load_at_motor(2e-3, 100) gives 2e-7, ten thousand times less
     return J_load / N**2
 
-def inertia_sensitivity(J_rotor, J_load, N):
+def inertia_sensitivity(J_rotor, J_load, N):   # N 1: 101   N 10: 2   N 100: 1.01
     return (J_rotor + load_at_motor(J_load, N)) / J_rotor
-```
 
-`spin_up()` simulates the motor speeding up. Sensitivity is how many times heavier the motor feels with the load than without; 1.0 means the drive cannot see the load.
+def spin_up(N, J_rotor, J_load, tau_load, T, dt, kt, R, V):   # returns the times and the motor's speed at each
+    J = J_rotor + load_at_motor(J_load, N)
+    n = int(round(T / dt))
+    w = np.zeros(n + 1)
+    for k in range(n):
+        w[k + 1] = w[k] + dt * (motor_torque(w[k], kt, R, V) - tau_load / N) / J
+    return np.arange(n + 1) * dt, w
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/04-actuators-and-sensors/01-motor-and-gearbox -q
-python3 phases/04-actuators-and-sensors/01-motor-and-gearbox/code/figure.py
+python3 phases/04-actuators-and-sensors/01-motor-and-gearbox/code/main.py
 ```
 
 ## Use It
 
-MuJoCo documents a DC motor actuator with these terms.
+MuJoCo documents a DC motor actuator with these terms. Behind a big ratio, sense the load on the output side.
 
-Sources: [MuJoCo DC motor model](https://mujoco.readthedocs.io/en/latest/_static/dcmotor.pdf), [Faulhaber DC motor calculations](https://www.faulhaber.com/en/know-how/tutorials/dc-motor-tutorial-motor-calculations-for-coreless-brush-dc-motors/); accessed 2026-11-09.
+Sources: [MuJoCo](https://mujoco.readthedocs.io/en/latest/_static/dcmotor.pdf), [Faulhaber](https://www.faulhaber.com/en/know-how/tutorials/dc-motor-tutorial-motor-calculations-for-coreless-brush-dc-motors/); accessed 2026-11-09.
 
 ## Ship It
 
@@ -87,12 +107,20 @@ Sources: [MuJoCo DC motor model](https://mujoco.readthedocs.io/en/latest/_static
 
 ## Exercises
 
-Prints time to 63% of top speed, then top speed:
+1. How hard does this motor push at 360 rad/s?
+2. The same wheel behind a ratio of 5. How many times the shaft's own inertia does the motor feel?
+3. This prints the time to reach 63% of top speed, then the top speed. Change `N=1` to `N=100`.
 
 ```bash
-(cd phases/04-actuators-and-sensors/01-motor-and-gearbox/code && python3 -c "from main import *; t,w=spin_up(N=1, J_rotor=2e-5, J_load=2e-3, tau_load=0, T=60, dt=1e-4, kt=0.05, R=1, V=24); print(t[w>=0.63*w[-1]][0].round(4), 's', w[-1].round(), 'rad/s')")
+(cd phases/04-actuators-and-sensors/01-motor-and-gearbox/code && python3 -c "from main import *; t,w=spin_up(N=1, J_rotor=2e-5, J_load=2e-3, tau_load=0, T=20, dt=1e-4, kt=0.05, R=1, V=24); print(round(float(t[w>=0.63*w[-1]][0]),3), 's', round(float(w[-1])), 'rad/s')")
 ```
 
-1. Change `N=1` to `100` and compare the times.
-2. Add a steady drag: change `tau_load=0` to `0.5`. What happens to the top speed?
-3. Back at `N=1`, make the load `J_load` ten times heavier (`2e-2`).
+<details><summary>Answers</summary>
+
+1. 0.05 x 360 = 18 V, so 24 - 18 = 6 amps and 0.3 Nm.
+2. 100 / 25 = 4, plus the shaft itself: 5 times.
+3. From 0.803 s to 0.008 s. The top speed stays 480 rad/s.
+
+Site mission: near 2. The wheel is 10,000 shafts, divided by 10,000, plus the shaft itself.
+
+</details>

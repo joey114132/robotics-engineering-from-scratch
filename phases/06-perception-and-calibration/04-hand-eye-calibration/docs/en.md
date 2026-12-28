@@ -22,47 +22,73 @@ A camera on a robot's hand sees a cup ahead, yet the gripper misses it, because 
 
 ## The Concept
 
-Without knowing where the camera sits, a robot cannot turn what it sees into a place to reach.
+Watch the camera as the hand turns. That tells where it sits, but one kind of turn is not enough:
 
-![How the hand's motion and the camera's motion are linked](../assets/diagram-handeye-setup.png)
+```text
+the camera is 0.05 m out from the turning axis
+a quarter turn about that upright axis:
+  at height 0.08:  (0.05, 0) to (0, 0.05)
+  at height 0.18:  (0.05, 0) to (0, 0.05)
+```
 
-*Each motion is measured twice, by the joints (A) and by the camera (B). The fixed mounting X links the two.*
+The same move, so the height stays hidden. Now a quarter turn about the level axis toward the camera:
 
-Compare how the hand moved (joint angles) with how the world seemed to move in the camera. SVD, a matrix tool, lines up A's and B's turn axes to find the camera's turn, `R_X`. Least squares finds its shift, `t_X`.
+```text
+height 0.08:  0.08 m sideways, 0.08 m down
+height 0.18:  0.18 m sideways, 0.18 m down
+```
 
-With one axis, two things stay hidden: how the camera is turned about that line, and where it sits along it.
+Now they differ. So turn about two axes or more.
 
 [![Arm spinning, two cameras](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The arm spins about its upright axis. A camera higher up (ghost) sees the same motion.*
+*Black: the real camera. Blue: one 0.1 m higher. About the upright axis both draw the same circle.*
+
+![How the hand's motion and the camera's motion are linked](../assets/diagram-handeye-setup.png)
+
+*Blue: the hand's move, from the joints. Yellow: the same move, from the camera. Red: the unknown place `X`. Purple: the rule that links them.*
 
 ![Rotation first, then shift](../assets/diagram-handeye-solve.png)
 
-*Red: when all axes point the same way, the camera's turn about that line and its position along it stay hidden.*
+*Blue: the turning axes. Purple: line them up for the camera's turn. Green: then its place. Red: with parallel axes, part of both stays hidden.*
 
 ![Error against axis spread](../assets/fig-handeye-spread.png)
 
-*Left: error is huge with one axis and falls as axes differ. Right: a warning number shows this before the robot moves.*
+*Left: error in turn (blue, degrees) and place (orange, mm). Both fall as the axes spread apart. Right: a warning number near zero shows the problem beforehand.*
 
 <details><summary>The math (optional)</summary>
 
-Write the hand motion as `A`, the camera motion as `B` and the unknown mounting as `X`, so `A X = X B`. Each motion is a rotation `R` plus a translation `t`. Rotation: `log(R_A) = R_X log(R_B)` (`log(R)` is axis times angle), and an SVD (a matrix tool that lines up two sets of axes) gives `R_X`. Translation: `(R_A - I) t_X = R_X t_B - t_A`. At spread 0 every axis is `z`, so `R_A z = z`, `R_A - I` sends `z` to zero and shifting `t_X` along `z` breaks no equation. With noise, 12 motions give 121 mm and 136 degrees of error at spread 0 and 4.9 mm and 1.3 degrees at 15 (one run, seed 1). The warning is the ratio of the axes' second to first singular value, an SVD number near zero when the axes are parallel. In the clip, the cup is 0.3 m ahead of the camera.
+The rule is `A X = X B`. Turn: `log(R_A) = R_X log(R_B)`, solved with an SVD, which lines up two sets of axes. Place: `(R_A - I) t_X = R_X t_B - t_A`. If every axis is `z`, then `R_A - I` sends `z` to zero, so moving `t_X` along `z` changes no equation.
 
 </details>
 
 ## Build It
 
 ```python
-U, s, Vt = np.linalg.svd(alpha.T @ beta)       # alpha = log(R_A), beta = log(R_B)
-R = U @ np.diag([1, 1, np.linalg.det(U @ Vt)]) @ Vt
-t = np.linalg.lstsq(M, y, rcond=None)[0]       # M stacks (R_A - I), y stacks R_X t_B - t_A
-```
+# a quarter turn about z -> [0, 0, 1.57]      axis times angle, in rad
+def log_rot(R):
+    th = np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1))
+    if th < 1e-12:
+        return np.zeros(3)
+    return th / (2 * np.sin(th)) * np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
 
-`make_motions()` builds test motions. `solve_hand_eye()` also returns a few warning numbers (singular values); small ones mean the motions are too alike.
+# As: how the hand moved, Bs: how the camera moved -> X, and the warning numbers s
+def solve_hand_eye(As, Bs):
+    if len(As) < 2:
+        raise ValueError("need at least 2 motions")
+    alpha = np.array([log_rot(A[:3, :3]) for A in As])      # turn axes, seen by the joints
+    beta = np.array([log_rot(B[:3, :3]) for B in Bs])       # the same axes, seen by the camera
+    U, s, Vt = np.linalg.svd(alpha.T @ beta)                # line them up: the camera's turn
+    R = U @ np.diag([1, 1, np.linalg.det(U @ Vt)]) @ Vt
+    M = np.vstack([A[:3, :3] - np.eye(3) for A in As])      # then its place, by least squares
+    y = np.concatenate([R @ B[:3, 3] - A[:3, 3] for A, B in zip(As, Bs)])
+    return make_T(R, np.linalg.lstsq(M, y, rcond=None)[0]), s
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/06-perception-and-calibration/04-hand-eye-calibration -q
+python3 phases/06-perception-and-calibration/04-hand-eye-calibration/code/main.py
 ```
 
 ## Use It
@@ -77,6 +103,16 @@ Sources: [OpenCV calibration module](https://docs.opencv.org/5.0/main_modules/ca
 
 ## Exercises
 
-1. Add noise only to the shifts (translations).
-2. Replace the axis-lining-up step with a plain average of rotations.
-3. Plot error against the number of motions.
+1. A camera sits 0.1 m out from an axis. The hand makes a half turn about it. How far does the camera move? Does its height matter?
+2. You made 10 turns about one axis. Do 10 more about the same axis help?
+3. In `code/main.py` change `spread, 0.2, 0.001` to `spread, 0.0, 0.0`, so nothing is noisy. Which row stays wrong?
+
+<details><summary>Answers</summary>
+
+1. 0.2 m, straight across the circle. The height does not matter, which is why it stays hidden.
+2. No. They repeat the same clue. One turn about another axis helps more.
+3. The first, spread 0: still 136 degrees and 121 mm off. The other two become exact.
+
+Site mission: 3.78 degrees and 18.4 mm at spread 5. At 2 it is 9.36 degrees and 74.6 mm, already far better than 136 at 0.
+
+</details>

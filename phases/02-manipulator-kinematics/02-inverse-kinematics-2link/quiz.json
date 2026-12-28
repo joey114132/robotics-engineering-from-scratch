@@ -69,6 +69,6 @@
    "Rounding noise must not become a false refusal"
   ],
   "answer": 2,
-  "explanation": "Rounding can push cos q2 for a target exactly on the boundary a hair outside [-1, 1]. Clamping after the tolerance check keeps that noise from becoming a false refusal."
+  "explanation": "Rounding can push cos q2 for a target exactly on the boundary a hair outside [-1, 1]. Clamping after the tolerance check keeps that noise from becoming a false refusal or a nan."
  }
 ]

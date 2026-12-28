@@ -25,58 +25,96 @@
 
 ## 개념
 
-로봇 팔은 자기 무게를 버텨야 하고 무게를 잘못 어림하면 처짐으로 나타납니다. 컨트롤러는 무게 어림값을 미리 더해 주고 어림이 못 채운 만큼은 팔을 spring처럼 되당기는 position controller가 떠안습니다. 약한 spring은 그것을 제대로 감당하지 못합니다. 쭉 뻗은 팔이 가장 많이 처집니다.
+팔이 수평으로 누워 있습니다. 2 kg인 위팔은 한가운데가 어깨에서 0.2 m 떨어져 있고 1 kg인 아래팔은 0.6 m 떨어져 있습니다. 어깨는 얼마나 비트는 힘을 내야 할까요?
+
+```text
+비트는 힘 = 질량 x 9.81 x 가로 거리
+위팔:   2 x 9.81 x 0.2 = 3.92
+아래팔: 1 x 9.81 x 0.6 = 5.89
+합계                     9.81 Nm
+```
+
+모델은 무게를 20% 가볍게 어림합니다. 나머지는 spring이 버텨야 합니다.
+
+```text
+어림: 0.8 x 9.81 = 7.85
+남는 몫: 9.81 - 7.85 = 1.96 Nm
+
+처짐 = 남는 몫 / kp
+kp 60:  1.96 / 60 = 0.033 rad  (1.9도)
+kp 30:  1.96 / 30 = 0.065 rad  (3.7도)
+kp 15:  1.96 / 15 = 0.13  rad  (7.5도)
+```
+
+spring이 절반이면 처짐은 두 배입니다. 어림이 정확하면 남는 몫이 없으므로 부드러운 팔도 제자리를 지킵니다.
 
 ![잔차를 kp로 나누면 처짐](../assets/diagram-sag-flow.png)
 
-*어림과 실제 무게의 차이는 spring이 떠안습니다.*
+*번호를 따라가세요. 파랑은 어림한 무게(Model feeds forward)입니다. 노랑은 실제 무게(Gravity really pulls)입니다. 빨강은 둘의 차이(Residual)입니다. 보라는 되미는 spring이고 초록은 처짐(Sag)입니다.*
 
 ![모델 오차의 세 가지 경우](../assets/diagram-sag-cases.png)
 
-*가벼운 어림은 처지고 정확한 어림은 버티고 무거운 어림은 뜹니다.*
+*초록은 정확한 어림(Exact)이고 팔이 버팁니다. 빨강 가운데 가벼운 어림(Too light)은 처지고 무거운 어림(Too heavy)은 뜹니다.*
 
 [![가벼운 모델과 무거운 모델](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*같은 낮은 kp에서 왼쪽 팔은 처지고 오른쪽 팔은 뜹니다.*
+*왼쪽 팔은 무게를 가볍게 어림해서 처지고 오른쪽 팔은 무겁게 어림해서 뜹니다. 호박색 공은 명령한 손의 자리입니다. 처짐은 6배로 크게 그렸습니다.*
 
 ![kp에 따른 처짐](../assets/fig-gravity-sag.png)
 
-*kp를 절반으로 하면 오차가 두 배가 됩니다.*
+*왼쪽에서 가벼운 어림(too light, 주황)은 처지고 무거운 어림(too heavy, 파랑)은 뜹니다. 둘 다 kp가 커지면 줄어듭니다. 오른쪽은 명령한 팔(commanded, 점선)과 실제로 처진 팔(actual, 주황)입니다.*
+
+수평으로 쭉 뻗은 팔은 무게가 어깨에서 가장 멀어서 가장 많이 처집니다. 똑바로 위로 세우면 무게가 어깨 바로 위에 있어서 비트는 힘이 필요 없습니다.
 
 <details><summary>The math (optional)</summary>
 
-정지 상태에서는 `kp * (q_des - q) + ff = tau_g(q)`이므로 처짐은 1차 근사로 `(ff - tau_g) / kp`입니다. 이 레슨의 2링크 팔(2 kg과 1 kg, 링크 0.4 m)을 수평으로 뻗고 `kp = 30`으로 두면 어깨에서 9.81 Nm가 필요합니다.
-모델이 20% 가벼우면 1.96 Nm가 모자라고 `1.96 / 30 = 0.065` rad, 약 3.7도 처집니다. 20% 무거우면 약 3.7도 뜹니다(정확히 풀면 3.70도와 3.79도입니다). 영상은 처짐을 6배로 크게 그렸습니다.
+멈춰 있을 때는 `kp (q_des - q) + ff = tau_g(q)`이므로 처짐은 약 `(ff - tau_g) / kp`입니다.
+팔이 처지면 중력 몫도 조금 변합니다. 그래서 `kp` 30에서 정확한 답은 20% 가벼울 때 아래로 3.70도, 20% 무거울 때 위로 3.79도입니다.
 
 </details>
 
 ## 만들기
 
-코드는 2링크 팔의 중력 torque를 계산합니다.
-
 ```python
-t2 = m2*lc2*g*np.cos(q1+q2)
-t1 = (m1*lc1 + m2*l1)*g*np.cos(q1) + t2
+def gravity_torque(q, m1, m2, l1, lc1, lc2, g: float = G) -> np.ndarray:   # arm level: [9.81, 1.962] Nm
+    q1, q2 = q
+    c1, c12 = np.cos(q1), np.cos(q1 + q2)          # 1 when a link is level, 0 when it points straight up
+    t2 = m2 * lc2 * g * c12                        # elbow: 1 x 0.2 x 9.81 = 1.962
+    t1 = (m1 * lc1 + m2 * l1) * g * c1 + t2        # shoulder: 3.924 + 3.924 + 1.962 = 9.81
+    return np.array([t1, t2])
+
+def sag(q_des, kp, ff_scale, **params) -> np.ndarray:   # kp 30 and a guess of 0.8: shoulder -0.065 rad, a droop
+    return steady_state(q_des, kp, ff_scale, **params) - np.asarray(q_des, float)
 ```
 
-`steady_state()`는 팔이 멈추는 자리를 찾고 반복 계산이 수렴하지 않으면 예외를 냅니다. 예외가 균형이 없다는 뜻은 아닙니다. `sag()`는 명령한 각도와의 차이를 돌려줍니다.
+같은 파일의 `steady_state()`는 팔이 멈추는 자리를 찾습니다.
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/03-dynamics-and-control/02-gravity-compensation -q
-python3 phases/03-dynamics-and-control/02-gravity-compensation/code/figure.py
+python3 phases/03-dynamics-and-control/02-gravity-compensation/code/main.py
 ```
 
 ## 실제 도구로 보기
 
-실제 팔은 물리 모델에서 무게 torque를 얻고 MuJoCo는 한 자세의 중력 torque를 계산할 수 있습니다. 모델의 질량은 자주 틀리므로 자세 두 곳에서 처짐을 재서 모델을 고치세요.
+모델의 질량은 자주 틀립니다. 자세 여러 곳에서 처짐을 재서 모델을 고치세요.
 
 ## 결과물
 
-`outputs/skill-gravity-comp-check.md`는 잰 처짐을 모델 오차 추정값으로 바꿔 줍니다.
+`outputs/skill-gravity-comp-check.md`는 잰 처짐을 모델 오차 추정값으로 바꾸는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 모델이 20% 가벼울 때와 무거울 때의 처짐을 비교하세요.
-2. `kp`를 절반으로 하고 처짐이 두 배가 되는 것을 보세요.
-3. 관절을 하나 더 넣고 쭉 뻗은 자세가 여전히 최악인지 확인하세요.
+1. 같은 팔에서 `kp`가 100이고 어림이 20% 가볍습니다. 얼마나 처질까요?
+2. 어떤 팔이 `kp` 40에서 0.05 rad 처집니다. 모델이 빠뜨린 비트는 힘은 얼마일까요?
+3. `code/main.py`에서 `0.8`을 `1.2`로 바꾸세요. 팔은 어느 쪽으로 갈까요?
+
+<details><summary>정답</summary>
+
+1. 1.96 / 100 = 0.0196 rad이고 약 1.1도입니다.
+2. 0.05 x 40 = 2 Nm입니다.
+3. 위로 갑니다. 첫 숫자가 양수가 되고 `kp` 200에서 약 0.0098입니다. 어림이 1.96 Nm만큼 너무 큽니다. 나중에 숫자를 되돌리세요.
+
+사이트 미션: 약 두 배입니다. 어깨가 -0.039 rad에서 -0.077 rad가 됩니다.
+
+</details>

@@ -6,9 +6,9 @@
 
 ## In Plain Words
 
-A three-link desk arm must touch a ball using repeated corrections. Bend the joints a little, see where the hand went, and correct. A big bend can shoot past the ball; a joint at its stop cannot bend further.
+A three-link desk arm must touch a ball. Bend the joints a little, see where the hand went, correct. A big bend can shoot past the ball; a joint at its stop cannot bend further.
 
-Numerical inverse kinematics repeats these small corrections, using the Jacobian to predict each one. The starting pose decides which answer it finds, so it restarts from several.
+Numerical inverse kinematics repeats this, using the Jacobian to predict each correction. The starting pose decides which answer it finds, so it restarts from several.
 
 ## Key Terms
 
@@ -21,47 +21,81 @@ Numerical inverse kinematics repeats these small corrections, using the Jacobian
 
 ## The Problem
 
-You want a robot arm's hand at a point without deriving a new formula for each arm. The angles must respect the joint limits. Try several starts because one can get stuck.
+You want a robot arm's hand at a point without deriving a new formula for each arm. Angles must respect the joint limits, and a start can get stuck.
 
 ## The Concept
 
-When a direct formula is inconvenient, find angles by trying and correcting: look where the hand is, measure the miss, nudge the joints to shrink it, and repeat until the miss is tiny.
+One joint first: a 1 m arm lies flat and must raise its tip to 0.2 m. The height is sin(angle); near flat, 1 radian lifts it about 1 m.
+
+```text
+nudge = miss / (lift per radian)
+
+angle 0:       height 0
+miss 0.2,      nudge 0.2 / 1 = 0.2
+
+angle 0.2:     height 0.1987
+miss 0.0013,   nudge 0.0013 / 0.98 = 0.0014
+
+angle 0.2014:  height 0.2000, done
+```
+
+With three joints the Jacobian does this. Two guards run every step, so each miss is measured from a real pose.
+
+```text
+cap at 0.3:    nudge (0.9, -0.3)
+               becomes (0.3, -0.1)
+limit at 2.5:  2.4 + 0.3 = 2.7
+               becomes 2.5
+```
 
 ![One step of the iteration](../assets/diagram-ik-loop.png)
 
-*Measure the miss, nudge, check, repeat.*
-
-Small nudges keep each correction accurate, and a joint at its stop is held there. The start decides which answer you find, so the robot tries several random starts.
-
-![Random start poses converge to several different answers](../assets/diagram-ik-restarts.png)
-
-*Each start slides into a nearby answer.*
-
-![Faint arms and convergence](../assets/fig-numerical-ik.png)
-
-*Faint arms are the steps. The miss shrinks, but stays flat for an unreachable target.*
+*Red: the miss. Purple: the nudge. Yellow: the limits. Blue: the new hand position. Green: done.*
 
 [![Two start poses reach the same ball](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Two starts, two arm shapes, one ball.*
+*Two starts, two shapes, the same ball (amber).*
+
+![Random start poses converge to several different answers](../assets/diagram-ik-restarts.png)
+
+*Gray: 20 starts. Blue: 17 arrive, 3 get stuck at a limit. Green: pick the closest to now.*
+
+![Faint arms and convergence](../assets/fig-numerical-ik.png)
+
+*Left: elbow one way (blue) or the other (orange). Right: the miss shrinks for a reachable ball (blue), not for an unreachable one (orange).*
 
 <details><summary>The math (optional)</summary>
 
-Each nudge is the damped solve from 02/04, `dq = J^T (J J^T + lam^2 I)^-1 e`, where `e` is the miss, with a cap on the biggest joint step. Converged means the miss is below 1e-6 m, reached within about 16 steps for reachable targets. Links 0.4, 0.3 and 0.2 m, target (0.5, 0.3) m: 17 of 20 random starts converge; start 0 takes 6 steps (elbow up), start 2 takes 7 (elbow down).
+The nudge is the damped solve of lesson 19: `dq = J^T (J J^T + lam^2 I)^-1 e`, where `e` is the miss. Damping keeps it finite when the arm is straight or folded.
 
 </details>
 
 ## Build It
 
-Each loop step is three lines: build the table, solve for a small nudge, then clamp to the joint limits.
+`solve_ik()` returns the angles and whether it converged. On failure you get the best pose it saw, perhaps not the closest possible.
 
 ```python
-J = jacobian(q, L)
-dq = J.T @ np.linalg.solve(J @ J.T + lam**2 * np.eye(2), e)
-q = np.clip(q + dq * min(1.0, max_step / np.abs(dq).max()), lo, hi)
-```
+def solve_ik(target, L, q0, lo, hi, lam=0.05, iters=300, tol=1e-6, max_step=0.3):   # returns (angles, True or False)
+    target, q = np.asarray(target, float), np.clip(q0, lo, hi).astype(float)
+    best_q, best_error = q.copy(), np.inf
+    for i in range(iters + 1):
+        e = target - fk(q, L)                # the miss: hand at (0.4, 0.3), ball at (0.5, 0.3) gives (0.1, 0)
+        error = np.linalg.norm(e)            # its length: 0.1
+        if error < best_error:
+            best_q, best_error = q.copy(), error
+        if error < tol:
+            return q, True                   # converged
+        if i == iters:
+            break
+        J = jacobian(q, L)
+        dq = J.T @ np.linalg.solve(J @ J.T + lam**2 * np.eye(2), e)          # the nudge, damped as in lesson 19
+        q = np.clip(q + dq * min(1.0, max_step / np.abs(dq).max()), lo, hi)  # nudge (0.9, -0.3) becomes (0.3, -0.1)
+    return best_q, False                     # not reached: the best pose seen
 
-`solve_ik()` returns the angles and whether it converged. On failure it returns the best pose it visited, which may not be the closest possible. `ik_restarts()` tries random starts.
+def ik_restarts(target, L, lo, hi, n=20, seed=0):   # one (angles, True or False) for each of n random starts
+    rng = np.random.default_rng(seed)
+    return [solve_ik(target, L, rng.uniform(lo, hi), lo, hi) for _ in range(n)]
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -71,7 +105,7 @@ python3 phases/02-manipulator-kinematics/05-numerical-inverse-kinematics/code/ma
 
 ## Use It
 
-Compare with `scipy.optimize.least_squares` on the miss, with the joint limits as bounds. Craig, chapter 4, covers the direct formula.
+Compare with `scipy.optimize.least_squares`, joint limits as bounds.
 
 ## Ship It
 
@@ -79,6 +113,16 @@ Compare with `scipy.optimize.least_squares` on the miss, with the joint limits a
 
 ## Exercises
 
-1. Pick the answer closest to the current pose.
-2. Add a fourth link and count how many starts succeed.
-3. Start from a straight arm and say what the solver does.
+1. Same one-joint arm, flat, but the tip must rise to 0.1 m. What is the first nudge, and what miss is left? (sin 0.1 = 0.0998)
+2. The solver wants a nudge of (0.6, -0.2) and the cap is 0.3. What does it use?
+3. The links are 0.4, 0.3 and 0.2 m. In `code/main.py`, change `[0.5, 0.3]` to `[0.8, 0.6]`, which is 1 m away. How many of the 20 starts converge?
+
+<details><summary>Answers</summary>
+
+1. 0.1 / 1 = 0.1 radian. The miss left is 0.1 - 0.0998 = 0.0002 m.
+2. Half of it, (0.3, -0.1). Both joints shrink together, so the direction stays the same.
+3. None: the arm reaches 0.4 + 0.3 + 0.2 = 0.9 m. Put the target back afterwards.
+
+Site mission: down, from 17 to 5. The arm must fold tightly, and many starts get stuck at a joint limit.
+
+</details>

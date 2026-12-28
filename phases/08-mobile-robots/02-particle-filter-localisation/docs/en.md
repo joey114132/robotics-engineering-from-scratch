@@ -27,58 +27,87 @@ Picture a building with two look-alike hallways. One best guess cannot say "eith
 
 ## The Concept
 
-A robot needs this to know where it is on a map, and to recover when carried away.
+The rover measures its distance to a post, give or take 0.3 m. The filter compares what each guess would have seen:
 
-It copies the guesses that fit, drops the rest, then moves them all, each with a little random jitter (motion noise). With too little jitter they crowd one spot.
+```text
+guess  off by  weight  share  copies of 8
+A      0.1 m   0.95    0.875  7
+B      0.6 m   0.14    0.125  1
+C      1.2 m   0.0003  0      0
+```
+
+Share: the weight divided by the sum. Every guess then moves like the rover, with jitter (motion noise).
 
 ![Particle filter cycle](../assets/diagram-pf-cycle.png)
 
-*Move, score, copy.*
+*Blue: the guesses. Purple: move, then score. Green: copy or drop.*
 
 ![Particles collapse](../assets/fig-pf-collapse.png)
 
-*The guesses gather on the star.*
+*Orange: guesses. Blue star: the rover. Grey: the posts.*
 
-If someone carries the robot away, every guess is wrong.
+Now someone carries the rover away. All guesses are at the old spot.
 
 ![Kidnap diagram](../assets/diagram-pf-kidnap.png)
 
-*After the carry, no guess is near.*
+*Green: a good crowd. Yellow: the carry. Red: all wrong. Blue: random guesses help.*
 
-The fix: scatter a few random guesses at every step. One lands near the truth, and the crowd follows.
+So make 5% of the guesses random at every step:
+
+```text
+5% of 1000 = 50 random guesses
+room: 10 x 10 = 100 m^2
+one lands in every 2 m^2, at every step
+```
+
+One soon lands near the rover and is copied.
 
 [![Plain and random clouds](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue has no random guesses and never finds it. Green has some and jumps to it.*
+*Amber: the rover, carried away. Blue: no random guesses, still lost. Green: with them, back at the rover.*
 
 ![Error after kidnap](../assets/fig-pf-kidnap.png)
 
-*Orange never recovers. Green does.*
+*Orange: no random guesses. Green: 5%. Dashed: the carry.*
 
 <details><summary>The math (optional)</summary>
 
-A particle is a pose `(x, y, heading)`. Its weight grows as its predicted distances approach the measured ones. Far from the truth every weight underflows to zero, so keep weights as logs and subtract the largest before `exp`. Systematic resampling draws `N` evenly spaced pointers from one random offset, so the cloud size stays fixed. With 1000 particles and 4 landmarks the error is below 0.3 m after 40 steps. At step 40 the rover is carried 7.2 m, from (2, 3) to (8, 7). One step later the plain filter's estimate is 3.79 m away and ends 3.88 m away, never below 1.4 m. With 5% random particles it is 0.43 m away and ends 0.24 m away.
+A guess is a pose `(x, y, heading)`. Its weight is `exp(-(off / 0.3)^2 / 2)`, multiplied over all posts. Far from the truth every weight becomes 0 on a computer, so keep the logs and subtract the largest before `exp`. With too little jitter the guesses crowd one spot and can't follow a bump.
 
 </details>
 
 ## Build It
 
 ```python
+# guess (3, 4) -> distances to the posts at (0, 0), (10, 0), (10, 10), (0, 10): 5, 8.06, 9.22, 6.71
+def ranges(P, lm=LANDMARKS):
+    return np.linalg.norm(P[:, None, :2] - lm[None], axis=2)
+
+# every guess gets a score: 0 is a perfect fit, -50 is a bad one
 def log_weights(P, z, sigma, lm=LANDMARKS):
     return -0.5 * (((ranges(P, lm) - z) / sigma) ** 2).sum(axis=1)
 
+# shares 0.75 and 0.25 of 4 guesses -> guess 0 three times, guess 1 once
 def systematic_resample(w, rng):
     n = len(w)
     idx = np.searchsorted(np.cumsum(w), (rng.random() + np.arange(n)) / n)
     return np.minimum(idx, n - 1)
-```
 
-`pf_step()` chains predict, weight, resample and optional injection. It subtracts the largest log weight before `exp`, so weights do not all become 0.
+def pf_step(P, v, w, dt, z, sigma, rng, sv=0.4, sw=1.0, inject=0.0, box=(0, 10)):
+    P = move(P, v, w, dt, rng, sv, sw)              # move every guess, each a little differently
+    lw = log_weights(P, z, sigma)
+    wt = np.exp(lw - lw.max())                      # the best guess gets weight 1
+    P = P[systematic_resample(wt / wt.sum(), rng)]  # copy the good, drop the bad
+    k = int(inject * len(P))
+    if k:                                           # a few new random guesses
+        P[:k] = np.column_stack([rng.uniform(*box, (k, 2)), rng.uniform(-np.pi, np.pi, k)])
+    return P
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/08-mobile-robots/02-particle-filter-localisation -q
-python3 phases/08-mobile-robots/02-particle-filter-localisation/code/figure.py
+python3 phases/08-mobile-robots/02-particle-filter-localisation/code/main.py
 ```
 
 ## Use It
@@ -93,10 +122,16 @@ Sources: Nav2 `nav2_amcl` README, github.com/ros-navigation/navigation2, opened 
 
 ## Exercises
 
-1. Change the number of guesses; watch how fast they settle.
-2. Carry the robot: add this after `truth = move(...)`. Run with and without `inject=0.05` in `pf_step(...)`:
+1. Four guesses have the weights 0.6, 0.2, 0 and 0. How many copies of each?
+2. With 500 guesses and 2% random, how many is that?
+3. In `code/main.py` change `z, 0.3, rng)` to `z, 0.3, rng, inject=0.05)`. Nobody carries the rover here. Do the random guesses hurt?
 
-   ```python
-   if t == 20: truth[0, :2] = 8.0, 8.0
-   ```
-3. Put all the posts in a row. In which direction do the guesses fail to settle?
+<details><summary>Answers</summary>
+
+1. The shares are 0.75, 0.25, 0 and 0, so 3, 1, 0 and 0 copies.
+2. 500 x 0.02 = 10, one in every 10 m^2.
+3. No. The error is 0.106 m, and it was 0.110 m without them.
+
+Site mission: it grows, from 0.11 to 2.47 m. None of the 20 guesses started within 1.5 m of the rover.
+
+</details>

@@ -6,15 +6,15 @@
 
 ## In Plain Words
 
-A robot wrist is told to turn a tiny bit left. Turning almost a full circle to the right would end up facing nearly the same way. A quaternion is four numbers naming an orientation. Flip the sign of all four and it names the same orientation. So the code may flip the sign of the goal orientation to keep the turn short.
+A robot wrist is told to turn a tiny bit left. Almost a full circle to the right ends up facing the same way. A quaternion is four numbers naming an orientation. Flip the sign of all four and it names the same orientation. So the code may flip the sign of the goal orientation to keep the turn short.
 
 ## Key Terms
 
 - **Orientation**: which way something faces.
-- **Quaternion**: four numbers, with squares adding up to one, that name an orientation.
-- **Slerp**: a smooth, even-speed turn between two orientations.
-- **Dot product**: multiply matching numbers of two quaternions and add them up. Negative means the smooth turn between them would take the long way round.
-- **Radian (rad)**: an angle unit where one full turn is about 6.28.
+- **Axis-angle**: a turn written as the line to turn about (the axis) and how far to turn.
+- **Quaternion**: four numbers that name an orientation. Their squares add up to 1.
+- **Dot product**: multiply the matching numbers of two quaternions and add the results.
+- **Slerp**: a smooth, even-speed turn from one orientation to another.
 
 ## The Problem
 
@@ -22,67 +22,105 @@ A robot wrist, told to correct a tiny error, spins almost a full turn the long w
 
 ## The Concept
 
-[![Two wrists, one pose](../assets/clip-example.jpg)](../assets/clip-example.mp4)
+A quaternion holds half the angle: first its cos, then its sin along the axis. Here is a 0.1 radian turn (5.7 degrees) about z, and the same turn plus a full turn.
 
-*Same final pose. Green turned one extra full turn.*
+```text
+order: (w, x, y, z)
 
-A quaternion holds half the angle, so one extra full turn flips all four signs. A 0.1 rad turn about z is q = (0.999, 0, 0, 0.050); plus a full circle it is -q = (-0.999, 0, 0, -0.050). This lesson writes (w, x, y, z). SciPy writes (x, y, z, w).
+0.1 rad: half is 0.05
+cos 0.05 = 0.999   sin 0.05 = 0.050
+q = (0.999, 0, 0, 0.050)
+
+0.1 + 6.283 = 6.383 rad: half is 3.192
+cos 3.192 = -0.999  sin 3.192 = -0.050
+q = (-0.999, 0, 0, -0.050)
+```
 
 ![q and -q](../assets/diagram-double-cover.png)
 
-*q and -q are different numbers that give the same turn.*
+*Two sets of numbers (blue), one pose (green).*
 
-The fix: take the dot product of the two quaternions. If negative, the smooth turn (slerp) goes the long way. Flip the target's sign first: same orientation, short turn.
+[![Two wrists, one pose](../assets/clip-example.jpg)](../assets/clip-example.mp4)
+
+*Blue turned 0.1 radian. Green turned a full circle more. The amber needles show the half angles, which end up opposite.*
+
+Slerp takes the long way when the dot product is negative. So check it first.
+
+```text
+start  = (1, 0, 0, 0)
+target = (-0.999, 0, 0, -0.050)
+dot: 1 x -0.999 + 0 + 0 + 0 = -0.999
+negative, so flip the target
+
+target = (0.999, 0, 0, 0.050)
+dot: 0.999, positive
+
+no flip: 360 - 5.7 = 354.3 degrees
+flipped: 5.7 degrees
+```
 
 ![Slerp sign check](../assets/diagram-slerp-sign-fix.png)
 
-*Negative? Flip the sign.*
+*Yellow: the check. Purple: flip if negative. Green: the short turn.*
 
 ![Swept angle](../assets/fig-slerp-long-way.png)
 
-*Without the fix the wrist sweeps almost a full turn. With it, a small one.*
+*Orange: no check, almost a full turn. Blue: with the check, 5.7 degrees.*
+
+Two traps: SciPy, a Python add-on, writes (x, y, z, w), and the wrong order gives another valid turn with no error. Rodrigues' formula makes a rotation matrix from an axis and angle, not a quaternion.
 
 <details><summary>The math (optional)</summary>
 
-A turn of angle `t` about axis `k` is the quaternion `(cos(t/2), sin(t/2) k)`. A turn of 0.1 about z gives `q = (0.9988, 0, 0, 0.0500)`; adding a full turn (`t = 0.1 + 2pi`) gives `-q = (-0.9988, 0, 0, -0.0500)`. The dot product of `q0 = (1, 0, 0, 0)` and `-q` is -0.9988: negative means the slerp would take the long way, so flip. Without the fix the wrist sweeps 354.3 degrees; with it 5.7 (0.1 rad). The clip's needles show half angles 0.05 and pi + 0.05.
+A turn `t` about axis `k` is `(cos(t/2), sin(t/2) k)`. Adding `2 pi` to `t` adds `pi` to the half angle, which flips every sign.
+
+Rodrigues: `R = I + sin(t) K + (1 - cos(t)) K^2`, where `K` is a table made from the axis.
 
 </details>
 
 ## Build It
 
-`rodrigues` turns an axis and angle into a rotation matrix. `slerp` turns smoothly between orientations; its `fix` option flips the sign when the dot product is negative.
-
 ```python
-def rodrigues(axis, angle):
-    k = _unit(axis)
-    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
-    return np.eye(3) + np.sin(angle) * K + (1 - np.cos(angle)) * K @ K
+def quat_from_axis_angle(axis, angle):   # ([0, 0, 1], 0.1) gives about [0.999, 0, 0, 0.050]
+    return np.concatenate([[np.cos(angle / 2)], np.sin(angle / 2) * _unit(axis)])
 
-def slerp(q0, q1, t, fix=True):
-    d = float(q0 @ q1)
+def slerp(q0, q1, t, fix=True):   # t = 0 gives q0, t = 1 gives q1 (or -q1, the same pose), t = 0.5 is halfway
+    d = float(q0 @ q1)   # the dot product
     if fix and d < 0:
-        q1, d = -q1, -d
+        q1, d = -q1, -d   # negative: flip the target's signs, so the turn is short
     om = np.arccos(min(d, 1.0))
+    if om < 1e-9:
+        return q0
     return (np.sin((1 - t) * om) * q0 + np.sin(t * om) * q1) / np.sin(om)
 ```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/01-math-foundations/03-axis-angle-and-quaternions -q
+python3 phases/01-math-foundations/03-axis-angle-and-quaternions/code/main.py
 ```
 
 ## Use It
 
-SciPy, a Python add-on, has `Rotation.from_quat` and `Slerp`, which do this.
+SciPy has `Rotation.from_quat` and `Slerp`.
 
 Sources: Craig, *Introduction to Robotics*, 3rd ed., ch. 2 (Euler parameters; section number not verified).
 
 ## Ship It
 
-`outputs/skill-quaternion-sign-check.md` reviews code that interpolates orientations.
+`outputs/skill-quaternion-sign-check.md` reviews code that turns between orientations.
 
 ## Exercises
 
-1. Run `slerp` with `fix=False` and watch the long way.
-2. Negate a quaternion and check the rotation matrix is the same.
-3. Move the target a little at a time and find where the dot product first turns negative.
+1. Write the quaternion for a half turn (180 degrees) about z.
+2. The target is (-0.71, 0, 0, -0.71), a quarter turn with flipped signs. What is its dot product with (1, 0, 0, 0)? How far does the wrist turn with the flip, and without?
+3. Write (0.999, 0, 0, 0.050) in SciPy's order.
+
+<details><summary>Answers</summary>
+
+1. Half of 180 is 90 degrees: cos is 0 and sin is 1, so (0, 0, 0, 1).
+2. -0.71. With the flip 90 degrees, without it 360 - 90 = 270.
+3. (0, 0, 0.050, 0.999).
+
+Site mission: 5.28 radians without the flip (6.28 - 1) and 1.0 with it.
+
+</details>

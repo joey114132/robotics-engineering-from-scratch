@@ -12,11 +12,11 @@ quaternion은 자세를 나타내는 숫자 네 개예요. 네 개의 부호를 
 
 ## 핵심 용어
 
-- **Orientation**: 어떤 것이 어느 쪽을 보는지입니다.
-- **Quaternion**: 자세를 나타내는 숫자 네 개입니다. 네 수를 각각 제곱해서 더하면 1이 됩니다.
-- **Slerp**: 두 자세 사이를 같은 속도로 매끄럽게 돌리는 방법입니다.
-- **Dot product**: 두 quaternion의 대응하는 숫자끼리 곱해 더한 값입니다. 음수이면 두 자세 사이를 매끄럽게 돌릴 때 먼 길로 돕니다.
-- **Radian (rad)**: 각도의 단위로 한 바퀴가 약 6.28입니다.
+- **Orientation**: 자세입니다. 어떤 것이 어느 쪽을 보는지를 말합니다.
+- **Axis-angle**: 축과 각입니다. 회전을 어느 선(축) 둘레로 얼마나 도는지로 적는 방법입니다.
+- **Quaternion**: 사원수입니다. 자세를 나타내는 숫자 네 개이고 각각 제곱해서 더하면 1입니다.
+- **Dot product**: 내적입니다. 두 quaternion에서 같은 자리의 숫자끼리 곱해 모두 더한 값입니다.
+- **Slerp**: 한 자세에서 다른 자세로 같은 빠르기로 매끄럽게 도는 방법입니다.
 
 ## 문제
 
@@ -24,69 +24,107 @@ quaternion은 자세를 나타내는 숫자 네 개예요. 네 개의 부호를 
 
 ## 개념
 
-[![손목 두 개, 한 자세](../assets/clip-example.jpg)](../assets/clip-example.mp4)
+quaternion은 돈 각도의 절반을 담습니다. 첫 숫자는 그 절반의 cos이고 나머지 셋은 축 방향으로 적은 sin입니다. z축 둘레로 0.1 radian(5.7도) 돈 것과 거기에 한 바퀴를 더 돈 것을 적어 봅시다.
 
-*두 손목은 같은 자세로 끝납니다. 파랑은 조금 돌았고 초록은 거기에 한 바퀴를 더 돌았습니다.*
+```text
+적는 순서: (w, x, y, z)
 
-quaternion은 돈 각도의 절반을 담습니다. 그래서 한 바퀴를 더 돌면 네 부호가 모두 뒤집힙니다. z축으로 0.1 rad 돌린 것은 q = (0.999, 0, 0, 0.050)입니다. 여기에 한 바퀴를 더 돈 것은 -q = (-0.999, 0, 0, -0.050)입니다. 이 레슨은 (w, x, y, z)로 적고 SciPy는 (x, y, z, w)로 적습니다.
+0.1 rad: 절반은 0.05
+cos 0.05 = 0.999   sin 0.05 = 0.050
+q = (0.999, 0, 0, 0.050)
+
+0.1 + 6.283 = 6.383 rad: 절반은 3.192
+cos 3.192 = -0.999  sin 3.192 = -0.050
+q = (-0.999, 0, 0, -0.050)
+```
+
+한 바퀴를 더 돌아도 눈에 보이는 자세는 같은데 부호는 모두 뒤집혔습니다.
 
 ![q와 -q](../assets/diagram-double-cover.png)
 
-*q와 -q는 서로 다른 숫자이지만 같은 회전을 줍니다.*
+*파란 상자의 숫자 두 벌은 0.1 rad 돈 것(Turn 0.1 rad)과 한 바퀴를 더 돈 것(plus a full turn)입니다. 둘 다 초록 상자의 같은 자세(Same pose)입니다.*
 
-해법은 두 quaternion의 dot product를 구하는 것입니다. 음수이면 두 자세가 가까워도 매끄러운 회전(slerp)이 먼 길로 돕니다. 목표의 부호를 먼저 뒤집으면 같은 자세를 가리키면서 회전은 짧아집니다.
+[![손목 두 개, 한 자세](../assets/clip-example.jpg)](../assets/clip-example.mp4)
+
+*파란 손목은 0.1 radian을 돌았고 초록 손목은 한 바퀴를 더 돌았습니다. 호박색 바늘은 각도의 절반을 가리키고 끝에는 서로 반대쪽을 봅니다.*
+
+slerp는 dot product가 음수이면 먼 길로 돕니다. 그래서 먼저 확인합니다.
+
+```text
+시작 = (1, 0, 0, 0)
+목표 = (-0.999, 0, 0, -0.050)
+dot: 1 x -0.999 + 0 + 0 + 0 = -0.999
+음수이므로 목표의 부호를 뒤집음
+
+목표 = (0.999, 0, 0, 0.050)
+dot: 0.999, 양수
+
+안 뒤집으면: 360 - 5.7 = 354.3도
+뒤집으면: 5.7도
+```
 
 ![slerp 부호 확인](../assets/diagram-slerp-sign-fix.png)
 
-*검사 결과가 음수이면 부호를 뒤집고 짧은 길을 탑니다.*
+*노란 마름모가 검사입니다. dot product가 음수(negative)인지 봅니다. yes(예)이면 보라 상자에서 부호를 뒤집고(Flip the sign) no(아니요)이면 바로 갑니다. 초록 상자는 짧은 길(short way)로 도는 결과입니다.*
 
 ![누적 각도](../assets/fig-slerp-long-way.png)
 
-*보정이 없으면 손목이 거의 한 바퀴를 돌고 보정이 있으면 조금만 돕니다.*
+*세로축은 손목 각도(wrist angle)입니다. 검사가 없으면(주황) 거의 한 바퀴를 돌고 검사를 하면(파랑) 5.7도만 돕니다.*
+
+함정이 두 개 더 있습니다. Python 도구인 SciPy는 (x, y, z, w) 순서로 적습니다. 순서를 잘못 읽어도 오류는 나지 않고 다른 회전이 됩니다. 그리고 Rodrigues 공식은 축과 각도를 quaternion이 아니라 회전 행렬로 바꿉니다.
 
 <details><summary>The math (optional)</summary>
 
-축 `k` 둘레로 각도 `t`만큼 도는 회전은 quaternion `(cos(t/2), sin(t/2) k)`입니다.
-z축으로 0.1을 돌리면 `q = (0.9988, 0, 0, 0.0500)`이고 한 바퀴를 더하면(`t = 0.1 + 2pi`) `-q = (-0.9988, 0, 0, -0.0500)`이 됩니다.
-`q0 = (1, 0, 0, 0)`과 `-q`의 dot product는 -0.9988이고 음수는 slerp가 먼 길로 돈다는 뜻이므로 뒤집습니다. 보정이 없으면 손목이 354.3도를 돌고 보정이 있으면 5.7도(0.1 rad)를 돕니다. 영상의 바늘은 반각 0.05와 pi + 0.05를 보여 줍니다.
+축 `k` 둘레로 각도 `t`만큼 도는 회전은 `(cos(t/2), sin(t/2) k)`입니다. `t`에 `2 pi`를 더하면 절반인 각도에는 `pi`가 더해지고 모든 부호가 뒤집힙니다.
+
+Rodrigues 공식은 `R = I + sin(t) K + (1 - cos(t)) K^2`입니다. `K`는 축으로 만든 표입니다.
 
 </details>
 
 ## 만들기
 
-`rodrigues`는 축과 각도를 회전 행렬로 바꿉니다. `slerp`는 두 자세 사이를 매끄럽게 돌리고 `fix` 옵션은 dot product가 음수일 때 부호를 뒤집습니다.
-
 ```python
-def rodrigues(axis, angle):
-    k = _unit(axis)
-    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
-    return np.eye(3) + np.sin(angle) * K + (1 - np.cos(angle)) * K @ K
+def quat_from_axis_angle(axis, angle):   # ([0, 0, 1], 0.1) gives about [0.999, 0, 0, 0.050]
+    return np.concatenate([[np.cos(angle / 2)], np.sin(angle / 2) * _unit(axis)])
 
-def slerp(q0, q1, t, fix=True):
-    d = float(q0 @ q1)
+def slerp(q0, q1, t, fix=True):   # t = 0 gives q0, t = 1 gives q1 (or -q1, the same pose), t = 0.5 is halfway
+    d = float(q0 @ q1)   # the dot product
     if fix and d < 0:
-        q1, d = -q1, -d
+        q1, d = -q1, -d   # negative: flip the target's signs, so the turn is short
     om = np.arccos(min(d, 1.0))
+    if om < 1e-9:
+        return q0
     return (np.sin((1 - t) * om) * q0 + np.sin(t * om) * q1) / np.sin(om)
 ```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/01-math-foundations/03-axis-angle-and-quaternions -q
+python3 phases/01-math-foundations/03-axis-angle-and-quaternions/code/main.py
 ```
 
 ## 실제 도구로 보기
 
-SciPy는 Python 도구이고 `Rotation.from_quat`과 `Slerp`가 같은 일을 합니다.
+SciPy에 `Rotation.from_quat`과 `Slerp`가 있습니다.
 
 출처: Craig, *Introduction to Robotics*, 3판, 2장(Euler parameters, 절 번호는 확인하지 못했습니다).
 
 ## 결과물
 
-`outputs/skill-quaternion-sign-check.md`는 자세를 보간하는 코드를 리뷰합니다.
+`outputs/skill-quaternion-sign-check.md`는 두 자세 사이를 도는 코드를 확인하는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. `slerp`를 `fix=False`로 돌려서 먼 길로 도는 것을 보세요.
-2. quaternion의 부호를 뒤집어도 같은 회전 행렬이 나오는지 확인하세요.
-3. 목표를 조금씩 움직이면서 dot product가 처음으로 음수가 되는 곳을 찾으세요.
+1. z축 둘레로 반 바퀴(180도) 도는 quaternion을 적어 보세요.
+2. 목표가 (-0.71, 0, 0, -0.71)입니다. 4분의 1바퀴인데 부호가 뒤집혔습니다. (1, 0, 0, 0)과의 dot product는 얼마일까요? 부호를 뒤집을 때와 안 뒤집을 때 손목은 몇 도를 돌까요?
+3. (0.999, 0, 0, 0.050)을 SciPy의 순서로 적어 보세요.
+
+<details><summary>정답</summary>
+
+1. 180도의 절반은 90도이고 cos는 0, sin은 1이므로 (0, 0, 0, 1)입니다.
+2. -0.71입니다. 뒤집으면 90도, 안 뒤집으면 360 - 90 = 270도를 돕니다.
+3. (0, 0, 0.050, 0.999)입니다.
+
+사이트 미션: 안 뒤집으면 5.28 radian(6.28 - 1)이고 뒤집으면 1.0 radian입니다.
+
+</details>

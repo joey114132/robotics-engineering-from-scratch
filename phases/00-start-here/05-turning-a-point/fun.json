@@ -1,12 +1,12 @@
 {
   "en": {
     "hook": "Spin a pen on a desk and every point on it draws a circle. That is all turning a point is.",
-    "mission": "Turn a point by half a turn and see where it lands. Run `python3 phases/00-start-here/05-turning-a-point/code/main.py`. Then turn the point (1, 0) by half a turn (`math.pi`) and guess where it lands before you run it.",
+    "mission": "Turn the point (1, 0) by half a turn, 180 degrees. There cos is -1 and sin is 0. Work out where it lands with the table, then run `(cd phases/00-start-here/05-turning-a-point/code && python3 -c \"from main import *; print([round(v, 4) for v in rotate((1, 0), math.pi)])\")`. In code half a turn is `math.pi` radians.",
     "clip": "A drone turns in place about 150 degrees. The amber ball in front of its nose follows the nose around a circle. The faint amber ball marks where it started."
   },
   "ko": {
     "hook": "책상 위에서 펜을 돌리면 펜 위의 모든 점이 원을 그려요. 점을 돌린다는 것은 그게 전부예요.",
-    "mission": "점을 반 바퀴 돌리면 어디에 놓이는지 봅니다. `python3 phases/00-start-here/05-turning-a-point/code/main.py`를 실행하세요. 이어서 점 (1, 0)을 반 바퀴(`math.pi`) 돌리고 어디에 놓일지 먼저 예측한 뒤 실행하세요.",
+    "mission": "점 (1, 0)을 반 바퀴, 곧 180도 돌립니다. 이때 cos는 -1이고 sin은 0입니다. 표를 써서 어디에 놓일지 먼저 계산하고 `(cd phases/00-start-here/05-turning-a-point/code && python3 -c \"from main import *; print([round(v, 4) for v in rotate((1, 0), math.pi)])\")`를 실행해 확인하세요. 코드에서 반 바퀴는 `math.pi` radian입니다.",
     "clip": "드론이 제자리에서 약 150도 돕니다. 드론 앞쪽의 호박색 공은 앞머리를 따라 원을 그립니다. 흐린 호박색 공은 출발 자리를 표시합니다."
   },
   "toy": "blocks-turn-point",

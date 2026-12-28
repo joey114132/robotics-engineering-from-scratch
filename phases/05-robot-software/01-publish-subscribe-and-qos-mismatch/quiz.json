@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "On your bench the camera node publishes, yet the viewer shows nothing and no error appears. What do you check first?",
-  "options": [
-   "The QoS profiles on the camera and the viewer",
-   "The viewer's window size and its refresh rate",
-   "The camera exposure and white balance settings"
-  ],
-  "answer": 0,
-  "explanation": "When the QoS profiles do not match, both nodes keep running but no messages are delivered, and nothing reports an error. That makes QoS the first thing to check."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "Your rover publishes its position and your bench arm subscribes to it. Which QoS pair never connects?",
-  "options": [
-   "Reliable publisher, reliable subscriber",
-   "Reliable publisher, a best effort subscriber",
-   "Best effort publisher, reliable subscriber"
-  ],
-  "answer": 2,
-  "explanation": "A reliable subscriber demands guaranteed delivery that a best effort publisher does not offer, so the two never connect."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "Your arm's keep-last queue has depth 3 and 5 rover messages arrive at once. How many are dropped, and which ones?",
-  "options": [
-   "2 messages, the newest ones",
-   "5 messages, the entire burst",
-   "2 messages, the oldest ones"
-  ],
-  "answer": 2,
-  "explanation": "The queue holds only 3, so 2 of the 5 messages overflow. Keep last drops the oldest first and keeps the newest 3."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "Your arm's callback takes one rover message per tick while the rover sends two per tick. What does raising the depth do?",
-  "options": [
-   "Only delays the drops and does not remove them",
-   "Removes the drops once the depth is large enough",
-   "Doubles the callback speed along with the depth"
-  ],
-  "answer": 0,
-  "explanation": "The arm takes one message per tick but two arrive, so the queue keeps filling. A deeper queue only delays the point where it overflows."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "Your rover's publisher is volatile and your arm's subscriber is transient local. What is the result?",
-  "options": [
-   "No connection is made, silently",
-   "Connected, and old messages replay",
-   "Connected, but with extra latency"
-  ],
-  "answer": 0,
-  "explanation": "A volatile publisher keeps no old messages, yet a transient local subscriber asks for them. The request exceeds the offer, so the pair silently stays unconnected."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "Your rover's sensor stream crosses a lossy wireless link to the bench arm, and the arm only needs the newest reading. Which setting fits best?",
-  "options": [
-   "Keep every past message on a reliable subscriber",
-   "Best effort on both ends with a small depth",
-   "Reliable on both ends with a large depth"
-  ],
-  "answer": 1,
-  "explanation": "Best effort sends once and moves on instead of resending lost messages, and a small depth keeps only the newest few unread ones."
- }
+  {"id": 1, "stage": "pre", "question": "On your bench the camera node publishes, yet the viewer shows nothing and no error appears. What do you check first?", "options": ["The QoS profiles on the camera and the viewer", "The viewer's window size and its refresh rate", "The camera exposure and white balance settings"], "answer": 0, "explanation": "When the QoS profiles do not match, both nodes keep running but no messages are delivered, and nothing reports an error. That makes QoS the first thing to check."},
+  {"id": 2, "stage": "check", "question": "Your rover publishes its position and your bench arm subscribes to it. Which QoS pair never connects?", "options": ["Reliable publisher, reliable subscriber", "Reliable publisher, a best effort subscriber", "Best effort publisher, reliable subscriber"], "answer": 2, "explanation": "A reliable subscriber demands guaranteed delivery that a best effort publisher does not offer, so the two never connect."},
+  {"id": 3, "stage": "check", "question": "Your arm's keep-last queue has depth 3 and 5 rover messages arrive at once. How many are dropped, and which ones?", "options": ["2 messages, the newest ones", "5 messages, the entire burst", "2 messages, the oldest ones"], "answer": 2, "explanation": "The queue holds only 3, so 2 of the 5 messages overflow. Keep last drops the oldest first and keeps the newest 3."},
+  {"id": 4, "stage": "check", "question": "Your arm's callback takes one rover message per tick while the rover sends two per tick. What does raising the depth do?", "options": ["Only delays the drops and does not remove them", "Removes the drops once the depth is large enough", "Doubles the callback speed along with the depth"], "answer": 0, "explanation": "The arm takes one message per tick but two arrive, so the queue keeps filling. A deeper queue only delays the point where it overflows."},
+  {"id": 5, "stage": "post", "question": "Your rover's publisher is volatile and your arm's subscriber is transient local. What is the result?", "options": ["Connected, and old messages replay", "No connection is made, silently", "Connected, but with extra latency"], "answer": 1, "explanation": "A volatile publisher keeps no old messages, yet a transient local subscriber asks for them. The request exceeds the offer, so the pair silently stays unconnected."},
+  {"id": 6, "stage": "post", "question": "Your rover's sensor stream crosses a lossy wireless link to the bench arm, and the arm only needs the newest reading. Which setting fits best?", "options": ["Keep every past message on a reliable subscriber", "Best effort on both ends with a small depth", "Reliable on both ends with a large depth"], "answer": 1, "explanation": "Best effort sends once and moves on instead of resending lost messages, and a small depth keeps only the newest few unread ones."}
 ]

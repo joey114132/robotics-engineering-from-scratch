@@ -6,66 +6,96 @@
 
 ## In Plain Words
 
-Turn a desk arm's shoulder steadily and the tip swings around it, faster the farther it is from the shoulder. So the tip's speed and direction depend on the pose.
+Turn a desk arm's shoulder steadily and the tip swings around it, faster the farther out it is. So the tip's speed and direction depend on the pose.
 
-The Jacobian is a table for the current pose: feed it joint speeds, get the tip's motion. Flip it on its side and it turns a force applied by the tip into the twist each motor must supply.
+The Jacobian is a table for the current pose: joint speeds in, tip motion out. Flipped on its side, it turns a force applied by the tip into the twist each motor must supply.
 
 ## Key Terms
 
 - **Jacobian (`J`)**: a table of numbers that turns joint speeds into the tip's speed and direction for the current pose.
 - **Tip**: the end of the arm, where the hand or tool sits.
 - **Torque (`tau`)**: a twisting force, such as a motor's push on a joint.
-- **Transpose (`J^T`)**: the same matrix with its rows and columns swapped.
+- **Transpose (`J^T`)**: the same table with its rows and columns swapped.
 - **Finite difference**: estimating a slope by nudging an input a small step and watching the output.
 
 ## The Problem
 
-You want a robot arm's hand to move straight, and to know how hard each motor must push when the hand presses on something. Both need one table of numbers, and a wrong sign in it would not show in a test that only checks positions.
+You want an arm's hand to move straight, and to know how hard each motor must push when the hand presses. Testing positions alone misses a wrong sign.
 
 ## The Concept
 
-An arm with links of 0.5 m and 0.4 m, shoulder at 0 and elbow at 90 degrees, has this Jacobian table:
+Links of 0.5 m and 0.4 m, shoulder 0, elbow 90 degrees. At 1 radian per second, a tip (across, up) from the joint moves at (-up, across).
 
 ```text
+from the shoulder the tip is (0.5, 0.4)
+it moves at (-0.4, 0.5) m/s
+from the elbow the tip is (0, 0.4)
+it moves at (-0.4, 0) m/s
+
           shoulder  elbow
 tip x      -0.4     -0.4
 tip y       0.5      0
 ```
 
-Turn only the shoulder at 1 rad/s and the tip moves at -0.4 m/s in x and 0.5 m/s in y. To check a table by nudging, the step matters: too big and the path curves, too tiny (1e-12 rad) and rounding noise wins.
+Speeds go along rows, forces down columns.
+
+```text
+speeds: shoulder 1, elbow -1
+x: -0.4 x 1 + -0.4 x -1 = 0
+y:  0.5 x 1 +  0   x -1 = 0.5 m/s, up
+
+force: push up with 10 N
+shoulder: -0.4 x 0 + 0.5 x 10 = 5 N m
+elbow:    -0.4 x 0 + 0   x 10 = 0
+```
 
 ![One matrix, used twice](../assets/diagram-bridge.png)
 
-*Speeds go through the table; forces come back through the flipped table.*
-
-![Two ways to build J](../assets/diagram-two-ways.png)
-
-*Two ways to build it must agree.*
-
-![Which hand motions are easy: bent arm and straight arm](../assets/fig-jacobian.png)
-
-*A bent arm moves its hand easily in every direction. A straight arm cannot: one direction is hard.*
+*Blue: what goes in. Purple: the table, then the flipped table. Green: what comes out.*
 
 [![Torque while stretching](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The stretched arm needs far more shoulder torque.*
+*Red: the push. Amber bars: the torques. Stretching raises the shoulder's.*
+
+Or build the table by nudging each joint and watching the tip.
+
+![Two ways to build J](../assets/diagram-two-ways.png)
+
+*Purple: build twice. Green: they agree. Red: a bug.*
+
+![Step size, and easy hand motions](../assets/fig-jacobian.png)
+
+*Left: a step too tiny (1e-12) drowns in rounding noise, one too big follows the curve. Right, dashed: a bent arm (blue) moves its tip every way, a nearly straight one (orange) hardly along itself.*
 
 <details><summary>The math (optional)</summary>
 
-`v = J @ qd` and `tau = J^T F` (Craig, Ch. 5, Sec. 5.7, 5.9, 5.10). Tip power `F . (J q-dot)` equals joint power `tau . q-dot`. To hold a 2 kg block the tip pushes up with `F = 2 * 9.81 = 19.6` N, and `tau` is the torque the motors supply. Stretched flat the tip is 0.9 m out and the shoulder needs 19.6 x 0.9 = 17.7 N m; nearly over the base it needs about 1 N m. The clip draws 0.03 m of bar per N m. The straight move is 0.1 m/s.
+`v = J qd` and `tau = J^T F` (Craig, ch. 5). The tip's power `F . v` equals the joints' power `tau . qd`. In the clip the block is 2 kg: `F = 2 x 9.81 = 19.62` N, so stretched flat the shoulder needs 19.62 x 0.9 = 17.7 N m.
 
 </details>
 
 ## Build It
 
-Two ways to build the table: a formula, and nudging each joint a little and watching the hand.
-
 ```python
-J = np.array([[-l1*s1 - l2*s12, -l2*s12], [l1*c1 + l2*c12, l2*c12]])
-col = (fk(q + dq, L) - fk(q - dq, L)) / (2 * eps)   # one column per joint
-```
+def jacobian(q, L):   # jacobian([0, np.pi / 2], (0.5, 0.4)) gives [[-0.4, -0.4], [0.5, 0]]
+    (l1, l2), (q1, q2) = L, q
+    s1, c1, s12, c12 = np.sin(q1), np.cos(q1), np.sin(q1 + q2), np.cos(q1 + q2)
+    return np.array([[-l1 * s1 - l2 * s12, -l2 * s12], [l1 * c1 + l2 * c12, l2 * c12]])
 
-Then speeds go through `J @ qd` (`qd`: the joint speeds) and forces through `J.T @ F` (`F`: the force the tip applies).
+def jacobian_fd(q, L, eps=1e-6):   # the same table by nudging; main.py finds a gap of about 3e-11, rounding noise
+    q = np.asarray(q, float)
+    cols = []
+    for j in range(len(q)):
+        dq = np.zeros_like(q)
+        dq[j] = eps
+        cols.append((fk(q + dq, L) - fk(q - dq, L)) / (2 * eps))   # how far the tip moved, per radian
+    return np.column_stack(cols)
+
+def J_times(J, qd):   # joint speeds (1, -1) give tip speed (0, 0.5)
+    return J @ np.asarray(qd, float)
+
+def joint_torque(J, F):   # a push of (0, 10) N gives torques (5, 0) N m
+    return J.T @ np.asarray(F, float)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -75,14 +105,24 @@ python3 phases/02-manipulator-kinematics/03-jacobian-and-velocity/code/main.py
 
 ## Use It
 
-Physics engines and ROS 2 libraries return Jacobians; compare one on a two-link arm.
+Compare a physics engine's Jacobian with a nudged table at several random poses. At a tidy pose a wrong sign can hide.
 
 ## Ship It
 
-`outputs/skill-jacobian-check.md` is a finite-difference and power-balance check.
+`outputs/skill-jacobian-check.md` checks a Jacobian by nudging and by power.
 
 ## Exercises
 
-1. Compare the two builds at a few poses.
-2. Hang a heavier block.
-3. Straighten the arm; easy directions shrink.
+1. Same pose, both joints at 1 radian per second. How does the tip move?
+2. Same pose, a 20 N push up. What are the two torques?
+3. The arm is straight: the tip is (0.9, 0) from the shoulder and (0.4, 0) from the elbow. Write the table. Then change `[0.3, 0.8]` to `[0.0, 0.0]` in `code/main.py`. What do 0.5 and -0.2 radians per second give?
+
+<details><summary>Answers</summary>
+
+1. x: -0.4 - 0.4 = -0.8. y: 0.5 + 0 = 0.5 m/s.
+2. 0.5 x 20 = 10 N m at the shoulder, 0 at the elbow.
+3. The x row is 0, 0 and the y row is 0.9, 0.4. So x is 0 and y is 0.45 - 0.08 = 0.37 m/s. Put the numbers back afterwards.
+
+Site mission: bigger, about 1.1e-05. The larger step follows more of the curve.
+
+</details>

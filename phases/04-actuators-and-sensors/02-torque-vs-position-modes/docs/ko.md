@@ -25,60 +25,88 @@
 
 ## 개념
 
-사람 곁에서 일하는 로봇은 밀리면 비켜 줄 수 있어야 합니다.
+부드러운 스프링 `K = 20`을 요청하고 2 Nm(뉴턴미터, 비트는 힘의 단위)로 밉니다. 관절이 얼마나 밀리는지 계산합니다.
+
+```text
+밀리는 각도 = 미는 힘 / 스프링
+
+토크 모드, 내가 정한 스프링:
+  2 / 20  = 0.1 rad
+position 모드, drive의 스프링:
+  2 / 400 = 0.005 rad
+```
+
+position 모드에서는 20배 덜 밀립니다. 요청한 20은 모터까지 가지 못합니다.
 
 ![누가 토크를 정하는가](../assets/diagram-mode-loops.png)
 
-*토크 모드에서는 내 프로그램이 토크를 정합니다. position 모드에서는 drive 안쪽 제어 코드가 정합니다.*
+*파랑은 내 프로그램(Your code)입니다. 보라는 내가 정한 토크 명령(Torque command)이고 빨강은 drive 안의 고정된 스프링(Drive's PD, fixed kp_in)입니다. 노랑은 위로 밀린 관절(Arm joint pushed up)입니다.*
 
-position 모드에서 drive는 자기 제어 코드를 돌립니다. 이 코드는 세기가 정해진 스프링과 같습니다. 밀면 관절은 그 스프링이 균형을 잡는 곳까지 움직입니다. 프로그램이 얼마나 부드럽게 해 달라고 했는지는 상관없습니다. 토크 모드에서는 스프링을 내가 고르므로 관절이 얼마나 밀릴지도 내가 정합니다.
+drive가 위치 명령만 받는다면 admittance layer를 씁니다. 원하는 만큼 목표를 옮기는 방법입니다.
 
-admittance 층은 미는 힘을 재서 목표를 옮기므로 관절이 부드럽게 움직입니다.
+```text
+목표가 옮겨 간 각도  2 / 20  = 0.1 rad
+drive 스프링의 몫    2 / 400 = 0.005 rad
+합계                 0.105 rad
+느껴지는 스프링      2 / 0.105 = 19
+```
 
 [![admittance 영상](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*둘 다 position 모드이고 위로 밀립니다(빨강). 파랑은 거의 움직이지 않습니다. 초록은 admittance 층이 주황색 목표를 올립니다.*
+*빨간 화살표는 미는 힘이고 호박색 공은 목표입니다. 파란 팔은 position 모드라 거의 밀리지 않습니다. 초록 팔은 admittance layer가 목표를 위로 옮겨서 함께 올라갑니다.*
 
 ![모드 선택지](../assets/diagram-mode-options.png)
 
-*어떤 선택지가 관절을 부드럽게 만드는지 보세요.*
+*초록은 토크 명령을 받는 drive(Drive takes torque commands)이고 어떤 K와 D도 쓸 수 있습니다. 노랑은 위치 명령만 받는 drive(Drive takes only position commands)입니다. 빨강은 그때 남는 방법으로 안쪽 gain을 고치거나 admittance를 쓰는 것입니다.*
 
 ![외력 응답과 강성](../assets/fig-mode-stiffness.png)
 
-*왼쪽: 같은 외력에 대한 세 가지 응답입니다. 오른쪽: 요청한 강성을 따르는 것은 토크 모드뿐입니다.*
+*파랑은 토크 모드, 주황은 position 모드, 회색 점선은 admittance layer를 더한 것입니다. 왼쪽은 관절 각도(joint angle, 단위는 1000분의 1 rad)입니다. 오른쪽은 요청한 스프링(requested)과 느껴지는 스프링(felt)입니다. 주황은 무엇을 요청해도 400입니다.*
 
 <details><summary>The math (optional)</summary>
 
-drive 안쪽 controller의 `kp_in`과 `kd_in`은 고정입니다. 일정한 외력 `tau_ext`는 관절을 토크 모드에서는 `tau_ext / K`만큼, position 모드에서는 `K`로 무엇을 보내든 `tau_ext / kp_in`만큼 움직입니다.
-외력이 2 Nm이고 `kp_in = 400`일 때 `K = 20`인 토크 모드는 0.1 rad 밀리고 position 모드는 0.005 rad만 밀립니다.
-admittance 층은 목표를 `tau_ext / K = 0.1` rad 올립니다. 전체는 `tau_ext * (1/K + 1/kp_in) = 0.105` rad이므로 `kp_in`보다 뻣뻣해지는 일은 없습니다.
+관절은 `J*qdd = tau - b*qd + tau_ext`를 따르고 `tau_ext`가 미는 힘입니다. 멈추면 `tau = -tau_ext`이므로 토크 모드는 `tau_ext / K`만큼, position 모드는 `tau_ext / kp_in`만큼 밀립니다. layer를 더하면 `tau_ext * (1/K + 1/kp_in)`이라서 `kp_in`보다 뻣뻣해질 수 없습니다.
 
 </details>
 
 ## 만들기
 
-관절 하나에 토크를 만드는 방법이 세 가지입니다.
-
 ```python
-if mode == "torque":
-    tau = K * (q_des - q) - D * qd
-elif mode == "position":
-    tau = kp_in * (q_des - q) - kd_in * qd
-elif mode == "admittance":
-    tau = kp_in * (q_des + ext / K - q) - kd_in * qd
-```
+def run(mode, q_des=0.0, K=20.0, D=None, push=2.0, kp_in=400.0, kd_in=40.0, J=0.1, b=0.05, T=3.0, dt=1e-4, t_push=0.5):
+    D = 1.4 * np.sqrt(K * J) if D is None else D
+    n = int(round(T / dt))
+    q, qd = 0.0, 0.0                                # joint angle and speed
+    out = np.zeros(n + 1)
+    for k in range(n):
+        ext = push if k * dt >= t_push else 0.0     # the push starts at 0.5 s
+        if mode == "torque":
+            tau = K * (q_des - q) - D * qd          # your spring, K = 20
+        elif mode == "position":
+            tau = kp_in * (q_des - q) - kd_in * qd  # the drive's spring, 400. K is not in this line
+        elif mode == "admittance":
+            tau = kp_in * (q_des + ext / K - q) - kd_in * qd   # the target moves by push / K = 0.1
+        else:
+            raise ValueError(f"unknown mode {mode!r}")
+        qd += dt * (tau - b * qd + ext) / J
+        q += dt * qd
+        out[k + 1] = q
+    return np.arange(n + 1) * dt, out               # times and angles
 
-테스트는 drive에 고정된 스프링(`kp_in`, `kd_in`)이 같은 강성과 제동을 준 토크 모드와 같은 토크를 낸다는 것을 확인합니다.
+# felt_stiffness("torque", 20) -> 20,  ("position", 20) -> 400,  ("admittance", 20) -> 19.05
+def felt_stiffness(mode, K, push=2.0, q_des=0.0, **kw):
+    _, q = run(mode, q_des=q_des, K=K, push=push, **kw)
+    return push / (q[-1] - q_des)                   # 2 / 0.1 = 20
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/04-actuators-and-sensors/02-torque-vs-position-modes -q
-python3 phases/04-actuators-and-sensors/02-torque-vs-position-modes/code/figure.py
+python3 phases/04-actuators-and-sensors/02-torque-vs-position-modes/code/main.py
 ```
 
 ## 실제 도구로 보기
 
-ros2_control(ROS 2의 모터 제어 프레임워크)에서는 관절마다 position이나 effort(토크) 같은 명령 인터페이스를 선언합니다.
+ros2_control(ROS 2의 모터 제어 프레임워크)에서는 관절마다 position이나 effort(토크)처럼 받을 수 있는 명령을 선언합니다.
 
 출처 (2026년 11월 9일 접속):
 
@@ -86,10 +114,20 @@ ros2_control(ROS 2의 모터 제어 프레임워크)에서는 관절마다 posit
 
 ## 결과물
 
-`outputs/skill-drive-mode-check.md`는 drive가 impedance 제어를 얹을 수 있는지 판정합니다.
+`outputs/skill-drive-mode-check.md`는 drive가 부드러운 스프링처럼 움직일 수 있는지 가리는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. `kp_in`을 바꾸고 관절이 얼마나 밀리는지 보세요.
-2. 측정한 외력(`ext`)에 작은 지연을 넣어 보세요.
-3. `K`를 절반으로 해 보고 관절이 얼마나 뻣뻣하게 느껴지는지 보세요.
+1. 3 Nm로 밀면서 30을 요청합니다. drive의 스프링은 400입니다. 토크 모드와 position 모드에서 관절이 각각 몇 rad 밀릴까요?
+2. 같은 drive에서 admittance layer가 400을 요청합니다. 2 Nm로 밀면 스프링이 얼마로 느껴질까요?
+3. `code/main.py`에서 `felt_stiffness(mode, 20.0)`을 `felt_stiffness(mode, 10.0)`으로 바꾸세요. 어느 줄이 바뀔까요?
+
+<details><summary>정답</summary>
+
+1. 토크 모드는 3 / 30 = 0.1 rad이고 position 모드는 3 / 400 = 0.0075 rad입니다.
+2. 2 / 400 + 2 / 400 = 0.01 rad이고 2 / 0.01 = 200입니다. 두 스프링이 밀리는 각도가 더해집니다.
+3. 토크 모드는 20에서 10으로, admittance는 19.05에서 9.76으로 바뀝니다. position 모드는 400 그대로입니다.
+
+사이트 미션: 약 100(100.19)입니다. drive의 gain이 이기고 내가 보낸 20은 아무것도 바꾸지 못합니다.
+
+</details>

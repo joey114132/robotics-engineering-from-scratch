@@ -21,60 +21,84 @@ A gentle push slows the arm. A strong push, a light arm or a long wait means the
 
 ## The Problem
 
-A robot joint shakes, so you turn up the brake, and now it buzzes. The controller reads the speed once per step and holds its push, so the brake keeps pushing against a speed that is already one step old.
+A robot joint shakes, so you turn up the brake, and now it buzzes. The controller reads the speed once per step and holds its push, so the brake keeps pushing against a speed one step old.
 
 ## The Concept
 
-A controller acts in steps, and that delay can turn a brake into a shove.
+Inertia 0.02, brake `kd` 30, a step of 0.001 s, speed 1:
+
+```text
+push   = -30 x 1 = -30
+change = -30 x 0.001 / 0.02 = -1.5
+new speed = 1 - 1.5 = -0.5
+```
+
+The brake removed 1.5 times the speed, so the arm now moves backward. That 1.5 is `r`.
 
 ![Stale velocity](../assets/diagram-stale-command.png)
 
-*The push uses the speed from the start of the step.*
+*Blue: read the speed. Purple: compute the push. Yellow: hold it. Red: the speed has already changed.*
 
-The key number, `r`, is how much of the speed one step of braking removes. Below one, the speed shrinks smoothly. Between one and two it flips sign each step but still shrinks, which is the buzzing. Above two it grows.
+Each step multiplies the speed by 1 - r:
+
+```text
+kd   r     speed, step by step
+10   0.5   1   0.5   0.25   smooth
+20   1     1   0     0      stops at once
+30   1.5   1  -0.5   0.25   buzzes
+50   2.5   1  -1.5   2.25   blows up
+```
 
 ![Three zones of r](../assets/diagram-r-zones.png)
 
-*Three zones: smooth, buzzing, blowing up.*
+*Green: smooth, `r` up to 1. Yellow: the sign flips but the speed shrinks. Red: it grows, from 2 up.*
 
 ![Speed per tick](../assets/fig-r-response.png)
 
-*In the buzzing zone the sign flips but the swings shrink.*
+*Left: blue (0.5) fades, gray (1) stops, orange (1.5) and pink (1.9) flip. Right: in the blue band the speed shrinks.*
+
+A light joint has a bigger `r` and buzzes first.
 
 [![Two arms](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Same brake: the light arm buzzes, the heavy one glides.*
+*Same brake. The lighter arm (blue) buzzes. The green arm carries a weight (amber) and glides.*
 
 <details><summary>The math (optional)</summary>
 
-Here `J` is inertia, not the Jacobian. Hold the torque `-kd * v` for one tick `dt` on inertia `J`: `v+ = v * (1 - r)` with `r = dt * kd / J`. Smooth for `r <= 1` (exactly 1 gives zero speed), chatter for `1 < r < 2`, divergent above 2. With `J = 0.02`, `dt = 0.001`, `kd = 30`: `r = 1.5`, speeds 1, -0.5, 0.25. Tripling `J` gives `r = 0.5`: 1, 0.5, 0.25. At that `J` and `dt` the limits are `kd = 20` and `40`.
+`v+ = v (1 - r)` with `r = dt kd / J`, where `J` is inertia, not the Jacobian. The limits are `kd = J / dt` (smooth) and `2 J / dt` (stable): here 20 and 40.
 
 </details>
 
 ## Build It
 
-`step_damper` applies one step of braking, and `classify` says smooth, chatter (buzzing) or divergent (blowing up).
-
 ```python
-def step_damper(v, J, kd, dt):
-    return v * (1.0 - dt * kd / J)
+def step_damper(v: float, J: float, kd: float, dt: float) -> float:   # step_damper(1, 0.02, 30, 0.001) gives -0.5
+    return v * (1.0 - dt * kd / J)   # the same as v - r * v
 
-def classify(J, kd, dt):
+def simulate_damper(v0: float, J: float, kd: float, dt: float, n: int) -> list[float]:   # 1, -0.5, 0.25, -0.125 ...
+    v = [v0]
+    for _ in range(n):
+        v.append(step_damper(v[-1], J, kd, dt))
+    return v
+
+def classify(J: float, kd: float, dt: float) -> str:   # kd 10: "smooth"   kd 30: "chatter"   kd 50: "divergent"
     r = dt * kd / J
-    return "smooth" if r <= 1 else "chatter" if r < 2 else "divergent"
+    if r <= 1.0 + 1e-9:   # 1e-9: a tiny allowance for rounding
+        return "smooth"
+    if r < 2.0:
+        return "chatter"
+    return "divergent"
 ```
-
-Tests check both sides of each boundary.
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/03-dynamics-and-control/01-the-sampling-limit -q
-python3 phases/03-dynamics-and-control/01-the-sampling-limit/code/figure.py
+python3 phases/03-dynamics-and-control/01-the-sampling-limit/code/main.py
 ```
 
 ## Use It
 
-Many motor controllers run a second, much faster loop inside. Damping computed there raises this limit: recompute `r` with that loop's period. Otherwise lower `kd`, raise the loop rate, or cap `kd` using the lightest pose.
+Many motor drives run a faster loop inside. Damping there has a smaller `dt`, so `r` drops. Otherwise lower `kd` or shorten `dt`.
 
 ## Ship It
 
@@ -82,6 +106,16 @@ Many motor controllers run a second, much faster loop inside. Damping computed t
 
 ## Exercises
 
-1. Change `kd` until `classify` says chatter, then divergent.
-2. Make the joint heavier and see the limits move.
-3. Add one step of delay and see where the limits go.
+1. The joint gets three times heavier: inertia 0.06, `kd` 30, step 0.001 s. What is `r`, and does it buzz?
+2. A light wrist has inertia 0.001 and the step is 0.001 s. What is the largest `kd` that never flips the sign?
+3. In `code/main.py`, change `(10, 30, 50)` to `(40,)`. What does the speed do?
+
+<details><summary>Answers</summary>
+
+1. 30 x 0.001 / 0.06 = 0.5. No: 1, 0.5, 0.25.
+2. `r` = 1 gives `kd` = 0.001 / 0.001 = 1.
+3. `r` = 2, so it flips between 1 and -1 forever. The code calls that divergent because it never fades. Put the numbers back afterwards.
+
+Site mission: `r` = 25 x 0.001 / 0.02 = 1.25, so the speed after one step is 1 - 1.25 = -0.25.
+
+</details>

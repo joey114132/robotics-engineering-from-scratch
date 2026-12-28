@@ -1,12 +1,12 @@
 {
   "en": {
     "hook": "Every turn can be written two ways, plus and minus. Pick the wrong one and my wrist takes the long way round.",
-    "mission": "Flip the sign of the target and see how far the wrist swings. In `code/main.py` delete the minus in front of `quat_from_axis_angle([0, 0, 1], 0.1)`. Predict both swept angles, then run `python3 phases/01-math-foundations/03-axis-angle-and-quaternions/code/main.py`.",
+    "mission": "The target is a turn of 1 radian, but it arrives with all its signs flipped. A full turn is 6.28 radians. How far does the wrist turn without the sign check, and with it? Work it out, then run `(cd phases/01-math-foundations/03-axis-angle-and-quaternions/code && python3 -c \"from main import *; q0 = quat_from_axis_angle([0, 0, 1], 0); q1 = -quat_from_axis_angle([0, 0, 1], 1.0); print(round(path_angle(q0, q1, fix=False), 2), round(path_angle(q0, q1), 2))\")`. It prints without, then with.",
     "clip": "The same small correction is sent to two wrists, but the target arrives with its sign flipped. The blue wrist ignores the flip and swings the long way, 354.3 degrees. The green wrist fixes the sign first and turns only 5.7 degrees. The amber dots trace the fingertip, and the see-through gripper is the target."
   },
   "ko": {
     "hook": "모든 회전은 부호만 모두 반대인 숫자 두 벌로 적을 수 있어요. 잘못 고르면 제 손목은 먼 길로 돌아가요.",
-    "mission": "목표의 부호를 뒤집으면 손목이 얼마나 도는지 봅니다. `code/main.py`에서 `quat_from_axis_angle([0, 0, 1], 0.1)` 앞의 마이너스를 지우세요. 손목이 쓸고 지나가는 각도 두 개를 예측한 다음 `python3 phases/01-math-foundations/03-axis-angle-and-quaternions/code/main.py`를 실행하세요.",
+    "mission": "목표는 1 radian 회전인데 부호가 모두 뒤집힌 채 도착합니다. 한 바퀴는 6.28 radian입니다. 부호를 확인하지 않으면 손목이 얼마나 돌고 확인하면 얼마나 돌까요? 먼저 계산하고 `(cd phases/01-math-foundations/03-axis-angle-and-quaternions/code && python3 -c \"from main import *; q0 = quat_from_axis_angle([0, 0, 1], 0); q1 = -quat_from_axis_angle([0, 0, 1], 1.0); print(round(path_angle(q0, q1, fix=False), 2), round(path_angle(q0, q1), 2))\")`를 실행해 확인하세요. 확인하지 않을 때와 확인할 때가 차례로 나옵니다.",
     "clip": "같은 작은 보정 명령을 손목 두 개에 보내는데 목표는 부호가 뒤집힌 채 도착합니다. 파란 손목은 뒤집힘을 무시하고 먼 길로 354.3도를 돕니다. 초록 손목은 부호를 먼저 고쳐서 5.7도만 돕니다. 주황 점은 손가락 끝의 경로이고 투명한 gripper는 목표 자세입니다."
   },
   "toy": null,

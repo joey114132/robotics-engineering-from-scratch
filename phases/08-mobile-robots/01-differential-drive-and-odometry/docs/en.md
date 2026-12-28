@@ -26,48 +26,73 @@ A robot drives a square. Its record says it is back at the start, but a tape mea
 
 ## The Concept
 
-A robot that trusts a wrong position makes every later plan wrong too.
+Wheels with a radius of 0.05 m stand 0.3 m apart. The left spins at 10 rad/s, the right at 14:
 
-It counts how much each wheel turned. Equal turns mean a straight line. A faster wheel makes it curve toward the slower side. Turning speed is `r (right - left) / b`, using wheel spin speeds.
+```text
+left:     0.05 x 10 = 0.5 m/s
+right:    0.05 x 14 = 0.7 m/s
+
+forward:  (0.5 + 0.7) / 2   = 0.6 m/s
+turn:     (0.7 - 0.5) / 0.3 = 0.67 rad/s
+```
+
+So the robot curves left. Add this up step by step and you have odometry.
 
 ![Wheel speeds to pose](../assets/diagram-wheels-to-pose.png)
 
-*Wheel speeds in, forward speed and turn out.*
+*Blue: wheel speeds. Purple: the calculation, added up. Green: position and heading.*
 
 [![Two rovers](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue drives straight. Green curves left because its right wheel turns faster.*
+*Blue: equal wheel speeds. Green: a faster right wheel.*
 
-With slightly wrong settings, the record still shows a closed loop. In reality the wheels are farther apart than the settings say, so every turn is a little too small and the four sides no longer cancel.
+Now the wheels really stand 2% farther apart than the program thinks:
+
+```text
+real turn:   90 / 1.02 = 88.2 degrees
+too little:  1.8 degrees at every corner
+```
+
+After a 2 m square the robot stands 0.18 m from the start. Its own record uses the same wrong number, so only a tape measure shows it.
 
 ![One hidden gap](../assets/diagram-two-errors.png)
 
-*Same mistake in notebook and commands, so the loop looks closed. Find the gap.*
+*Yellow: a setting 1% off. Red: the result, a gap of 0.089 m.*
 
 ![Odometry drift](../assets/fig-odometry-drift.png)
 
-*Gray is what the robot believes. Orange is where it really went.*
+*Left: what the robot believes (grey dashes) and where it went (orange). Right: the gap for a wrong spacing (blue) and radius (orange).*
 
 <details><summary>The math (optional)</summary>
 
-`r` is the wheel radius and `b` the distance between the wheels. Forward speed is `v = r (wr + wl) / 2` and turn rate is `w = r (wr - wl) / b`. With `r = 0.05 m`, `b = 0.30 m` and wheels at 10 and 14 rad/s, `v = 0.6 m/s`, `w = 0.67 rad/s` and the circle has radius `v / w = 0.9 m`. On the code's 2 m square, a real `b` that is 2% larger gives 88.2° turns instead of 90° and a 0.18 m gap at the start. The gap is `L |1 + e^(ia) + e^(2ia) + e^(3ia)|` (tested), where `L` is a side and `a` the turn angle.
+Forward speed is `v = r (wr + wl) / 2`, turn rate `w = r (wr - wl) / b`. The curve has radius `v / w`, here 0.9 m. With side `L` and turn angle `a` the gap is `L |1 + e^(ia) + e^(2ia) + e^(3ia)|`, which is 0 for 90 degrees.
 
 </details>
 
 ## Build It
 
 ```python
+# wheels_to_twist(10, 14, 0.05, 0.3) -> (0.6, 0.67)       forward m/s, turn rad/s
 def wheels_to_twist(wl, wr, r, b):
     return r * (wr + wl) / 2, r * (wr - wl) / b
 
+# twist_to_wheels(0.6, 0, 0.05, 0.3) -> (12, 12)          the other way round
+def twist_to_wheels(v, w, r, b):
+    return (v - w * b / 2) / r, (v + w * b / 2) / r
+
+# 100 steps of 0.01 s at 12 rad/s on both wheels -> ends at (0.6, 0), heading 0
 def dead_reckon(wl, wr, dt, r, b, pose0=(0.0, 0.0, 0.0)):
     v, w = wheels_to_twist(np.asarray(wl, float), np.asarray(wr, float), r, b)
     dth = w * dt
-    step = v * dt * np.sinc(dth / (2 * np.pi))  # chord of the arc
-    th = pose0[2] + np.cumsum(dth) - dth / 2
-```
+    step = v * dt * np.sinc(dth / (2 * np.pi))      # straight distance across a small curve
+    th = pose0[2] + np.cumsum(dth) - dth / 2        # heading in the middle of each step
+    xy = np.array(pose0[:2]) + np.cumsum(np.stack([step * np.cos(th), step * np.sin(th)], 1), axis=0)
+    return np.vstack([pose0, np.column_stack([xy, pose0[2] + np.cumsum(dth)])])
 
-`square_wheels()` plans the square. `closure_error()` replays it with other settings.
+# how far from the start a closed loop ends with these r and b
+def closure_error(wl, wr, dt, r, b):
+    return float(np.linalg.norm(dead_reckon(wl, wr, dt, r, b)[-1, :2]))
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -87,20 +112,16 @@ Sources: control.ros.org, diff_drive_controller user doc (jazzy), opened 2026-11
 
 ## Exercises
 
-1. Speed the right wheel up 1% and watch a straight line bend. Add inside the last block of `main.py`:
+1. Both wheels of this robot spin at 12 rad/s. What are its speed and turn?
+2. The same with wheels 0.4 m apart, at 10 and 14 rad/s?
+3. In `code/main.py` change `R * 1.01` to `R * 1.02`. How large is the gap in the radius row now?
 
-   ```python
-   print(dead_reckon(np.full(1000, 10.0), np.full(1000, 10.1), DT, R, B)[-1])
-   ```
-2. Swap the wheels to drive the other way:
+<details><summary>Answers</summary>
 
-   ```python
-   print(dead_reckon(wl, wr, DT, R, B * 1.01)[-1, :2])
-   print(dead_reckon(wr, wl, DT, R, B * 1.01)[-1, :2])
-   ```
-3. Slip the right wheel for one second. Compare with the track and radius rows:
+1. 0.05 x 12 = 0.6 m/s, and it does not turn.
+2. Still 0.6 m/s, but the turn is 0.2 / 0.4 = 0.5 rad/s. The spacing changes only the turn.
+3. 0.178 m, twice the 0.089 m before.
 
-   ```python
-   wr[:100] *= 0.9
-   print(closure_error(wl, wr, DT, R, B))
-   ```
+Site mission: 0.177 m, also about twice as much. Twice the error, twice the gap.
+
+</details>

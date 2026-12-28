@@ -23,45 +23,72 @@ You tell a robot's hand to move gently straight outward. Near full stretch, the 
 
 ## The Concept
 
-A fully straight arm cannot move its hand along its own length, however fast the elbow turns.
+[![Two arrows merge](../assets/clip-example.jpg)](../assets/clip-example.mp4)
+
+*Where the hand goes when the shoulder turns (amber) or the elbow turns (blue). At full stretch both point sideways.*
+
+Let `s` say how far the hand moves outward for one unit of joint turn. You want 0.1 m/s.
+
+```text
+plain: joint speed = 0.1 / s
+arm bent,      s = 0.5    0.1 / 0.5  = 0.2
+near straight, s = 0.01   0.1 / 0.01 = 10
+straight,      s = 0      no answer
+```
 
 ![The chain of events](../assets/diagram-chain.png)
 
-*As the elbow straightens, the hand loses a direction.*
+*Follow the numbers. Yellow: the elbow straightens. Purple: a score shrinks to 0. Red: a direction is lost, speeds explode, the hand leaves the path.*
 
-[![Two arrows merge](../assets/clip-example.jpg)](../assets/clip-example.mp4)
+That score, `det J`, warns you early. It is 0 when the arm is straight or folded.
 
-*Where the hand goes when the shoulder, or the elbow, turns. At full stretch the two line up.*
+```text
+0.5 x 0.4 x sin(elbow)
+90 degrees    0.2 x 1   = 0.2   best
+30 degrees    0.2 x 0.5 = 0.1
+0 or 180      0.2 x 0   = 0
+```
 
-That happens when `det J = L1 L2 sin q2` is 0: elbow straight or folded.
+Damping adds a small number, `lam`, that stops the division from exploding.
 
-The cure is damping: give up the direction you cannot have, so the hand almost stops that way. Joint speed then stays at or below `|v| / (2 lam)`: hand speed over twice the damping.
+```text
+damped: joint speed
+      = 0.1 x s / (s x s + lam x lam)
+lam = 0.05, s = 0.01
+0.001 / (0.0001 + 0.0025) = 0.38, not 10
+hand: 0.01 x 0.38 = 0.004 m/s, not 0.1
+
+cap: 0.1 / (2 x lam) = 0.1 / 0.1 = 1
+```
+
+The price: the hand almost stops in the lost direction.
 
 ![Damped least squares](../assets/diagram-damping.png)
 
-*Speed can no longer pass a fixed limit.*
+*Red: plain, no limit. Green: damped, under the cap.*
 
 ![Joint speed and tip error](../assets/fig-speed-blowup.png)
 
-*Without damping the speed explodes. With it, the error reaches 100% when straight: the hand stops.*
+*Straight is at the left. Orange: plain. Blue: damped, `lam` 0.05 (solid) and 0.15 (dashed). Left: joint speed. Right: hand error, 100% when it stops.*
 
 <details><summary>The math (optional)</summary>
 
-The determinant `det J` is one number that is 0 when a table loses a direction; here `det J = L1 L2 sin q2`, zero when fully straight or folded (Craig, Ch. 5, Sec. 5.8). Manipulability is `sqrt(det(J J^T))` and peaks at a right-angle elbow. A singular value says how much a table stretches one direction. At `q2 = 1.4` rad `det J = 0.5 * 0.4 * sin 1.4 = 0.20`. Damped least squares adds `lam^2 I` inside the inverse, so speed is at most `|v| / (2 lam)`. Solid curves use lam = 0.05, dashed 0.15. The command is 0.1 m/s.
+`det J = L1 L2 sin q2` (Craig, ch. 5, sec. 5.8). Manipulability is `sqrt(det(J J^T))`, here the size of `det J`. `s` is a singular value: how much `J` stretches one direction. The damped formula is largest at `s = lam`, which gives the cap `|v| / (2 lam)`.
 
 </details>
 
 ## Build It
 
-`solve(J, v, lam)` takes the Jacobian `J` and the wanted hand motion `v`. It gives the plain answer when `lam` is zero and the damped answer otherwise.
-
 ```python
-def solve(J, v, lam):
-    if lam == 0.0: return np.linalg.solve(J, v)            # plain inverse
-    return J.T @ np.linalg.solve(J @ J.T + lam**2 * np.eye(len(v)), v)
-```
+def manipulability(J):   # elbow at 90 degrees gives 0.2, a straight arm gives 0
+    return float(np.sqrt(max(np.linalg.det(J @ J.T), 0.0)))
 
-Small `lam` follows the command closely but moves fast; large `lam` moves gently and lags.
+def solve(J, v, lam):   # solve([[0.01]], [0.1], 0.0) gives 10.  solve([[0.01]], [0.1], 0.05) gives 0.38
+    J, v = np.asarray(J, float), np.asarray(v, float)
+    if lam == 0.0:
+        return np.linalg.solve(J, v)   # plain division
+    return J.T @ np.linalg.solve(J @ J.T + lam**2 * np.eye(len(v)), v)   # damped: never above |v| / (2 lam)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -71,7 +98,7 @@ python3 phases/02-manipulator-kinematics/04-singularities/code/main.py
 
 ## Use It
 
-Robot libraries have their own versions of this safeguard; compare one with `solve` near `q2 = 0.01`.
+Compare a robot library's safeguard with `solve` near an elbow angle of 0.01 radians.
 
 ## Ship It
 
@@ -79,6 +106,16 @@ Robot libraries have their own versions of this safeguard; compare one with `sol
 
 ## Exercises
 
-1. Run `solve` with `lam = 0` near the straight pose and watch the speeds.
-2. Try `lam` of 0.05 and 0.15.
-3. Fold the arm and see the same trouble.
+1. `s` is 0.002 and you want 0.1 m/s. What joint speed does the plain way ask for?
+2. What is the cap with `lam` = 0.1? Does the hand follow more or less closely than with 0.05?
+3. In `code/main.py`, change `(0.5, 0.1, 0.02, 0.005)` to `(3.0, 3.1, 3.14)`. The arm folds up. What happens to the plain speed?
+
+<details><summary>Answers</summary>
+
+1. 0.1 / 0.002 = 50 radians per second.
+2. 0.1 / (2 x 0.1) = 0.5. Less closely: a lower cap gives up more of the command.
+3. It explodes again: 1.45, 4.95, then 129.44. The damped speed stays under 1. Put the numbers back afterwards.
+
+Site mission: it falls, from 0.04 to 0.00. The hand gives up nearly all of its outward motion.
+
+</details>

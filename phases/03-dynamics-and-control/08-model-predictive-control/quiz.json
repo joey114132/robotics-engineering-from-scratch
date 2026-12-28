@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "Your toy car's command is clipped to the brake's torque limit and the car overshoots the stop line. Why?",
-  "options": [
-   "Clipping adds a one-step delay to every command",
-   "The controller never knew about the limit",
-   "kp is too low to hold the car at the line"
-  ],
-  "answer": 1,
-  "explanation": "A gain computed without the limit assumes it can brake at full strength, so it brakes too late and the car overshoots the line."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "A toy car replans at every step. What does MPC apply from each plan?",
-  "options": [
-   "The last input, at the very end of the plan",
-   "The whole input sequence, one input per step",
-   "Only the first input, then it plans again"
-  ],
-  "answer": 2,
-  "explanation": "MPC does not use the whole plan. It applies the first input only and rebuilds the plan at the next step from the new measurement."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "In the stacked form X = Phi x0 + Gam U, what is U?",
-  "options": [
-   "The stacked inputs over the horizon",
-   "The stacked states over the horizon",
-   "The stacked cost weights for each step"
-  ],
-  "answer": 0,
-  "explanation": "U is the stack of the inputs the car will apply. Stacking them makes the cost a quadratic in U and the limit a box on U."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "The input limit is a box on U. How is it enforced here?",
-  "options": [
-   "Add a penalty term that grows when an input is large",
-   "Clip back into the box after every gradient step",
-   "Stop the gradient loop once one input hits the limit"
-  ],
-  "answer": 1,
-  "explanation": "Clipping after every gradient step keeps the result exactly inside the limit. A penalty cannot forbid a large input, and stopping early leaves the plan half solved."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "You loosen the brake limit so far that it is never reached. What should MPC reproduce?",
-  "options": [
-   "The LQR action, which is just -Kx",
-   "Zero input, since no limit is active",
-   "Pushing at the limit on every step"
-  ],
-  "answer": 0,
-  "explanation": "With terminal cost P and no active limit, the plan's first input is the same -Kx that LQR gives."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "You stretch the planning horizon. What does a longer horizon cost you?",
-  "options": [
-   "More computation on every step",
-   "A larger overshoot at the line",
-   "A lower biggest allowed push"
-  ],
-  "answer": 0,
-  "explanation": "A longer horizon gives less overshoot, but the quadratic has more variables, so each solve takes longer."
- }
+  {"id": 1, "stage": "pre", "question": "Your toy car's command is clipped to the brake's torque limit and the car overshoots the stop line. Why?", "options": ["Clipping adds a one-step delay to every command", "The controller never knew about the limit", "kp is too low to hold the car at the line"], "answer": 1, "explanation": "A gain computed without the limit assumes it can brake at full strength, so it brakes too late and the car overshoots the line."},
+  {"id": 2, "stage": "check", "question": "A toy car replans at every step. What does MPC apply from each plan?", "options": ["The last input, at the very end of the plan", "The whole input sequence, one input per step", "Only the first input, then it plans again"], "answer": 2, "explanation": "MPC does not use the whole plan. It applies the first input only and rebuilds the plan at the next step from the new measurement."},
+  {"id": 3, "stage": "check", "question": "In the stacked form X = Phi x0 + Gam U, what is U?", "options": ["The stacked inputs over the horizon", "The stacked states over the horizon", "The stacked cost weights for each step"], "answer": 0, "explanation": "U is the stack of the inputs the car will apply. Stacking them makes the cost a quadratic in U and the limit a box on U."},
+  {"id": 4, "stage": "check", "question": "The input limit is a box on U. How is it enforced here?", "options": ["Add a penalty term that grows when an input is large", "Clip back into the box after every gradient step", "Stop the gradient loop once one input hits the limit"], "answer": 1, "explanation": "Clipping after every gradient step keeps the result exactly inside the limit. A penalty cannot forbid a large input, and stopping early leaves the plan half solved."},
+  {"id": 5, "stage": "post", "question": "You loosen the brake limit so far that it is never reached. What should MPC reproduce?", "options": ["Pushing at the limit on every step", "Zero input, since no limit is active", "The LQR action, which is just -Kx"], "answer": 2, "explanation": "With terminal cost P and no active limit, the plan's first input is the same -Kx that LQR gives."},
+  {"id": 6, "stage": "post", "question": "You stretch the planning horizon. What does a longer horizon cost you?", "options": ["More computation on every step", "A larger overshoot at the line", "A lower biggest allowed push"], "answer": 0, "explanation": "A longer horizon gives less overshoot, but the quadratic has more variables, so each solve takes longer."}
 ]

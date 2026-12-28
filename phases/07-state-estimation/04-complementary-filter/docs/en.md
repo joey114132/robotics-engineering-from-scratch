@@ -22,57 +22,85 @@ A robot must balance upright. Tilt from its accelerometer alone jitters, so the 
 
 ## The Concept
 
-A balancing robot needs a tilt that is smooth and still right after minutes.
+The last tilt was 0.10 rad. Now 0.01 s has passed. The gyro says 0.5 rad/s, the accelerometer says the tilt is 0.20. With `tau` = 0.4 s:
+
+```text
+gyro's share = 0.4 / (0.4 + 0.01) = 0.976
+accelerometer's share = 1 - 0.976 = 0.024
+
+gyro path = 0.10 + 0.5 x 0.01 = 0.105
+new tilt = 0.976 x 0.105 + 0.024 x 0.20
+         = 0.107
+```
+
+Each step mostly follows the gyro. The accelerometer's small pulls add up and stop the drift.
 
 ![Two sensors](../assets/diagram-comp-split.png)
 
-*Fast changes come from the gyro, the slow average from the accelerometer.*
+*Yellow: the sensors. Purple: the gyro's fast changes and the accelerometer's slow average. Green: the tilt.*
 
-One setting, the time constant, decides how long the gyro is trusted before the accelerometer takes over. At every speed of change their two shares add up to 1, so a true tilt passes unchanged.
+How long to trust the gyro? Gyro error 0.01 rad/s leaves a lean, jitter 0.05 rad a shake (rad, 0.01 s steps):
 
-![Estimates and crossover](../assets/fig-tilt-estimates.png)
+```text
+tau       lean     shake
+0.05 s    0.0005   0.015
+0.4 s     0.004    0.0056
+2 s       0.02     0.0025
+```
 
-*Left: the combined tilt sits on the truth. Right: the crossover separates where each sensor is trusted.*
-
-A long `tau` lets drift through, a short one lets jitter through. The sensors count equally at `1 / (2 pi tau)` Hz. A gyro bias `b` leaves a steady tilt error of `tau * b`. A best value lies between.
+The middle is best.
 
 ![Tuning tau](../assets/diagram-comp-tau.png)
 
-*Small `tau` lets noise through, large `tau` lets bias through.*
-
-![Error against tau](../assets/fig-tau-tradeoff.png)
-
-*Simulation matches the predicted curve.*
+*Red: too small shakes, too large leans. Green: in between.*
 
 [![Three filters](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Left: `tau` too small, so noise shakes the board. Right: `tau` too large, so a steady lean. The middle one is closest to level. Errors are exaggerated.*
+*Blue, left: `tau` too small, the board shakes. Blue, right: too large, it leans. Green: the best one. Errors are exaggerated.*
+
+![Error against tau](../assets/fig-tau-tradeoff.png)
+
+*Blue: the calculated error, lowest at 0.40 s (green). Orange dots: the simulation.*
+
+![Estimates and crossover](../assets/fig-tilt-estimates.png)
+
+*Left: accelerometer (orange), gyro (blue), both together (green), truth (dashed). Right: each sensor's share for slow and fast changes; they cross at 0.40 Hz.*
 
 <details><summary>The math (optional)</summary>
 
-Each step, `theta = a (theta + gyro dt) + (1 - a) acc`, where `acc` is the accelerometer's tilt and `a = tau / (tau + dt)`. The accelerometer path is a low-pass (keeps the slow average) and the gyro path a high-pass (keeps fast changes). They cross at `1 / (2 pi tau)` Hz. A constant gyro bias `b` piles up to an error of `tau b`. Accelerometer noise `s` leaves variance about `s^2 dt / (2 tau)`. Minimising `(tau b)^2 + s^2 dt / (2 tau)` gives `tau^3 = s^2 dt / (4 b^2)`. With `b = 0.01 rad/s`, `s = 0.05 rad`, `dt = 0.01 s`: `tau = 2 s` leaves a bias error of 0.02 rad, `tau = 0.05 s` a noise error of 0.015 rad, and `tau = 0.40 s` only 0.004 and 0.0056, together 0.0068 rad. The crossover is then 0.40 Hz. The clip draws errors 10 times larger.
+Each step is `theta = a (theta + gyro dt) + (1 - a) acc` with `a = tau / (tau + dt)`. The two shares always add up to 1, so a true tilt passes unchanged. They are equal at `1 / (2 pi tau)` Hz. The lean is `tau b`. The best value is `tau^3 = s^2 dt / (4 b^2)`, with bias `b` and jitter `s`.
 
 </details>
 
 ## Build It
 
 ```python
+# alpha(0.4, 0.01) -> 0.976       the gyro's share. The accelerometer gets the rest, 0.024
 def alpha(tau, dt):
     return tau / (tau + dt)
 
+# last tilt 0.10, gyro 0.5 rad/s, accelerometer 0.20, tau 0.4 -> 0.107
 def complementary(gyro, acc, dt, tau, theta0=0.0):
     a, theta, out = alpha(tau, dt), np.full(gyro.shape[1], theta0, float), []
     for g, z in zip(gyro, acc):
         theta = a * (theta + g * dt) + (1 - a) * z
         out.append(theta)
     return np.array(out)
-```
 
-`alpha()` gives the blend weight and `complementary()` blends the two sensors.
+# lean and shake together: predicted_rmse(0.4, 0.01, 0.01, 0.05) -> 0.0068 rad
+def predicted_rmse(tau, dt, bias, sig_a):
+    a = alpha(tau, dt)
+    return np.sqrt((tau * bias) ** 2 + sig_a**2 * (1 - a) / (1 + a))
+
+# best_tau(0.01, 0.01, 0.05) -> 0.40 s
+def best_tau(dt, bias, sig_a):
+    return (sig_a**2 * dt / (4 * bias**2)) ** (1 / 3)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/07-state-estimation/04-complementary-filter -q
+python3 phases/07-state-estimation/04-complementary-filter/code/main.py
 ```
 
 ## Use It
@@ -87,6 +115,20 @@ Sources: imu_tools README, https://raw.githubusercontent.com/CCNYRoboticsLab/imu
 
 ## Exercises
 
-1. Try a few time constants and pick the best by eye.
-2. Halve the accelerometer noise and see where the best value moves.
-3. Think: shaking also pushes the accelerometer. Should `tau` be larger or smaller?
+1. `tau` is 0.09 s and a step is 0.01 s. What is the gyro's share?
+2. The gyro's steady error is 0.02 rad/s and `tau` is 0.5 s. How large is the lean? What if you halve `tau`?
+3. This prints the best `tau` for a jitter of `0.05` rad. Change it to `0.1`.
+
+```bash
+(cd phases/07-state-estimation/04-complementary-filter/code && python3 -c "from main import *; print(round(best_tau(0.01, 0.01, 0.05), 2))")
+```
+
+<details><summary>Answers</summary>
+
+1. 0.09 / 0.10 = 0.9.
+2. 0.5 x 0.02 = 0.01 rad, then 0.005. But the board shakes more.
+3. From 0.4 to 0.63 s. A shakier accelerometer gets less trust.
+
+Site mission: no. The error rises from 0.0068 to 0.0151 rad, because more jitter gets through.
+
+</details>

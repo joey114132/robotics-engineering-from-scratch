@@ -5,7 +5,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | Term | Meaning | Lesson |
 |---|---|---|
 | **A-star** | Dijkstra plus a guess of the steps still to go, so it heads toward the goal. | [09-05](phases/09-motion-planning/05-grid-search-dijkstra-to-astar/docs/en.md) |
-| **Acceleration** | how much the speed changes in one second. | [00-06](phases/00-start-here/06-time-steps/docs/en.md) |
+| **Acceleration** | how much the speed changes in one second. Gravity adds 9.81 metres per second to a falling ball every second. | [00-06](phases/00-start-here/06-time-steps/docs/en.md) |
 | **Accelerometer** | measures push (acceleration), and also feels gravity. | [07-03](phases/07-state-estimation/03-imu-integration-and-drift/docs/en.md) |
 | **Action** | what the robot does next. Here it is a driving direction. | [13-01](phases/13-learning-for-robots/01-imitation-from-demonstrations/docs/en.md) |
 | **Action chunk** | the next few actions, chosen together. | [13-06](phases/13-learning-for-robots/06-multimodal-demos-and-action-chunks/docs/en.md) |
@@ -14,10 +14,11 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Admittance layer** | code that measures a push and moves the target so the joint acts soft. | [04-02](phases/04-actuators-and-sensors/02-torque-vs-position-modes/docs/en.md) |
 | **Agreement speed (`lambda2`)** | one number, read off the neighbour table, that sets how fast the robots agree. | [14-02](phases/14-multi-robot-and-swarms/02-consensus/docs/en.md) |
 | **Angle** | how much something has turned from its starting direction. | [00-03](phases/00-start-here/03-angles-and-radians/docs/en.md) |
-| **Array shape** | how many rows and columns an array has, such as 5 rows by 3 columns. | [00-07](phases/00-start-here/07-python-env-and-numpy/docs/en.md) |
+| **Array shape** | how many rows and columns a grid of numbers has. Five points with x, y and z make 5 rows by 3 columns. | [00-07](phases/00-start-here/07-python-env-and-numpy/docs/en.md) |
 | **Assignment** | a one-to-one pairing of robots and jobs. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/en.md) |
-| **At sign (`@`)** | the symbol numpy uses to multiply a table by a point. | [00-05](phases/00-start-here/05-turning-a-point/docs/en.md) |
+| **At sign (`@`)** | the symbol that multiplies a table by a point in numpy, a Python add-on for tables of numbers. | [00-05](phases/00-start-here/05-turning-a-point/docs/en.md) |
 | **Attitude** | how the drone is tilted in space. | [10-04](phases/10-legged-and-aerial/04-cascaded-attitude-control/docs/en.md) |
+| **Axis-angle** | a turn written as the line to turn about (the axis) and how far to turn. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
 | **Back-EMF** | the voltage a spinning motor makes against its own supply. It weakens the push. | [04-01](phases/04-actuators-and-sensors/01-motor-and-gearbox/docs/en.md) |
 | **Baseline** | an average subtracted from the score so good moves stand out. | [13-03](phases/13-learning-for-robots/03-policy-gradients/docs/en.md) |
 | **Behaviour cloning** | training a policy to copy an expert's actions at recorded spots. | [13-02](phases/13-learning-for-robots/02-behaviour-cloning-pitfalls/docs/en.md) |
@@ -30,7 +31,6 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Callback** | the function that handles each arriving message. | [05-01](phases/05-robot-software/01-publish-subscribe-and-qos-mismatch/docs/en.md) |
 | **Callback group** | a set of callbacks with one shared rule about running together, such as never at the same time. | [05-02](phases/05-robot-software/02-executors-and-callbacks/docs/en.md) |
 | **Capture point** | the spot where placing the foot stops the fall. | [10-01](phases/10-legged-and-aerial/01-inverted-pendulum-and-zmp/docs/en.md) |
-| **Cartesian space** | ordinary x, y, z positions, as opposed to joint angles. | [01-02](phases/01-math-foundations/02-forward-kinematics/docs/en.md) |
 | **Cascade** | two loops, an angle loop outside that commands a turning speed to a rate loop inside. | [10-04](phases/10-legged-and-aerial/04-cascaded-attitude-control/docs/en.md) |
 | **Chamfer** | a slanted hole edge that guides the peg in. | [11-04](phases/11-contact-and-manipulation/04-compliance-in-assembly/docs/en.md) |
 | **Clamp** | cut a value back to the allowed range. | [02-05](phases/02-manipulator-kinematics/05-numerical-inverse-kinematics/docs/en.md) |
@@ -46,16 +46,17 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Control loop** | code that repeats at a fixed rate to read sensors, compute and command the motors. | [05-03](phases/05-robot-software/03-control-loop-jitter/docs/en.md) |
 | **Control tick** | one step of the program that drives the motor; here 0.002 s. | [09-01](phases/09-motion-planning/01-trajectory-profiles/docs/en.md) |
 | **Controller** | the layer that turns the path into motor commands. | [15-03](phases/15-safety-and-deployment/03-limits-at-every-layer/docs/en.md) |
-| **Convention** | an agreed rule for reading a table; two conventions can read the same numbers differently. | [02-01](phases/02-manipulator-kinematics/01-dh-vs-urdf-origins/docs/en.md) |
+| **Convention** | an agreed rule for reading a table. Two conventions can read the same numbers differently. | [02-01](phases/02-manipulator-kinematics/01-dh-vs-urdf-origins/docs/en.md) |
 | **Converged** | the error has fallen below the tolerance, here one millionth of a metre. | [02-05](phases/02-manipulator-kinematics/05-numerical-inverse-kinematics/docs/en.md) |
 | **Convex hull** | the tight wrapping around a set of points. | [11-03](phases/11-contact-and-manipulation/03-grasp-quality/docs/en.md) |
 | **Coordinates** | the numbers that name a point: how far across and how far up. | [00-02](phases/00-start-here/02-points-as-numbers/docs/en.md) |
 | **Coriolis torque** | the pull links exert on each other when they swing fast. | [03-05](phases/03-dynamics-and-control/05-computed-torque/docs/en.md) |
-| **cos and sin** | two calculator buttons that turn an angle into "how far across" and "how far up" for a bar of length one. | [00-04](phases/00-start-here/04-joints-and-links/docs/en.md) |
+| **cos and sin** | for a bar of length 1 at some angle, cos is how far across its tip is and sin is how far up. | [00-04](phases/00-start-here/04-joints-and-links/docs/en.md) |
 | **Cost** | a score for how bad a plan is. | [03-08](phases/03-dynamics-and-control/08-model-predictive-control/docs/en.md) |
 | **Cost matrix `C`** | a table of how far each robot is from each job. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/en.md) |
 | **Cost weights** | numbers saying how much error hurts and how much effort hurts. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/en.md) |
 | **Count** | one step an encoder reports, here one slot edge passing the reader. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/en.md) |
+| **Counter-clockwise** | turning against the hands of a clock. A positive angle turns this way, and a minus sign turns the other way. | [00-05](phases/00-start-here/05-turning-a-point/docs/en.md) |
 | **Counterexample** | one state where the slope is positive, so this energy-like number fails the test. Another number might still work. | [03-09](phases/03-dynamics-and-control/09-lyapunov-stability/docs/en.md) |
 | **Covariance (`P`)** | how unsure the estimate is: the spread squared. A reading shrinks it by an amount the noise sizes set, not the number read. | [07-02](phases/07-state-estimation/02-kalman-filter/docs/en.md) |
 | **CPR** | counts per revolution, the number of steps in one full turn. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/en.md) |
@@ -84,7 +85,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Discount (gamma)** | a number below one that makes later rewards count a little less. | [13-05](phases/13-learning-for-robots/05-mdps-and-value-iteration/docs/en.md) |
 | **Distance** | the length of the straight line between two points. | [00-02](phases/00-start-here/02-points-as-numbers/docs/en.md) |
 | **Domain randomisation** | tuning a controller across many simulated robots whose numbers are randomly changed. | [12-04](phases/12-simulation-and-sim-to-real/04-domain-randomisation/docs/en.md) |
-| **Dot product** | multiply matching numbers of two quaternions and add them up. Negative means the smooth turn between them would take the long way round. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
+| **Dot product** | multiply the matching numbers of two quaternions and add the results. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
 | **Double integrator** | a car steered by acceleration; position changes by speed, speed by push. | [03-06](phases/03-dynamics-and-control/06-lqr/docs/en.md) |
 | **Drag (`b`)** | a push-back that grows with speed. | [12-03](phases/12-simulation-and-sim-to-real/03-system-identification/docs/en.md) |
 | **Drift** | a slow error that builds up as rounded numbers are multiplied many times. | [01-01](phases/01-math-foundations/01-rotations-and-se3/docs/en.md) |
@@ -97,12 +98,13 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Energy drift** | a simulated crate or pendulum gaining bounce or swing that it should not have. | [12-02](phases/12-simulation-and-sim-to-real/02-timestep-and-solver/docs/en.md) |
 | **Entropy** | a score of doubt, high when all places look equally likely. | [07-01](phases/07-state-estimation/01-bayes-filter/docs/en.md) |
 | **Epsilon** | how far the grasp is from failing; zero means it fails. | [11-03](phases/11-contact-and-manipulation/03-grasp-quality/docs/en.md) |
-| **Euler angles** | three turns applied in a fixed order, named roll, pitch and yaw. | [01-05](phases/01-math-foundations/05-euler-angles-and-gimbal-lock/docs/en.md) |
+| **Error** | how far the computer's answer is from the true one. | [00-06](phases/00-start-here/06-time-steps/docs/en.md) |
+| **Euler angles** | an orientation written as three turns in a fixed order, such as roll, then pitch, then yaw. | [01-05](phases/01-math-foundations/05-euler-angles-and-gimbal-lock/docs/en.md) |
 | **Euler rates** | how fast each ring is turning. | [01-05](phases/01-math-foundations/05-euler-angles-and-gimbal-lock/docs/en.md) |
 | **Excitation** | how varied the motion in a recording is. | [12-03](phases/12-simulation-and-sim-to-real/03-system-identification/docs/en.md) |
 | **Executor** | the part of ROS 2 that decides which ready callback runs next, and on which thread. | [05-02](phases/05-robot-software/02-executors-and-callbacks/docs/en.md) |
 | **Expanding a square** | trying that square: checking its neighbours and adding them to the search. | [09-05](phases/09-motion-planning/05-grid-search-dijkstra-to-astar/docs/en.md) |
-| **Explicit / semi-implicit Euler** | two ways to take a step. Explicit uses the old speed; semi-implicit uses the new speed. Euler is a name. | [00-08](phases/00-start-here/08-mujoco-hello-world/docs/en.md) |
+| **Explicit / semi-implicit Euler** | two ways to take a step. Explicit moves with the old speed, semi-implicit with the new speed. Euler is a person's name. | [00-08](phases/00-start-here/08-mujoco-hello-world/docs/en.md) |
 | **Extrapolate** | guess a value past the newest sample by continuing the last motion. | [05-06](phases/05-robot-software/06-transforms-at-a-time/docs/en.md) |
 | **Fake clock** | a clock the test moves forward by hand. | [15-04](phases/15-safety-and-deployment/04-testing-robot-code/docs/en.md) |
 | **Fallback** | a step that tries the steps under it in order and stops at the first success. | [05-05](phases/05-robot-software/05-behaviour-trees-and-state-machines/docs/en.md) |
@@ -118,7 +120,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Force closure** | the contacts can resist any outside push or twist. | [11-03](phases/11-contact-and-manipulation/03-grasp-quality/docs/en.md) |
 | **Force control** | moving the tool according to the measured force, not a planned position. | [11-02](phases/11-contact-and-manipulation/02-force-and-hybrid-control/docs/en.md) |
 | **Forward kinematics (FK)** | finding where the tip is from the joint angles. | [01-02](phases/01-math-foundations/02-forward-kinematics/docs/en.md) |
-| **Frame** | a set of x, y, z axes attached to something, such as a link or the room. | [00-09](phases/00-start-here/09-reading-a-urdf/docs/en.md) |
+| **Frame** | x, y and z directions attached to something. A link's frame turns with the link; the room's frame never turns. | [00-09](phases/00-start-here/09-reading-a-urdf/docs/en.md) |
 | **Friction** | rubbing that slowly drains movement. | [12-01](phases/12-simulation-and-sim-to-real/01-what-a-simulator-approximates/docs/en.md) |
 | **Friction coefficient (`mu`)** | how grippy the surfaces are. | [11-01](phases/11-contact-and-manipulation/01-contact-models/docs/en.md) |
 | **Friction cone** | the allowed combinations of normal force and sideways friction force at a contact. | [11-01](phases/11-contact-and-manipulation/01-contact-models/docs/en.md) |
@@ -273,12 +275,11 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Quadratic** | a cost shaped like a bowl, easy to minimise. | [03-08](phases/03-dynamics-and-control/08-model-predictive-control/docs/en.md) |
 | **Quadrotor** | a drone with four propellers. | [10-03](phases/10-legged-and-aerial/03-quadrotor-model/docs/en.md) |
 | **Quantisation** | rounding a smooth value to whole steps, so small changes stay invisible. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/en.md) |
-| **Quaternion** | four numbers, with squares adding up to one, that name an orientation. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
-| **Queue depth** | how many messages a subscriber keeps while it waits to read them. | [00-10](phases/00-start-here/10-ros2-in-one-page/docs/en.md) |
+| **Quaternion** | four numbers that name an orientation. Their squares add up to 1. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
+| **Queue depth** | how many unread messages the waiting line can hold. | [00-10](phases/00-start-here/10-ros2-in-one-page/docs/en.md) |
 | **Quintic** | the simplest curve whose position, speed and acceleration are all set at both ends. | [09-01](phases/09-motion-planning/01-trajectory-profiles/docs/en.md) |
 | **rad/s** | radians per second, a spin speed. One full turn is about 6.28 radians. | [08-01](phases/08-mobile-robots/01-differential-drive-and-odometry/docs/en.md) |
 | **Radian** | walk along a circle's edge as far as its radius, and you have turned 1 radian, about 57 degrees. Code uses this unit. | [00-03](phases/00-start-here/03-angles-and-radians/docs/en.md) |
-| **Radian (rad)** | an angle unit where one full turn is about 6.28. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
 | **RANSAC** | try planes from random points, keep the one with most points near it. Half bad points: 35 tries give 99% odds of a clean one. | [06-03](phases/06-perception-and-calibration/03-depth-and-point-clouds/docs/en.md) |
 | **Rate limit** | a cap on how much a command may change in one tick. | [13-04](phases/13-learning-for-robots/04-learned-policy-safety-wrapper/docs/en.md) |
 | **Ray** | the line of sight through a pixel. Every point on it lands on that pixel. | [06-01](phases/06-perception-and-calibration/01-pinhole-camera/docs/en.md) |
@@ -300,7 +301,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **ROS 2** | robot software that splits a robot into small programs that pass messages to each other. | [00-10](phases/00-start-here/10-ros2-in-one-page/docs/en.md) |
 | **Rotate** | turn a point around the origin by an angle. | [00-05](phases/00-start-here/05-turning-a-point/docs/en.md) |
 | **Rotation axis** | the line a rotation spins about. | [06-04](phases/06-perception-and-calibration/04-hand-eye-calibration/docs/en.md) |
-| **Rotation matrix** | a small table of numbers that turns a point when you multiply the two. | [00-05](phases/00-start-here/05-turning-a-point/docs/en.md) |
+| **Rotation matrix** | a table of four numbers, made from an angle, that turns a point when you multiply the two. | [00-05](phases/00-start-here/05-turning-a-point/docs/en.md) |
 | **Round trip** | the time a request takes to go out plus its reply to come back. | [05-04](phases/05-robot-software/04-time-sync-and-traces/docs/en.md) |
 | **RRT** | rapidly-exploring random tree, a method that grows branches of short steps toward random spots. | [09-02](phases/09-motion-planning/02-rrt/docs/en.md) |
 | **Rub (`c`)** | a constant push-back against the motion. | [12-03](phases/12-simulation-and-sim-to-real/03-system-identification/docs/en.md) |
@@ -322,7 +323,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Simulation** | a program that predicts motion by repeating small steps. | [00-06](phases/00-start-here/06-time-steps/docs/en.md) |
 | **Singularity** | a pose where the arm loses a direction of tip motion, such as a fully straight arm. | [02-04](phases/02-manipulator-kinematics/04-singularities/docs/en.md) |
 | **SLAM** | drawing the map and finding your place on it at the same time. | [08-03](phases/08-mobile-robots/03-occupancy-grid-and-slam-idea/docs/en.md) |
-| **Slerp** | a smooth, even-speed turn between two orientations. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
+| **Slerp** | a smooth, even-speed turn from one orientation to another. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
 | **Slope (`vdot`)** | how fast the energy-like number changes as the system moves. | [03-09](phases/03-dynamics-and-control/09-lyapunov-stability/docs/en.md) |
 | **Speed** | how far something moves in one second. | [00-06](phases/00-start-here/06-time-steps/docs/en.md) |
 | **Speed-first update** | an integrator that updates the speed first, then moves using the new speed. | [12-02](phases/12-simulation-and-sim-to-real/02-timestep-and-solver/docs/en.md) |
@@ -362,7 +363,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Tip** | the end of the arm, where the hand or tool sits. | [02-03](phases/02-manipulator-kinematics/03-jacobian-and-velocity/docs/en.md) |
 | **Tip pose** | where the end of the arm is and which way it points. | [01-02](phases/01-math-foundations/02-forward-kinematics/docs/en.md) |
 | **Tolerance** | a tiny allowed error, so rounding noise is not treated as a failure. | [02-02](phases/02-manipulator-kinematics/02-inverse-kinematics-2link/docs/en.md) |
-| **Topic** | a named stream. A program that sends into it is a publisher; a program that reads from it is a subscriber. | [00-10](phases/00-start-here/10-ros2-in-one-page/docs/en.md) |
+| **Topic** | a named stream of messages. A program that sends into it is a publisher; a program that reads from it is a subscriber. | [00-10](phases/00-start-here/10-ros2-in-one-page/docs/en.md) |
 | **Torque** | the twisting force a motor applies to a joint. | [03-01](phases/03-dynamics-and-control/01-the-sampling-limit/docs/en.md) |
 | **Torque (`tau`)** | a twisting force, such as a motor's push on a joint. | [02-03](phases/02-manipulator-kinematics/03-jacobian-and-velocity/docs/en.md) |
 | **Torque mode** | your program tells the drive how hard to twist, and the drive obeys. | [04-02](phases/04-actuators-and-sensors/02-torque-vs-position-modes/docs/en.md) |
@@ -371,13 +372,13 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Track width (`b`)** | the distance between the two wheels. | [08-01](phases/08-mobile-robots/01-differential-drive-and-odometry/docs/en.md) |
 | **Trajectory profile** | the plan of how a joint's position changes over time between two poses. | [09-01](phases/09-motion-planning/01-trajectory-profiles/docs/en.md) |
 | **Transform** | a 4x4 table of numbers holding one turn and one shift. | [00-09](phases/00-start-here/09-reading-a-urdf/docs/en.md) |
-| **Transform (`T`)** | a 4x4 matrix that stores a rotation and a shift in one table. | [01-01](phases/01-math-foundations/01-rotations-and-se3/docs/en.md) |
+| **Transform (`T`)** | a 4x4 table that holds one turn and one shift, so it can store a pose. | [01-01](phases/01-math-foundations/01-rotations-and-se3/docs/en.md) |
 | **Transform (`X`)** | how the camera is turned and shifted relative to the gripper. | [06-04](phases/06-perception-and-calibration/04-hand-eye-calibration/docs/en.md) |
-| **Transform name (`T_to_from`)** | a name that tells which frame a transform converts from and which it converts into. | [01-04](phases/01-math-foundations/04-frames-and-transform-trees/docs/en.md) |
+| **Transform name (`T_to_from`)** | a name that says which frame you convert into (first) and which you start from (second). | [01-04](phases/01-math-foundations/04-frames-and-transform-trees/docs/en.md) |
 | **Transform tree** | a map where each frame hangs off exactly one parent frame. | [01-04](phases/01-math-foundations/04-frames-and-transform-trees/docs/en.md) |
 | **Translation** | a straight-line shift, as opposed to a turn. | [06-04](phases/06-perception-and-calibration/04-hand-eye-calibration/docs/en.md) |
-| **Transpose (`.T`)** | swaps the rows and columns of a matrix. | [00-07](phases/00-start-here/07-python-env-and-numpy/docs/en.md) |
-| **Transpose (`J^T`)** | the same matrix with its rows and columns swapped. | [02-03](phases/02-manipulator-kinematics/03-jacobian-and-velocity/docs/en.md) |
+| **Transpose (`.T`)** | swap the rows and columns of a table, so its first row becomes its first column. | [00-07](phases/00-start-here/07-python-env-and-numpy/docs/en.md) |
+| **Transpose (`J^T`)** | the same table with its rows and columns swapped. | [02-03](phases/02-manipulator-kinematics/03-jacobian-and-velocity/docs/en.md) |
 | **Tunnelling** | a motion slipping through a thin obstacle because the checks are too far apart. | [09-03](phases/09-motion-planning/03-collision-checking/docs/en.md) |
 | **Twist (`alpha`)** | how far the line the next joint turns about is tilted compared with this one's. | [02-01](phases/02-manipulator-kinematics/01-dh-vs-urdf-origins/docs/en.md) |
 | **Unit test** | moves the fake clock and checks one simple rule. | [15-04](phases/15-safety-and-deployment/04-testing-robot-code/docs/en.md) |

@@ -1,13 +1,13 @@
 {
   "en": {
     "hook": "Ask where I am right now and I will tell you. Ask where I was a moment ago and I will interpolate. Ask about tomorrow and I refuse.",
-    "mission": "Let the buffer guess past its newest pose and check the guess. In `code/main.py` change `PoseBuffer()` to `PoseBuffer(max_extrapolation=0.3)`. The robot curves. Predict whether the guessed y at 1.2 s is above or below the true y, then run `python3 phases/05-robot-software/06-transforms-at-a-time/code/main.py`.",
+    "mission": "Let the buffer guess past its newest pose and check the guess. In `code/main.py` change `PoseBuffer()` to `PoseBuffer(max_extrapolation=0.3)`. The robot curves. Predict whether the guessed y at 1.2 s is above or below the true y, then run `python3 phases/05-robot-software/06-transforms-at-a-time/code/main.py`. Change it back afterwards.",
     "clip": "A robot turns while it drives, and its laser scans a straight wall for 0.5 s. Green points use the robot's pose at each point's own time stamp, so they land on the wall. Blue points use the newest pose for every point, so the wall bends away by about 0.5 m and some points land 1.18 m from where they should. Played seven times slower."
   },
   "ko": {
     "hook": "지금 어디 있는지 물으면 말해 줄게요. 조금 전에 어디 있었는지 물으면 interpolate해서 답해요. 내일은 어디 있을지 물으면 거절해요.",
-    "mission": "버퍼가 가장 최신 pose 너머를 추측하게 하고 그 추측을 확인합니다. `code/main.py`에서 `PoseBuffer()`를 `PoseBuffer(max_extrapolation=0.3)`으로 바꾸세요. 이 로봇은 휘어서 갑니다. 1.2초의 추측 y가 참 y보다 클지 작을지 예측한 다음 `python3 phases/05-robot-software/06-transforms-at-a-time/code/main.py`를 실행하세요.",
-    "clip": "로봇이 돌면서 달리고 레이저가 0.5초 동안 곧은 벽을 스캔합니다. 초록 점은 각 점의 time stamp 시각에 맞는 pose를 써서 벽 위에 놓입니다. 파란 점은 모든 점에 가장 최신 pose를 써서 벽이 약 0.5 m 휘고 어떤 점은 있어야 할 자리에서 1.18 m 떨어집니다."
+    "mission": "버퍼가 가장 최신 pose 너머를 추측하게 하고 그 추측을 확인합니다. `code/main.py`에서 `PoseBuffer()`를 `PoseBuffer(max_extrapolation=0.3)`으로 바꾸세요. 이 로봇은 휘어서 갑니다. 1.2초의 추측 y가 참 y보다 클지 작을지 예측한 다음 `python3 phases/05-robot-software/06-transforms-at-a-time/code/main.py`를 실행하세요. 나중에 원래대로 되돌리세요.",
+    "clip": "로봇이 돌면서 달리고 레이저가 0.5초 동안 곧은 벽을 스캔합니다. 초록 점은 각 점의 time stamp 시각에 맞는 pose를 써서 벽 위에 놓입니다. 파란 점은 모든 점에 가장 최신 pose를 써서 벽이 약 0.5 m 휘고 어떤 점은 있어야 할 자리에서 1.18 m 떨어집니다. 일곱 배 느리게 재생한 장면입니다."
   },
   "toy": "tf-at-a-time",
   "three": "timestamp-frames-3d"

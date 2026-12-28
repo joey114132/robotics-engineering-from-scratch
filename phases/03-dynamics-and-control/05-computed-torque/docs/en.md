@@ -25,63 +25,87 @@ A simple controller (the program steering the arm) makes a robot arm follow a sl
 
 ## The Concept
 
-Fast motion makes an arm's links pull on each other. The arm's inertia and swing forces can be worked out from its equations, so the controller supplies them in advance and only fixes what is left.
-
-![PD fails at speed](../assets/diagram-pd-blind-spot.png)
-
-*A simple controller sees these forces as surprises.*
-
-![Computed torque in two layers](../assets/diagram-computed-torque.png)
-
-*Inner layer: cancel what the arm model predicts. Outer layer: fix the small leftover error.*
-
-Here is `M` for this lesson's arm. The top left number is how heavy the shoulder feels:
+`M` says how much twist each joint needs per unit of speed-up. Top left: how heavy the shoulder feels.
 
 ```text
 elbow straight     elbow at 90 degrees
-0.6650  0.2075      0.4150  0.0825
-0.2075  0.0825      0.0825  0.0825
+0.6650  0.2075     0.4150  0.0825
+0.2075  0.0825     0.0825  0.0825
 ```
+
+The plan speeds the shoulder up by 10 rad/s per second, with the elbow still.
+
+```text
+elbow straight
+shoulder: 0.665  x 10 = 6.65 Nm
+elbow:    0.2075 x 10 = 2.08 Nm
+elbow at 90 degrees
+shoulder: 0.415  x 10 = 4.15 Nm
+```
+
+The elbow needs 2.08 Nm just to stay still: the links tug on each other.
+
+![PD fails at speed](../assets/diagram-pd-blind-spot.png)
+
+*Follow the arrows. Yellow: a fast swing. Red: tugs and a growing miss. Gray: PD sees only a surprise.*
 
 ![Inertia and torques](../assets/fig-model-terms.png)
 
-*The arm feels heavier with the elbow straight.*
+*Left: the shoulder (blue) feels heaviest with the elbow straight. Right: twist PD does not expect.*
+
+Computed torque supplies that twist in advance and corrects the miss, here 0.01 rad:
+
+```text
+wanted: 10 + 400 x 0.01 = 14
+shoulder: 0.665 x 14 = 9.31 Nm
+```
+
+![Computed torque in two layers](../assets/diagram-computed-torque.png)
+
+*Blue: the plan. Purple: correct, then turn it into twist. Yellow: the arm. Green: the miss fades.*
 
 ![Tracking error](../assets/fig-tracking-error.png)
 
-*A one-second swing: computed torque misses the planned path far less.*
+*Orange: PD. Blue: exact model, about 300 times less error. Gray: masses 20% wrong, still better than PD.*
 
 [![Wrong masses](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Even with wrong model masses, the miss is smaller than with a simple controller.*
+*Wrong masses. Dark bar: the plan. Blue (PD) misses by up to 0.19 rad, green (computed torque) by 0.038.*
 
 <details><summary>The math (optional)</summary>
 
-For a horizontal 2-link arm `tau = M(q) qdd + h(q, qd)`. Computed torque uses `tau = M(q) a + h(q, qd)` with `a = qdd_d + kd ed + kp e`, so `e'' + kd e' + kp e = 0`. Both controllers are tuned to `omega = 20`; with the exact model computed torque has about 300 times less error. With real `m1` 20% larger and `m2` 20% smaller than modelled, PD peaks at 0.19 rad of error, computed torque at 0.038 rad. Joint-1 inertia changes about fourfold with the elbow. A test compares `mj_inverse` with `inverse_dynamics` to 1e-9.
+`tau = M(q) a + h(q, qd)` with `a = qdd_d + kd ed + kp e`, where `h` holds the swing terms. With an exact model the miss obeys `e'' + kd e' + kp e = 0`. Here `kp = 400` and `kd = 40`. A free swing with no twist or friction keeps its energy of motion.
 
 </details>
 
 ## Build It
 
-Three lines: get the arm's inertia matrix `M` for the current elbow angle, decide how fast the arm should speed up to follow the plan (the wanted acceleration), and add the swing terms.
-
 ```python
-M = mass(q, model)                      # 2x2, depends on the elbow angle
-a = qdd_d + 2*w*(qd_d - qd) + w*w*(q_d - q)
-tau = M @ a + coriolis(q, qd, model)    # Coriolis and centripetal terms
-```
+def mass(q, p):   # elbow straight: [[0.665, 0.2075], [0.2075, 0.0825]]
+    c2 = np.cos(q[1])   # 1 with the elbow straight, 0 at 90 degrees
+    a = p["m2"] * p["l1"] * p["lc2"] * c2
+    m22 = p["I2"] + p["m2"] * p["lc2"] ** 2
+    m11 = p["I1"] + p["m1"] * p["lc1"] ** 2 + p["m2"] * (p["l1"] ** 2 + p["lc2"] ** 2) + p["I2"] + 2 * a
+    return np.array([[m11, m22 + a], [m22 + a, m22]])
 
-Tests check `M` against the arm's energy of motion, the equations against a nudge-and-watch estimate, and that a free-swinging arm keeps its energy.
+def coriolis(q, qd, p):   # elbow at 90 degrees, shoulder at 2 rad/s: [0, 0.5], a tug on the elbow
+    h = p["m2"] * p["l1"] * p["lc2"] * np.sin(q[1])
+    return np.array([-h * (2 * qd[0] * qd[1] + qd[1] ** 2), h * qd[0] ** 2])
+
+def computed_torque(q, qd, ref, model):   # ref: planned angle, speed and speed-up
+    (qr, vr, ar), e, ed = ref, ref[0] - q, ref[1] - qd
+    return mass(q, model) @ (ar + 2 * OMEGA * ed + OMEGA**2 * e) + coriolis(q, qd, model)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/03-dynamics-and-control/05-computed-torque -q
-python3 phases/03-dynamics-and-control/05-computed-torque/code/figure.py
+python3 phases/03-dynamics-and-control/05-computed-torque/code/main.py
 ```
 
 ## Use It
 
-MuJoCo's `mj_inverse` returns the torque for a given acceleration. Craig, Ch. 10, covers the control law.
+MuJoCo's `mj_inverse` can check your equations.
 
 Sources: [MuJoCo API reference](https://mujoco.readthedocs.io/en/stable/APIreference/APIfunctions.html), checked 2026-11-09.
 
@@ -91,6 +115,16 @@ Sources: [MuJoCo API reference](https://mujoco.readthedocs.io/en/stable/APIrefer
 
 ## Exercises
 
-1. Make the model's masses 20% wrong and compare the error.
-2. Run the controller 100 times a second instead of 1000.
-3. Set one model mass to half, then 1.5 times its true value; compare.
+1. Elbow straight, both joints speed up by 10 rad/s per second. What twist does the shoulder need?
+2. The miss is 0.02 rad, the plan's speed-up 0. What speed-up does the correction ask for?
+3. In `code/main.py`, change `2 * np.pi` to `np.pi`: the swing takes twice as long. Does the PD error shrink by about 2 or about 4?
+
+<details><summary>Answers</summary>
+
+1. 0.665 x 10 + 0.2075 x 10 = 8.73 Nm.
+2. 400 x 0.02 = 8 rad/s per second.
+3. About 4, from 0.24 to 0.058. Half the speed needs a quarter of the speed-up. Put it back afterwards.
+
+Site mission: yes. PD misses by 0.28 rad, computed torque by 0.038.
+
+</details>

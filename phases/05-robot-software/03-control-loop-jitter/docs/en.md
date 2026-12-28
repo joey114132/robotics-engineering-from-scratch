@@ -23,41 +23,76 @@ A robot arm twitches every few seconds, yet its control loop reports a perfect a
 
 ## The Concept
 
-An arm is only as steady as its slowest control cycle, not its average one.
+A loop should start a cycle every 1 ms. One wake-up comes 0.5 ms late:
 
-![One turn of the loop](../assets/diagram-loop-anatomy.png)
+```text
+starts:   0    1    2.5    3    4 ms
+gaps:       1   1.5    0.5    1
 
-*Each cycle sleeps until a fixed time, wakes a little late, works, and must finish before the next deadline.*
+average gap = 4 / 4   = 1 ms, perfect
+worst gap   = 1.5 - 1 = 0.5 ms off
+```
 
-If the loop sleeps until a fixed clock time, the average stays perfect. Late wake-ups show only as scatter around it. One very late wake-up makes the next cycle late too, so the arm's command goes out late while the target moves on.
+The long gap and the short one cancel, so the average hides the bad cycle.
 
 ![Mean versus worst](../assets/diagram-average-hides.png)
 
-*Averages can look healthy. The motor is driven by the single worst cycle.*
+*Green: the average looks healthy. Red: the worst cycle twitches the motor.*
+
+A cycle must also finish before the next one is due. Now a wake-up comes 1.5 ms late, and the work takes 0.2 ms:
+
+```text
+finished:            1.5 + 0.2 = 1.7 ms
+next cycle was due:              1 ms
+too late by:         1.7 - 1   = 0.7 ms
+```
+
+That is a missed deadline, and the next cycle starts 0.7 ms late too.
+
+![One turn of the loop](../assets/diagram-loop-anatomy.png)
+
+*Grey: sleep. Yellow: wake a little late. Blue: work. Purple: done in time? Red: deadline missed.*
 
 [![Arm behind its target](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The ball moves on schedule. The arm moves when its command goes out, so it lags once, then jumps.*
+*Amber: where the hand should be. The arm lags once, by 1.5 ms, then jumps. Played 450 times slower.*
 
 ![Jitter histogram and timeline](../assets/fig-jitter.png)
 
-*The average is perfect, yet the worst cycle is far off and a few deadlines are missed.*
+*5000 cycles, in microseconds (1000 = 1 ms). Left: how far each gap (blue) is off; dashed: the average, 0; orange: the worst, 1498. Right: orange triangles mark the 5 missed deadlines.*
 
 <details><summary>The math (optional)</summary>
 
-A 1 kHz loop wakes 1000 times a second and reports a mean period of exactly 1.000 ms. Sleeping until `i * T` keeps the mean at `T`. In this run cycle 2098 wakes 1.5 ms late, and its 0.2 ms of work ends 0.7 ms after the next slot (1.5 + 0.2 - 1.0), so the next cycle starts 0.7 ms late too. Over 5000 cycles (fixed seed) the mean jitter is 0 us (microseconds), p99 is 113 us, the worst is 1498 us and 5 deadlines are missed. Spikes are 0.5 to 1.5 periods long. The clip shows ten cycles played 450 times slower.
+Sleeping until `i * T` keeps the mean gap at `T`, because one late start does not move the later ones. Sleeping `T` after the work gives a gap of `T + work + lateness`, so the loop drifts. In this run p99 is 113 microseconds.
 
 </details>
 
 ## Build It
 
 ```python
-wake = (done + T if relative else i * T) + lat[i]
-s[i] = max(wake, done)
-d[i] = done = s[i] + work
+# simulate(3, lat_scale=0, spike_p=0) -> starts [0, 0.001, 0.002], ends [0.0002, 0.0012, 0.0022]
+def simulate(n, T=1e-3, work=2e-4, lat_scale=2e-5, spike_p=0.002, relative=False, seed=0):
+    rng = np.random.default_rng(seed)
+    lat = rng.exponential(lat_scale, n)             # every wake-up is a little late
+    spike = rng.random(n) < spike_p                 # a few are very late
+    lat[spike] += rng.uniform(0.5 * T, 1.5 * T, spike.sum())
+    s, d = np.empty(n), np.empty(n)
+    done = 0.0
+    for i in range(n):
+        wake = (done + T if relative else i * T) + lat[i]   # sleep T after the work, or until i * T
+        s[i] = max(wake, done)                      # can't start before the last cycle is done
+        d[i] = done = s[i] + work
+    return s, d                                     # start and end times
+
+# starts 0, 1, 2.5, 3, 4 ms -> mean_period 1 ms, worst 0.5 ms
+def stats(s, d, T):
+    jit = np.diff(s) - T                            # gap between two starts, minus the plan
+    return dict(mean_period=float(np.mean(np.diff(s))), mean_jitter=float(jit.mean()), std=float(jit.std()),
+                p99=float(np.percentile(np.abs(jit), 99)), worst=float(np.abs(jit).max()),
+                misses=int(np.sum(d[:-1] > (np.arange(len(d) - 1) + 1) * T)))
 ```
 
-`simulate()` draws small random wake-up delays plus rare spikes. `stats()` reports mean, p99 and worst jitter, and counts missed deadlines. The spikes model preemption and are not a measurement.
+The very late wake-ups are made up, not measured.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -77,6 +112,16 @@ Sources: clock_nanosleep(2) (https://man7.org/linux/man-pages/man2/clock_nanosle
 
 ## Exercises
 
-1. Make the rare spikes more common.
-2. Explain why the cycle after a late one can still start late.
-3. Add a watchdog that trips after two misses in a row. Use `spike_p=0.05` so it happens.
+1. The gaps are 1, 1.8, 0.2 and 1 ms. What are the average and the worst jitter?
+2. A loop works 0.2 ms, then sleeps 1 ms. How late is it after 1000 cycles?
+3. In `code/main.py` change `spike_p=0.003` to `spike_p=0.01`. Which numbers change most?
+
+<details><summary>Answers</summary>
+
+1. The average gap is 1 ms, so it looks perfect. The worst jitter is 0.8 ms.
+2. Each cycle takes 1.2 ms, so 1000 x 0.2 = 200 ms late. That is why a loop sleeps until a fixed time.
+3. `mean_period` stays 1000. p99 goes from 112.6 to 800.0 and `misses` from 5 to 29.
+
+Site mission: `mean_period` stays 1000. `worst` falls from 1498.5 to 173.5 and `misses` from 5 to 0.
+
+</details>

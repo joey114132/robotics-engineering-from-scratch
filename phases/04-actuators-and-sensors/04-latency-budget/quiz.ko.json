@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "작업대 위에서는 팔이 안정적인데 실제 controller에 올리면 같은 gain으로도 떨립니다. 가장 먼저 의심할 것은 무엇입니까?",
-  "options": [
-   "모터 토크 상수가 조금 틀린 것",
-   "encoder 해상도가 너무 낮은 것",
-   "계산에 넣지 않은 loop 지연"
-  ],
-  "answer": 2,
-  "explanation": "지연은 gain을 그대로 두고 phase margin을 깎으므로 같은 gain에서도 실제 controller에서는 loop가 떨리기 시작합니다."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "loop를 점검합니다. delay margin은 PM과 wc로 어떻게 표현됩니까?",
-  "options": [
-   "PM / wc, phase margin을 crossover로 나눈 값",
-   "wc / PM, crossover를 phase margin으로 나눈 값",
-   "PM * wc, phase margin에 crossover를 곱한 값"
-  ],
-  "answer": 0,
-  "explanation": "지연 T는 phase margin을 wc*T만큼 깎습니다. 그래서 PM을 전부 쓰는 지연이 delay margin이고 T = PM / wc입니다."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "작업대 팔이 명령을 한 샘플 주기 동안 그대로 유지합니다. 이 명령은 이상적인 연속 명령보다 얼마나 늦습니까?",
-  "options": [
-   "항상 한 샘플 주기 전체만큼 늦습니다",
-   "명령이 정확해서 전혀 늦지 않습니다",
-   "평균 반 샘플 주기만큼 늦습니다"
-  ],
-  "answer": 2,
-  "explanation": "한 주기 동안 유지한 명령은 쓰이는 시점에 평균 반 주기 묵은 값이라서 반 주기만큼 늦습니다."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "센서와 모터 사이에 시간 지연이 있습니다. 이것이 loop gain의 크기를 바꿉니까?",
-  "options": [
-   "예, 높은 주파수에서 크기가 줄어듭니다",
-   "예, crossover 근처의 크기가 커집니다",
-   "아니요, 크기는 그대로이고 위상만 뒤로 밀립니다"
-  ],
-  "answer": 2,
-  "explanation": "지연은 신호를 모양 그대로 뒤로 미룰 뿐 크기를 키우거나 줄이지 않아서 gain 크기는 그대로이고 위상만 뒤로 밀립니다."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "지연은 그대로인데 kd를 최적점보다 훨씬 크게 올립니다. delay margin은 어떻게 됩니까?",
-  "options": [
-   "crossover가 빨리 올라가서 줄어듭니다",
-   "지연 자체가 고정이라서 변하지 않습니다",
-   "제동이 많을수록 항상 안전해서 커집니다"
-  ],
-  "answer": 0,
-  "explanation": "kd가 크면 crossover가 올라가서 같은 지연이 흔들림 한 번에서 차지하는 몫이 커지므로 delay margin은 대략 1/kd로 줄어듭니다."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "센서에서 모터까지의 전체 지연이 3 ms 늘었습니다. 가장 알맞은 대응은 무엇입니까?",
-  "options": [
-   "안전한 최대 kd를 새 지연으로 다시 계산합니다",
-   "kp를 올려 잃은 margin을 보상합니다",
-   "3 ms는 작으니 그냥 무시해도 됩니다"
-  ],
-  "answer": 0,
-  "explanation": "loop 지연이 늘면 안전한 kd는 작아집니다. 그래서 가장 큰 안전한 kd를 새 지연으로 다시 계산해야 합니다."
- }
+  {"id": 1, "stage": "pre", "question": "작업대 위에서는 팔이 안정적인데 실제 controller에 올리면 같은 gain으로도 떨립니다. 가장 먼저 의심할 것은 무엇입니까?", "options": ["모터 토크 상수가 조금 틀린 것", "encoder 해상도가 너무 낮은 것", "계산에 넣지 않은 loop 지연"], "answer": 2, "explanation": "지연은 gain을 그대로 두고 phase margin을 깎으므로 같은 gain에서도 실제 controller에서는 loop가 떨리기 시작합니다."},
+  {"id": 2, "stage": "check", "question": "loop를 점검합니다. delay margin은 PM과 wc로 어떻게 표현됩니까?", "options": ["PM / wc, phase margin을 crossover로 나눈 값", "wc / PM, crossover를 phase margin으로 나눈 값", "PM * wc, phase margin에 crossover를 곱한 값"], "answer": 0, "explanation": "지연 T는 phase margin을 wc*T만큼 깎습니다. 그래서 PM을 전부 쓰는 지연이 delay margin이고 T = PM / wc입니다."},
+  {"id": 3, "stage": "check", "question": "작업대 팔이 명령을 한 샘플 주기 동안 그대로 유지합니다. 이 명령은 이상적인 연속 명령보다 얼마나 늦습니까?", "options": ["항상 한 샘플 주기 전체만큼 늦습니다", "평균 반 샘플 주기만큼 늦습니다", "명령이 정확해서 전혀 늦지 않습니다"], "answer": 1, "explanation": "한 주기 동안 유지한 명령은 쓰이는 시점에 평균 반 주기 묵은 값이라서 반 주기만큼 늦습니다."},
+  {"id": 4, "stage": "check", "question": "센서와 모터 사이에 시간 지연이 있습니다. 이것이 loop gain의 크기를 바꿉니까?", "options": ["예, 높은 주파수에서 크기가 줄어듭니다", "예, crossover 근처의 크기가 커집니다", "아니요, 크기는 그대로이고 위상만 뒤로 밀립니다"], "answer": 2, "explanation": "지연은 신호를 모양 그대로 뒤로 미룰 뿐 크기를 키우거나 줄이지 않아서 gain 크기는 그대로이고 위상만 뒤로 밀립니다."},
+  {"id": 5, "stage": "post", "question": "지연은 그대로인데 kd를 최적점보다 훨씬 크게 올립니다. delay margin은 어떻게 됩니까?", "options": ["지연 자체가 고정이라서 변하지 않습니다", "crossover가 빨리 올라가서 줄어듭니다", "제동이 많을수록 항상 안전해서 커집니다"], "answer": 1, "explanation": "kd가 크면 crossover가 올라가서 같은 지연이 흔들림 한 번에서 차지하는 몫이 커지므로 delay margin은 대략 1/kd로 줄어듭니다."},
+  {"id": 6, "stage": "post", "question": "센서에서 모터까지의 전체 지연이 3 ms 늘었습니다. 가장 알맞은 대응은 무엇입니까?", "options": ["안전한 최대 kd를 새 지연으로 다시 계산합니다", "kp를 올려 잃은 margin을 보상합니다", "3 ms는 작으니 그냥 무시해도 됩니다"], "answer": 0, "explanation": "loop 지연이 늘면 안전한 kd는 작아집니다. 그래서 가장 큰 안전한 kd를 새 지연으로 다시 계산해야 합니다."}
 ]

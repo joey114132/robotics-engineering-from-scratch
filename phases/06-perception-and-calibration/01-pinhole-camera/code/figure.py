@@ -32,7 +32,7 @@ def main():
 
     u = np.linspace(320, 620, 60)
     lat = [m.lateral_from_depth_error(ui, 0.15, K["fx"], K["cx"]) * 1000 for ui in u]
-    ax2.plot(u - 320, lat, color=ORANGE, lw=2.5, label="depth read 0.15 m too far (table instead of rim)")
+    ax2.plot(u - 320, lat, color=ORANGE, lw=2.5, label="depth read 0.15 m too far (table instead of wall)")
     ax2.axhline(10, color=GREY, ls="--", lw=1)
     ax2.text(5, 12, "10 mm reference line", color=GREY, fontsize=10)
     ax2.set_ylim(-3, 100)

@@ -23,53 +23,81 @@ A robot stands still, yet its estimate says it turned and drifted away. Its sens
 
 ## The Concept
 
-A robot that navigates by its IMU alone slowly goes blind, and gravity makes it worse.
+The robot stands still for 10 s. Each sensor reads a little too much:
+
+```text
+gyro, 0.01 rad/s too much:
+  tilt error = 0.01 x 10 = 0.1 rad
+
+accelerometer, 0.05 m/s^2 too much:
+  speed error    = 0.05 x 10 = 0.5 m/s
+  average speed  = 0.25 m/s
+  position error = 0.25 x 10 = 2.5 m
+```
+
+The gyro error is added up once and grows steadily. The accelerometer's is added up twice: twice the time, four times the error.
 
 ![Drift orders](../assets/diagram-drift-orders.png)
 
-*Each time you add readings up, the error grows faster.*
-
-A tiny steady gyro error, added up once, gives an angle error that grows in a straight line. An accelerometer's error is added up twice, so it grows with time squared: `a t^2 / 2` for an accelerometer bias `a`. Random noise grows more slowly: `n` noisy readings add up to only `sqrt(n)` times one error.
+*Yellow: the small steady error. Purple: adding up. Red: the result.*
 
 ![Noisy runs](../assets/fig-imu-drift.png)
 
-*Fifteen noisy runs follow the predicted growth.*
+*Thin lines: runs with random noise. Left: tilt. Right: position. Dashed: the calculation above.*
+
+Worse, the two mix. The robot subtracts gravity with its wrong tilt:
+
+```text
+tilt error 0.1 rad
+gravity left over: 9.81 x 0.1 = 0.98 m/s^2
+```
+
+That fake sideways push is about 20 times the accelerometer's own error.
 
 ![Gravity leak](../assets/diagram-gravity-leak.png)
 
-*A tilt error makes the robot subtract gravity wrongly; the leftover looks like acceleration.*
-
-That fake push, added up twice, makes the position error grow even faster than the accelerometer's own.
-
-![The fast curve overtakes the slower one](../assets/fig-gravity-leak.png)
-
-*The error from a tilt mistake grows fastest and passes the plain accelerometer error.*
+*Yellow: the gyro error. Purple: wrong tilt, then a fake push. Red: the position error.*
 
 [![Still robot slides](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The green robot stays put while the amber copy slides. The tilt is exaggerated.*
+*Green: the real robot, standing still. Amber: where it thinks it is. Red arrow: the fake push. The tilt is exaggerated.*
+
+![The fast curve overtakes the slower one](../assets/fig-gravity-leak.png)
+
+*Blue: the accelerometer error alone. Orange: the gyro error through gravity. Right: on stretched axes, crossing after 1.5 s.*
 
 <details><summary>The math (optional)</summary>
 
-A gyro bias `b` gives an angle error `b t`. An accelerometer bias `a` gives a velocity error `a t` and a position error `a t^2 / 2`. The tilt error `b t` leaves a fake `g sin(b t)`, about `g b t`, and adding that up twice gives `g b t^3 / 6`. With `b = 0.01 rad/s` and `a = 0.05 m/s^2`, after 20 s the still robot's estimate is off by 11 degrees (gyro bias) and 10 m (accelerometer bias). After 10 s the tilt is off by `0.1 rad` and the fake push is `9.81 * sin(0.1) = 0.98 m/s^2`. Position error: about `9.81 * 0.01 * 10^3 / 6 = 16 m`, against `0.05 * 10^2 / 2 = 2.5 m` from the accelerometer bias. The cubic passes the quadratic after about 1.5 s. The clip draws tilt 5 times larger and 1 m as 0.1 m.
+A gyro bias `b` gives a tilt error `b t`. An accelerometer bias `a` gives `a t^2 / 2`. The leak `g sin(b t)`, about `g b t`, added up twice gives `g b t^3 / 6`: 16.4 m after 10 s. Random noise grows more slowly: `n` readings add up to `sqrt(n)` times one error.
 
 </details>
 
 ## Build It
 
 ```python
-meas = omega_true + bias + sigma * rng.standard_normal((n, runs))
-angle = np.cumsum(meas, axis=0) * dt
+# still robot, bias 0.01, no noise, 1000 steps of 0.01 s -> the angle ends at 0.1 rad
+def gyro_angle(omega_true, bias, sigma, dt, rng, runs=1):
+    omega_true = np.asarray(omega_true, float)[:, None]
+    meas = omega_true + bias + sigma * rng.standard_normal((len(omega_true), runs))
+    return np.cumsum(meas, axis=0) * dt                     # add up once
 
-fake_a = G * np.sin(bias_g * t)          # tilt error b*t leaks gravity
-pos = np.cumsum(np.cumsum(fake_a) * dt) * dt
+# still robot, bias 0.05, no noise, 10 s -> speed 0.5 m/s, position 2.5 m
+def accel_position(a_true, bias, sigma, dt, rng, runs=1):
+    a_true = np.asarray(a_true, float)[:, None]
+    v = np.cumsum(a_true + bias + sigma * rng.standard_normal((len(a_true), runs)), axis=0) * dt
+    return v, np.cumsum(v, axis=0) * dt                     # add up twice
+
+# leaked_position(0.01, 1000, 0.01) -> ends at 16.4 m
+def leaked_position(bias_g, steps, dt):
+    t = dt * np.arange(1, steps + 1)
+    fake_a = G * np.sin(bias_g * t)                         # the wrong tilt lets gravity in
+    return np.cumsum(np.cumsum(fake_a) * dt) * dt
 ```
-
-Tests compare the sums with the exact answers.
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/07-state-estimation/03-imu-integration-and-drift -q
+python3 phases/07-state-estimation/03-imu-integration-and-drift/code/main.py
 ```
 
 ## Use It
@@ -84,6 +112,16 @@ Sources: imu_tools README, https://github.com/CCNYRoboticsLab/imu_tools (2026-11
 
 ## Exercises
 
-1. Change the gyro bias and see how fast the angle error grows.
-2. Set `dt = 0.02` and `n = 500`, then check the 10 s angle error.
-3. Freeze the tilt at 5 s (use `np.minimum(t, 5)` for `t` inside `np.sin`); watch the error.
+1. A gyro reads 0.002 rad/s too much. How large is the tilt error after 60 s?
+2. An accelerometer reads 0.1 m/s^2 too much. How far off is the position after 4 s, and after 8 s?
+3. In `code/main.py` change `dt, n = 0.01, 1000` to `dt, n = 0.01, 2000`, so it runs 20 s. How much does each error grow?
+
+<details><summary>Answers</summary>
+
+1. 0.002 x 60 = 0.12 rad.
+2. The speed reaches 0.4 m/s, 0.2 on average, so 0.2 x 4 = 0.8 m. After 8 s the average speed is 0.4 m/s, so 0.4 x 8 = 3.2 m, four times as far.
+3. The angle doubles to 0.2 rad, the position goes from 2.5 to 10 m (4 times) and the leak from 16.4 to 131 m (8 times).
+
+Site mission: 0.02 x 10 = 0.2 rad, twice as much.
+
+</details>

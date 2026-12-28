@@ -24,51 +24,73 @@
 
 ## 개념
 
-카메라가 어디에 있는지 모르면 로봇은 본 것을 손이 닿을 곳으로 바꿀 수 없습니다.
+손을 돌리면서 카메라가 어떻게 움직이는지 봅니다. 여기서 카메라의 자리가 나옵니다. 하지만 한 가지 회전으로는 모자랍니다.
 
-![손의 움직임과 카메라의 움직임이 이어지는 방식](../assets/diagram-handeye-setup.png)
+```text
+카메라는 회전축에서 0.05 m 떨어져 있음
+수직축으로 90도 돌리면:
+  높이 0.08의 카메라:  (0.05, 0)에서 (0, 0.05)
+  높이 0.18의 카메라:  (0.05, 0)에서 (0, 0.05)
+```
 
-*움직임마다 관절(A)과 카메라(B)로 두 번 잽니다. 고정된 장착 위치 X가 둘을 잇습니다.*
+똑같이 움직여서 높이를 알 수 없습니다. 이번에는 카메라 쪽을 향한 수평축으로 90도 돌립니다.
 
-손의 움직임(관절 각도)과 카메라에 보인 세상의 움직임을 비교합니다. matrix 도구인 SVD로 A와 B의 회전축을 맞춰 카메라가 돌아 있는 정도 `R_X`를 찾고, 그다음 least squares로 옮겨진 거리 `t_X`를 찾습니다.
+```text
+높이 0.08:  옆으로 0.08 m, 아래로 0.08 m
+높이 0.18:  옆으로 0.18 m, 아래로 0.18 m
+```
 
-한 축이면 두 가지가 가려집니다. 카메라가 그 줄을 중심으로 얼마나 돌아 있는지와 그 줄을 따라 어디에 있는지입니다.
+이제 둘이 다릅니다. 서로 다른 축 두 개 이상으로 돌려야 합니다.
 
 [![팔이 도는 모습과 카메라 두 대](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*팔이 수직 축을 중심으로 돕니다. 더 높이 달린 카메라(유령)도 같은 움직임을 봅니다.*
+*검은색은 진짜 카메라이고 파란색은 0.1 m 더 높은 카메라입니다. 팔이 수직축으로만 돌면 둘이 똑같은 원(점)을 그립니다.*
+
+![손의 움직임과 카메라의 움직임이 이어지는 방식](../assets/diagram-handeye-setup.png)
+
+*파랑은 관절로 잰 손의 움직임(Hand moves: motion A)입니다. 노랑은 카메라로 본 같은 움직임(Camera sees the same move as B)입니다. 빨강은 모르는 자리 X(where the camera sits on the hand)이고 보라는 셋을 잇는 규칙입니다.*
 
 ![먼저 회전, 그다음 이동](../assets/diagram-handeye-solve.png)
 
-*빨강: 축이 모두 같은 쪽을 가리키면 카메라가 그 줄을 중심으로 돌아 있는 정도와 그 줄을 따라 놓인 위치는 가려집니다.*
+*파랑은 회전축(Rotation axes)입니다. 보라는 축을 나란히 맞춰 카메라가 돌아간 각도를 찾는 것(Line up the axes)이고 초록은 그다음에 자리를 찾는 것(t_X)입니다. 빨강은 축이 모두 평행할 때(All axes parallel)이고 각도와 자리의 일부를 알 수 없습니다.*
 
 ![축 spread에 따른 오차](../assets/fig-handeye-spread.png)
 
-*왼쪽은 축이 하나일 때 오차가 크고 축이 다를수록 줄어드는 모습입니다. 오른쪽은 경고용 숫자가 로봇이 움직이기 전에 이를 보여 주는 모습입니다.*
+*왼쪽은 각도 오차(rotation error, 파랑, 도)와 자리 오차(translation error, 주황, mm)입니다. 축이 벌어질수록(spread) 둘 다 줄어듭니다. 오른쪽은 경고 숫자이고 0에 가까우면 로봇이 움직이기 전에 문제를 알려 줍니다.*
 
 <details><summary>The math (optional)</summary>
 
-손의 움직임을 `A`, 카메라의 움직임을 `B`, 모르는 장착 위치를 `X`라 하면 `A X = X B`입니다. 움직임 하나는 회전 `R`과 이동 `t`입니다.
-회전은 `log(R_A) = R_X log(R_B)`(`log(R)`은 축 곱하기 각도)이고 SVD(두 축 묶음을 맞추는 matrix 도구)가 `R_X`를 줍니다.
-이동은 `(R_A - I) t_X = R_X t_B - t_A`입니다. spread가 0이면 모든 축이 `z`이므로 `R_A z = z`이고 `R_A - I`가 `z`를 0으로 보내서 `t_X`를 `z`를 따라 옮겨도 어떤 식도 깨지지 않습니다.
-노이즈가 있을 때 움직임 12개는 spread 0에서 121 mm와 136도의 오차를 주고 15에서 4.9 mm와 1.3도를 줍니다(seed 1로 한 번 실행). 경고는 축들의 둘째 대 첫째 singular value(SVD가 내놓는 숫자로 축이 평행하면 0에 가까움)의 비율입니다.
-영상에서 컵은 카메라 앞 0.3 m에 있습니다.
+규칙은 `A X = X B`입니다. 각도는 `log(R_A) = R_X log(R_B)`를 축 두 묶음을 나란히 맞추는 SVD로 풉니다. 자리는 `(R_A - I) t_X = R_X t_B - t_A`입니다. 모든 축이 `z`이면 `R_A - I`가 `z`를 0으로 보내므로 `t_X`를 `z` 쪽으로 옮겨도 식이 하나도 바뀌지 않습니다.
 
 </details>
 
 ## 만들기
 
 ```python
-U, s, Vt = np.linalg.svd(alpha.T @ beta)       # alpha = log(R_A), beta = log(R_B)
-R = U @ np.diag([1, 1, np.linalg.det(U @ Vt)]) @ Vt
-t = np.linalg.lstsq(M, y, rcond=None)[0]       # M stacks (R_A - I), y stacks R_X t_B - t_A
-```
+# a quarter turn about z -> [0, 0, 1.57]      axis times angle, in rad
+def log_rot(R):
+    th = np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1))
+    if th < 1e-12:
+        return np.zeros(3)
+    return th / (2 * np.sin(th)) * np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
 
-`make_motions()`는 시험용 움직임을 만듭니다. `solve_hand_eye()`는 경고용 숫자(singular value)도 돌려줍니다. 작은 값은 움직임들이 너무 비슷하다는 뜻입니다.
+# As: how the hand moved, Bs: how the camera moved -> X, and the warning numbers s
+def solve_hand_eye(As, Bs):
+    if len(As) < 2:
+        raise ValueError("need at least 2 motions")
+    alpha = np.array([log_rot(A[:3, :3]) for A in As])      # turn axes, seen by the joints
+    beta = np.array([log_rot(B[:3, :3]) for B in Bs])       # the same axes, seen by the camera
+    U, s, Vt = np.linalg.svd(alpha.T @ beta)                # line them up: the camera's turn
+    R = U @ np.diag([1, 1, np.linalg.det(U @ Vt)]) @ Vt
+    M = np.vstack([A[:3, :3] - np.eye(3) for A in As])      # then its place, by least squares
+    y = np.concatenate([R @ B[:3, 3] - A[:3, 3] for A, B in zip(As, Bs)])
+    return make_T(R, np.linalg.lstsq(M, y, rcond=None)[0]), s
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/06-perception-and-calibration/04-hand-eye-calibration -q
+python3 phases/06-perception-and-calibration/04-hand-eye-calibration/code/main.py
 ```
 
 ## 실제 도구로 보기
@@ -79,10 +101,20 @@ python3 -m pytest phases/06-perception-and-calibration/04-hand-eye-calibration -
 
 ## 결과물
 
-`outputs/skill-hand-eye-check.md`는 움직임의 축 다양성을 점검합니다.
+`outputs/skill-hand-eye-check.md`는 움직임의 축이 충분히 다양한지 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 이동(translation)에만 노이즈를 더해 보세요.
-2. 축을 맞추는 단계를 회전의 단순 평균으로 바꿔 보세요.
-3. 움직임 개수에 따른 오차를 그리세요.
+1. 카메라가 축에서 0.1 m 떨어져 있습니다. 손이 그 축으로 반 바퀴 돕니다. 카메라는 몇 m 떨어진 곳으로 갈까요? 높이가 중요할까요?
+2. 한 축으로 10번 돌렸습니다. 같은 축으로 10번 더 돌리면 도움이 될까요?
+3. `code/main.py`에서 `spread, 0.2, 0.001`을 `spread, 0.0, 0.0`으로 바꿔서 노이즈를 없애세요. 어느 줄이 여전히 틀릴까요?
+
+<details><summary>정답</summary>
+
+1. 원을 가로질러 0.2 m입니다. 높이는 상관없습니다. 그래서 높이를 알 수 없습니다.
+2. 아닙니다. 같은 단서를 되풀이합니다. 다른 축으로 한 번 돌리는 것이 더 낫습니다.
+3. spread가 0인 첫 줄입니다. 여전히 136도와 121 mm만큼 틀립니다. 나머지 두 줄은 정확해집니다.
+
+사이트 미션: spread 5에서 3.78도와 18.4 mm입니다. 2에서는 9.36도와 74.6 mm이고 0일 때의 136도보다 벌써 훨씬 낫습니다.
+
+</details>

@@ -25,52 +25,83 @@
 
 ## 개념
 
-확신에 차서 틀린 로봇은 자신 없어 하는 로봇보다 더 위험합니다.
+로봇이 heading h로 1 m를 달립니다. 옆으로는 sin(h) m만큼 가고 이것은 곡선입니다. Kalman filter(레슨 45)는 직선만 쓸 수 있으므로 h = 0에서 곡선에 닿는 직선을 씁니다.
+
+```text
+참값: sin(h)      직선: h
+
+heading 0.1 rad:  참 0.0998 m, 직선 0.1 m
+                  괜찮음
+heading 1 rad:    참 0.84 m, 직선 1 m
+                  0.16 m 틀림
+```
+
+직선은 그린 점 근처에서만 맞습니다. EKF는 걸음마다 자기 추측에서 직선을 새로 그리므로 추측이 나쁘면 직선도 나쁩니다.
 
 ![EKF 한 주기](../assets/diagram-ekf-loop.png)
 
-*직선 규칙은 매 주기 다시 만듭니다.*
-
-Kalman filter는 직선(선형) 규칙만 다룰 수 있는데 여기서는 움직임이 heading의 sine과 cosine에 따라 달라집니다. extended filter는 현재 추정값 둘레에서 각 규칙의 짧은 한 토막이 곧은 것처럼 가정하고 매 주기 그 토막을 다시 그립니다.
+*파랑은 추측(Estimate)입니다. 보라는 추측에서 기울기를 새로 구하고(Jacobian F at estimate) 예측하는 것(Predict)입니다. 초록은 기둥으로 바로잡는 것(Correct with the landmark)입니다.*
 
 ![나쁜 선형화가 스스로를 키움](../assets/diagram-ekf-spiral.png)
 
-*틀린 heading은 틀린 규칙을, 틀린 보정을, 더 틀린 heading을 만듭니다.*
+*빨강은 틀린 heading(Heading off by a lot)이 추측을 더 나쁘게 만드는 것(Estimate gets worse)이고 되풀이됩니다(repeat). 노랑은 필터가 여전히 확신하는 것(P stays small, too sure)입니다.*
 
-NEES는 필터가 주장하는 불확실성이 실제 오차와 맞는지 확인합니다.
+필터는 정직할까요? 실제 오차를 필터가 말하는 오차와 비교합니다.
 
-![heading 오차에 따른 NEES](../assets/fig-ekf-run.png)
+```text
+점수 = (실제 오차 / 말한 오차)^2
 
-*왼쪽은 EKF가 진짜 궤적을 따르는 모습입니다. 오른쪽은 landmark 네 개에서는 NEES가 점선(3) 근처에 머물고 하나일 때는 출발 오차가 커질수록 그 위로 높이 치솟는 모습입니다.*
+실제 0.2 m, 말한 0.2 m:  1 x 1 = 1, 정직함
+실제 1 m,   말한 0.2 m:  5 x 5 = 25, 과신
+```
+
+이것이 NEES입니다. 정직한 필터는 추적하는 값 하나마다 평균 1을 받습니다. 여기서는 x, y, heading이므로 3입니다.
 
 [![기둥 하나, 기둥 넷](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*둘 다 heading이 틀린 채 시작합니다. 이 그림은 기둥 하나(파랑)와 넷(초록)을 견주고 맨 위 영상은 셋을 씁니다. 기둥이 하나이면 추측한 위치가 멀리 어긋난 채 끝나는데 그 둘레의 작은 원은 필터가 확신한다고 말합니다. 넷이면 로봇 위에 머뭅니다.*
+*회색은 진짜 로봇입니다. 파랑은 기둥 하나를 본 추측이고 초록은 기둥 넷을 본 추측입니다. 흰 고리는 불확실성이고 호박색 선은 지금 재고 있는 것(거리와 방향)입니다. 둘 다 틀린 heading으로 출발합니다. 파랑은 멀리 벗어납니다.*
+
+![heading 오차에 따른 NEES](../assets/fig-ekf-run.png)
+
+*왼쪽은 참값(truth, 회색), EKF(파랑), 바퀴만 쓴 것(dead reckoning, 주황 점선)입니다. 오른쪽에서 기둥이 하나(1 landmark, 주황)이면 점수가 치솟고 넷(4 landmarks, 파랑)이면 3 근처에 머뭅니다.*
 
 <details><summary>The math (optional)</summary>
 
-state는 `[x, y, heading]`이고 로봇은 속도 `v`와 회전율 `w`로 곡선 `f(x, u)`를 따라 움직입니다. `F`는 움직임을 선형화하고 `H`는 `h(x)`를 선형화합니다. `h(x)`는 landmark까지의 거리인 range와 로봇 기준 방향인 bearing을 돌려줍니다.
-covariance는 `P = F P F^T + Q`로 predict합니다. bearing 차이는 wrap합니다. NEES `e^T P^-1 e`의 평균은 상태 크기인 3입니다(위치 둘, 방향 하나).
-heading 추측이 1 rad 틀리고 landmark가 하나이면 30번 실행에서 NEES 평균이 100.5이고 추정이 2.8 m 어긋난 채 끝납니다. 넷이면 2.7입니다. 그림에서 NEES는 landmark 네 개에서 3 근처에 머물고 하나일 때는 약 4에서 수백으로 커집니다.
-테스트는 150개 seed에서 NEES가 3 근처인지, landmark 하나와 1.5 rad heading 오차에서 20배 넘게 커지는지 확인합니다. 1 m는 0.5 m로 그렸습니다.
+움직임은 `f(x, u)`이고 측정은 `h(x)`입니다. 추측에서 구한 두 기울기가 Jacobian `F`와 `H`입니다. 나머지는 Kalman filter와 같습니다. `P = F P F^T + Q`이고 `K = P H^T (H P H^T + R)^-1`입니다. 전체 점수는 `e^T P^-1 e`입니다.
 
 </details>
 
 ## 만들기
 
 ```python
+def wrap(a):                                        # 359 degrees -> -1 degree (in rad)
+    return (a + np.pi) % (2 * np.pi) - np.pi
+
+# robot (0, 0) facing 0, post at (4, 0) -> distance 4, direction 0
+def h(x, lm):
+    d = lm - x[:2]
+    return np.array([np.hypot(*d), wrap(np.arctan2(d[1], d[0]) - x[2])])
+
+# the same robot and post -> slopes [[-1, 0, 0], [0, -0.25, -1]]
 def jac_h(x, lm):
     dx, dy = lm - x[:2]
-    q, r = dx*dx + dy*dy, np.hypot(dx, dy)
-    return np.array([[-dx/r, -dy/r, 0], [dy/q, -dx/q, -1]])
+    q = dx * dx + dy * dy
+    r = np.sqrt(q)
+    return np.array([[-dx / r, -dy / r, 0.0], [dy / q, -dx / q, -1.0]])
 
-H = jac_h(x, lm)                       # at the estimate
-K = P @ H.T @ np.linalg.inv(H @ P @ H.T + R)
-y = z - h(x, lm); y[1] = wrap(y[1])
-x = x + K @ y
+def predict(x, P, u, dt=DT):                        # move the guess, add doubt
+    G = np.array([[dt * np.cos(x[2]), 0], [dt * np.sin(x[2]), 0], [0, dt]])
+    F = jac_f(x, u, dt)                             # slopes at the guess
+    return f(x, u, dt), F @ P @ F.T + G @ np.diag([SV**2, SW**2]) @ G.T
+
+def update(x, P, z, lm, R=R):                       # correct with one post
+    H = jac_h(x, lm)                                # slopes at the guess
+    K = P @ H.T @ np.linalg.inv(H @ P @ H.T + R)
+    y = z - h(x, lm)
+    y[1] = wrap(y[1])
+    I_KH = np.eye(3) - K @ H
+    return x + K @ y, I_KH @ P @ I_KH.T + K @ R @ K.T
 ```
-
-테스트는 두 Jacobian을 수치 기울기와 견줍니다.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -86,10 +117,20 @@ python3 phases/07-state-estimation/05-extended-kalman-filter/code/main.py
 
 ## 결과물
 
-`outputs/skill-ekf-consistency-check.md`는 EKF의 과신을 점검합니다.
+`outputs/skill-ekf-consistency-check.md`는 EKF가 자기를 지나치게 믿는지 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 움직임 Jacobian `jac_f`에서 마이너스 부호를 지우고 NEES를 보세요.
-2. landmark를 하나 더하고 NEES를 보세요.
-3. 움직임 잡음을 4배로 키우세요(`predict`에서 `4 * G @`). NEES가 3보다 작으면 필터가 너무 많이 의심하는 것입니다.
+1. heading이 0.3 rad이고 sin(0.3) = 0.296입니다. 1 m를 간 뒤 직선은 몇 m 틀릴까요?
+2. 필터는 오차가 0.1 m라고 말하지만 실제로는 0.3 m입니다. 이 값 하나의 점수는 얼마일까요?
+3. `code/main.py`에서 `+ G @`를 `+ 4 * G @`로 바꿔서 필터가 불확실성을 필요보다 많이 더하게 하세요. 기둥이 넷일 때 점수는 어디로 갈까요?
+
+<details><summary>정답</summary>
+
+1. 0.3 - 0.296 = 0.004 m이고 4 mm뿐입니다.
+2. 3 x 3 = 9이고 과신입니다.
+3. 3 아래로 갑니다. heading이 맞을 때 3.0에서 2.4가 됩니다. 이제 필터가 지나치게 겸손합니다.
+
+사이트 미션: heading offset 0.6에서 기둥이 둘이면 3.0에 머물고 하나이면 25.2로 치솟습니다. 여기서는 기둥 하나만 더 있어도 충분합니다.
+
+</details>

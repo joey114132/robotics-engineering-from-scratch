@@ -25,58 +25,85 @@
 
 ## 개념
 
+관절이 0.1 rad/s로 일정하게 돕니다. encoder는 한 바퀴에 count가 4096개이고 0.001초마다 읽습니다.
+
+```text
+count 하나 = 6.28 / 4096 = 0.00153 rad
+
+새 count 없음:  0       / 0.001 = 0 rad/s
+새 count 하나:  0.00153 / 0.001 = 1.53 rad/s
+
+count가 오는 간격  0.00153 / 0.1 = 0.015초
+```
+
+14번쯤은 0이라고 나오다가 다음에 1.53이 나옵니다. 0.1이라고 나오는 값은 하나도 없습니다.
+
 ![각도에서 속도까지](../assets/diagram-encoder-pipeline.png)
 
-*부드러운 축, 계단 모양의 count, 뾰족한 속도입니다.*
+*노랑은 매끄럽게 도는 원판(Disc turns smoothly)입니다. 보라는 count를 세고 빼는 계산(Count change / dt)입니다. 빨강은 0과 큰 값 사이를 뛰는 속도(Velocity jumps)이고 파랑은 매끄럽지만 늦은 필터(smooth, but late)입니다.*
 
-encoder는 정수 count만 알려 주므로 각도는 작은 계단으로 올라갑니다. 이전 count를 빼서 속도를 구하면 계단 하나하나가 spike가 됩니다. 저속에서는 대부분의 값이 변화 없음으로 나오고 몇 개만 크게 튑니다.
+window를 늘리면 나아집니다. 20번 읽기만큼, 곧 0.02초 떨어진 count끼리 뺍니다.
 
-한 번 읽어서 알 수 있는 가장 작은 속도는 count 하나를 sample 시간으로 나눈 `2*pi / (CPR * dt)`입니다. `dt`가 짧을수록 이 튀는 값이 커집니다.
+```text
+count 1개:  0.00153 / 0.02 = 0.077 rad/s
+count 2개:  0.00307 / 0.02 = 0.153 rad/s
+
+답의 나이:  0.02 / 2 = 0.01초
+```
+
+이제 둘 다 0.1에 가깝습니다. 하지만 window의 한가운데, 곧 10 ms 전의 속도입니다.
 
 ![창 길이의 교환](../assets/diagram-window-tradeoff.png)
 
-*창이 길수록 노이즈가 적고 답은 더 오래됩니다.*
-
-count를 서로 더 멀리 떨어뜨려 비교하면 속도가 부드러워집니다. 이것이 더 긴 창입니다. 노이즈는 줄지만 답이 더 오래된 순간을 말해서 속도가 늦게 도착합니다.
+*긴 window(Longer n)는 노랑이고 잔잔하지만 늦습니다(calm but n*dt/2 late). 짧은 window(Shorter n)는 빨강이고 새 값이지만 느린 속도에서 튑니다(Fresh, but jumpy).*
 
 [![속도계 두 개](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*속도가 빨라지는 관절을 아주 촘촘한 encoder로 읽은 것입니다. 파란 바늘(한 번 읽기 간격)은 참 속도를 따라가고 초록 바늘(여러 번 읽기 간격)은 뒤처집니다.*
+*축이 점점 빨라집니다. 호박색 표시가 참 속도입니다. 파란 속도계는 바로 앞 count와 비교하고 초록 속도계는 20번 앞의 count와 비교해서 뒤처집니다. 아주 촘촘한 encoder라서 파란 바늘도 튀지 않습니다.*
 
 ![노이즈와 지연](../assets/fig-encoder-velocity.png)
 
-*왼쪽: 자주 확인하면 드물지만 높은 spike가 생기고 덜 자주 확인하면 작은 계단이 생깁니다. 오른쪽: 창이 길수록 노이즈가 줄고 지연이 늘어납니다.*
+*왼쪽은 1초에 1000번 읽은 속도(1 kHz loop, 주황)와 100번 읽은 속도(100 Hz loop, 파랑)입니다. 점선은 참 속도(true speed)입니다. 오른쪽은 window가 길수록 노이즈(noise, 파랑)는 줄고 지연(delay, 주황)은 늘어나는 모습입니다.*
 
 <details><summary>The math (optional)</summary>
 
-count 하나는 `2*pi / CPR` rad입니다. 이것을 샘플 시간 `dt`로 나누면 한 샘플이 보고할 수 있는 가장 작은 속도 `2*pi / (CPR * dt)`가 됩니다. `CPR = 4096`, `dt = 1 ms`이면 1.53 rad/s입니다.
-0.1 rad/s로 도는 관절은 약 15 ms마다 count 하나를 만들어서 15번 중 14번은 0으로 읽히고 나머지는 1.53으로 읽힙니다. `n` 샘플 창은 step을 `n`으로 나누고 변하는 신호를 `n*dt/2`만큼 늦춥니다.
-속도가 2 rad/s^2로 오르고 `n = 20`, `dt = 1 ms`이면 추정값은 10 ms 전의 값이라 `2 * 0.01 = 0.02` rad/s만큼 낮게 읽힙니다. 그림에서 1 kHz는 초당 1000번 읽는다는 뜻이고 100 Hz는 100번입니다.
+한 번 읽어서 나올 수 있는 가장 작은 속도는 `2*pi / (CPR * dt)`입니다. 읽기 `n`번짜리 window는 이 값을 `n`으로 나누고 변하는 속도를 `n*dt/2`만큼 늦춥니다. 속도가 1초에 2 rad/s씩 빨라지면 10 ms 늦은 값은 `2 * 0.01 = 0.02` rad/s 낮게 나옵니다.
 
 </details>
 
 ## 만들기
 
 ```python
+TWO_PI = 2 * np.pi                       # one full turn, 6.28 rad
+
+# counts([0, 0.001, 0.002], 4096) -> [0, 0, 1]    0.002 rad has passed one edge (0.00153)
+def counts(theta, cpr):
+    return np.floor(np.asarray(theta, float) / TWO_PI * cpr).astype(np.int64)
+
+# min_velocity_step(4096, 0.001) -> 1.53          one count in one reading, in rad/s
 def min_velocity_step(cpr, dt):
     return TWO_PI / cpr / dt
 
+# counts 20 readings apart: one count more -> 0.077, two more -> 0.153
 def window_velocity(c, cpr, dt, n):
     return (c[n:] - c[:-n]) * TWO_PI / cpr / (n * dt)
 
+# window_lag(20, 0.001) -> 0.01                   the answer is 10 ms old
 def window_lag(n, dt):
     return n * dt / 2
 ```
 
+`main.py`는 window와 평균 속도와 노이즈(std)와 지연(lag, 단위는 초)을 차례로 출력합니다.
+
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/04-actuators-and-sensors/03-encoders-and-quantisation -q
-python3 phases/04-actuators-and-sensors/03-encoders-and-quantisation/code/figure.py
+python3 phases/04-actuators-and-sensors/03-encoders-and-quantisation/code/main.py
 ```
 
 ## 실제 도구로 보기
 
-drive는 창 안의 edge를 세거나 edge 사이 간격을 재서 속도를 추정합니다.
+drive는 window 안의 edge를 세거나 edge 사이 간격을 재서 속도를 추정합니다.
 
 출처 (2026년 11월 9일 접속):
 
@@ -84,10 +111,20 @@ drive는 창 안의 edge를 세거나 edge 사이 간격을 재서 속도를 추
 
 ## 결과물
 
-`outputs/skill-encoder-velocity-check.md`는 속도 step을 계산하고 관절에 맞는 창 길이를 고릅니다.
+`outputs/skill-encoder-velocity-check.md`는 속도가 튀는 크기를 계산하고 관절에 맞는 window를 고르는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. count 사이 간격을 대신 재서 저속에서 노이즈를 비교하세요.
-2. count 하나만큼 튀는 값(여기서는 1.53 rad/s)이 속도의 10%보다 작아지는 속도는 얼마일까요?
-3. ramp 속도를 바꾸고 "노이즈와 지연" 오른쪽 그림의 움푹 들어간 곳이 어떻게 움직이는지 보세요.
+1. 한 바퀴에 count가 8192개인 encoder를 0.001초마다 읽습니다. count 하나는 속도로 얼마일까요?
+2. count가 4096개이고 window가 읽기 40번이면 count 하나는 속도로 얼마이고 답은 몇 초 전의 값일까요?
+3. `code/main.py`에서 `4096`을 `8192`로 바꾸세요. 노이즈가 바뀔까요? 지연은 어떨까요?
+
+<details><summary>정답</summary>
+
+1. 6.28 / 8192 / 0.001 = 0.77 rad/s이고 1.53의 절반입니다.
+2. 0.00153 / 0.04 = 0.038 rad/s이고 0.02초 전의 값입니다.
+3. 노이즈가 줄어듭니다. window가 1이면 0.378에서 0.258로, 20이면 0.035에서 0.019로 바뀝니다. 지연은 그대로입니다.
+
+사이트 미션: std는 0.0077로 줄고 lag는 0.05초로 늘어납니다. 잔잔하지만 window가 20일 때보다 다섯 배 늦습니다.
+
+</details>

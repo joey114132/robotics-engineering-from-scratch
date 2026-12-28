@@ -12,12 +12,12 @@ numpy는 숫자 격자를 다루는 Python 도구예요. sin과 cos는 각도를
 
 ## 핵심 용어
 
-- **Radian**: 각도의 단위로 한 바퀴가 약 6.28입니다. degree는 한 바퀴를 360으로 셉니다.
-- **Array shape**: 배열의 행과 열이 몇 개인지입니다. 예를 들어 5행 3열입니다.
-- **Rotation matrix**: 점을 어떤 축 둘레로 돌리는 작은 숫자 표입니다.
-- **Transpose (`.T`)**: 행렬의 행과 열을 맞바꿉니다.
-- **Guard**: 들어오는 숫자를 검사해서 나쁜 값을 분명한 오류로 멈추게 하는 검사입니다.
-- **venv**: 프로젝트 하나에 쓰는 Python 도구를 담는 전용 폴더입니다.
+- **Radian**: 각도 단위입니다. 한 바퀴는 약 6.28 radian입니다.
+- **Array shape**: 배열의 모양입니다. 숫자 격자에 행과 열이 몇 개인지를 말합니다. x, y, z가 있는 점 다섯 개는 5행 3열입니다.
+- **Rotation matrix**: 회전 행렬입니다. 레슨 5에서 점을 돌릴 때 쓴 작은 숫자 표입니다.
+- **Transpose (`.T`)**: 전치입니다. 표의 행과 열을 맞바꾸는 일이고 첫 행이 첫 열이 됩니다.
+- **Guard**: 들어오는 숫자를 검사해서 나쁜 값을 분명한 오류로 멈추게 하는 장치입니다.
+- **venv**: 가상 환경입니다. 프로젝트 하나에 쓰는 Python 도구를 담는 전용 폴더입니다.
 
 ## 문제
 
@@ -25,33 +25,64 @@ numpy는 숫자 격자를 다루는 Python 도구예요. sin과 cos는 각도를
 
 ## 개념
 
-로봇은 받은 숫자를 그대로 따라 움직이므로 단위가 틀리면 실제 팔이 엉뚱한 곳으로 갑니다. numpy는 단위를 검사하지 않으므로 코드가 직접 검사해야 합니다.
+로봇은 받은 숫자를 그대로 따라 움직이므로 단위가 틀리면 실제 팔이 엉뚱한 곳으로 갑니다.
+
+```text
+센서가 알려 준 값: 90 (도)
+코드가 읽은 값: 90 radian
+
+한 바퀴 = 6.283 radian
+90 / 6.283 = 열네 바퀴 하고 조금 더
+90 - 14 x 6.283 = 2.04 radian이 남음
+2.04 / 3.14 x 180 = 117도
+
+팔이 향해야 할 방향: 90도
+코드가 계산한 방향: 117도, 27도 틀림
+```
 
 ![degrees 버그](../assets/diagram-degrees-bug.png)
 
-*센서는 90도라고 하는데 코드는 90 radian으로 읽습니다.*
-
-숫자 격자(배열)에도 같은 함정이 있습니다. 점을 하나씩 행으로 저장하므로 모두 돌리려면 먼저 rotation matrix의 행과 열을 맞바꾸는 transpose를 해야 합니다. 그것을 빼먹으면 점이 반대로 돌고 오류는 없습니다.
-
-![점은 행입니다](../assets/diagram-shape-flow.png)
-
-*transpose를 빼먹으면 점이 조용히 반대로 돕니다.*
-
-[![팔 두 대가 돕니다](../assets/clip-example.jpg)](../assets/clip-example.mp4)
-
-*초록은 기둥에 닿습니다. 파랑은 transpose를 빼먹어서 기둥에서 멀어집니다.*
+*노란 상자는 센서(Encoder)입니다. 왼쪽은 guard가 없는(no guard) 길이고 틀린 숫자(빨강)가 오류 없이(silent) 나옵니다. 오른쪽 초록 상자는 guard가 계산 전에(before any math) 먼저 멈추는 길입니다.*
 
 ![단위 오류](../assets/fig-degrees-vs-radians.png)
 
-*단위가 틀리면 손이 있어야 할 곳에서 멀리 벗어납니다.*
+*0.4 m 링크입니다. 왼쪽 그래프는 링크 끝이 가로로 간 거리(link tip x)입니다. 단위가 맞으면 파란 선이고 틀리면 주황 선입니다. 오른쪽은 두 선의 차이(error)이고 가장 클 때 80 cm에 가깝습니다.*
+
+guard의 규칙은 하나입니다. 한 바퀴인 6.28보다 큰 숫자는 아마 degree입니다. 자유롭게 여러 바퀴를 도는 joint라면 한계를 더 높게 잡습니다.
+
+```text
+[90, 45]    가장 큰 값 90    멈춤
+[1.5, 0.8]  가장 큰 값 1.5   통과
+```
+
+배열에도 함정이 있습니다. numpy에서는 점 하나를 행 하나로 저장하므로 표를 먼저 transpose해야 합니다. 그다음 점의 숫자를 표의 열마다 곱해서 더합니다.
+
+```text
+4분의 1바퀴 R     행과 열을 바꾼 R.T
+0  -1              0  1
+1   0             -1  0
+
+(1, 0) @ R
+1 x 0 + 0 x 1  = 0
+1 x -1 + 0 x 0 = -1    (0, -1) 반대로 돎
+(1, 0) @ R.T
+1 x 0 + 0 x -1 = 0
+1 x 1 + 0 x 0  = 1     (0, 1)  맞음
+```
+
+![점은 행입니다](../assets/diagram-shape-flow.png)
+
+*같은 함정을 3D 점(Point)으로 나타냈습니다. 초록 상자는 맞게 돈(turned +90) 결과이고 빨간 상자는 반대로 돈(turned -90) 결과입니다. 두 줄 모두 오류 없이 실행됩니다(run without an error).*
+
+[![팔 두 대가 돕니다](../assets/clip-example.jpg)](../assets/clip-example.mp4)
+
+*초록 팔은 호박색 공이 달린 기둥에 닿습니다. 파란 팔은 transpose를 빼먹어서 기둥에서 멀어집니다.*
 
 <details><summary>The math (optional)</summary>
 
-`np.cos(90)`은 90을 radian으로 읽습니다. 90에서 온전한 열네 바퀴를 빼면 2.04 radian(약 117도)이고 cosine은 0이 아니라 -0.448이라서 가로 좌표가 링크 길이의 0.45배만큼 어긋납니다. 0.4 m 링크에서는 끝이 올바른 자리에서 0.18 m 벗어납니다.
-점 `p`를 돌리는 식은 `R @ p`이고 행으로 저장한 점에는 `points @ R.T`를 씁니다. `(1, 0, 0)`을 z축 둘레로 +90도 돌리면 `(0, 1, 0)`이 나와야 하는데 `points @ R`은 `(0, -1, 0)`을 내놓습니다.
-센서 값이 0에서 90까지 가는 동안 가로 좌표 오차는 가장 클 때 0.8 m 가까이 됩니다. 마지막 그림의 오른쪽 그래프가 그 모양입니다.
+점 하나를 돌리는 식은 `R @ p`입니다. 점을 행으로 저장했을 때 같은 회전은 `points @ R.T`입니다.
 
-shape (3,)과 (3, 1)을 더하거나 빼면 오류 없이 (3, 3)이 됩니다. numpy가 길이 1인 축을 상대 배열에 맞춰 늘리기 때문입니다(broadcasting).
+shape (3,)과 (3, 1)을 함께 계산하면 오류 없이 (3, 3)이 됩니다. numpy가 길이 1인 축을 상대 배열에 맞춰 늘리기 때문입니다(broadcasting).
 
 </details>
 
@@ -69,20 +100,21 @@ pip install -r requirements.txt
 # Windows: python -m venv .venv, then .venv\Scripts\activate, and type python for python3.
 ```
 
-함수 하나는 배열의 shape을 검사합니다. 다른 하나는 radian으로 한 바퀴를 넘어서 degree처럼 보이는 값을 표시합니다.
+guard 두 개입니다. `np`는 numpy입니다.
 
 ```python
-def check_shape(x, shape, name="array"):
+def check_shape(x, shape, name="array") -> np.ndarray:   # check_shape([1, 2], (3,)) stops: expected shape (3), got 2
     a = np.asarray(x, dtype=float)
     if a.ndim != len(shape) or any(s is not None and s != n for s, n in zip(shape, a.shape)):
-        raise ValueError(f"{name}: expected shape {shape}, got {a.shape}")
+        want = ", ".join("N" if s is None else str(s) for s in shape)
+        raise ValueError(f"{name}: expected shape ({want}), got {', '.join(map(str, a.shape))}")
     return a
 
-def looks_like_degrees(q, limit=2 * np.pi):
-    return bool(np.max(np.abs(q)) > limit)
+def looks_like_degrees(q, limit: float = 2 * np.pi) -> bool:   # [90, 45] gives True, [1.5, 0.8] gives False
+    return bool(np.max(np.abs(np.asarray(q, dtype=float))) > limit)
 ```
 
-`joint_angles`는 두 검사를 모두 쓰고 `rotate_z`는 shape 검사만 씁니다.
+`code/main.py`의 `joint_angles`는 guard 두 개를 모두 씁니다.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -92,20 +124,26 @@ python3 phases/00-start-here/07-python-env-and-numpy/code/main.py
 
 ## 실제 도구로 보기
 
-좋은 습관은 프로젝트마다 venv를 하나씩 두고 변수 이름에 `angle_rad`처럼 단위를 붙이는 것입니다.
+변수 이름에 `angle_rad`처럼 단위를 붙이세요.
 
 출처: https://docs.python.org/3/library/venv.html (venv만), https://numpy.org/doc/stable/user/basics.broadcasting.html (broadcasting만).
 
 ## 결과물
 
-`outputs/skill-numpy-robot-guards.md`는 로봇 스크립트에서 빠진 shape guard와 단위 guard를 찾아 줍니다.
+`outputs/skill-numpy-robot-guards.md`는 로봇 스크립트에 빠진 guard를 찾아 줍니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. degree 값을 `joint_angles`에 넣고 오류 메시지를 읽어 보세요.
-2. NaN을 거부하는 검사를 추가하세요.
-3. `points = np.eye(3)`과 `R = np.array([[0,-1,0],[1,0,0],[0,0,1]])`(사분의 일 바퀴)로 `points @ R`과 `points @ R.T`를 돌려 보세요. 한 행이 점 하나입니다. 각각 어느 쪽으로 도는지 보세요.
+1. 각도 [30, 5, 2]는 degree입니다. guard가 멈출까요? 역시 degree인 [6, 5, 2]는 어떨까요?
+2. (0, 1) @ R.T를 손으로 계산하세요.
+3. `code/main.py`에서 `return p @ R.T`를 `return p @ R`로 바꾸세요. 마지막으로 출력되는 줄이 어떻게 달라질까요?
 
-   ```bash
-   python3 -c "import numpy as np; points = np.eye(3); R = np.array([[0,-1,0],[1,0,0],[0,0,1]]); print(points @ R); print(points @ R.T)"
-   ```
+<details><summary>정답</summary>
+
+1. 첫 번째는 30이 6.28보다 커서 멈춥니다. 두 번째는 6이 6.28보다 작아서 놓칩니다. guard는 어림 규칙일 뿐이므로 데이터가 들어오는 곳에서 단위를 바꿔야 합니다.
+2. 0 x 0 + 1 x -1 = -1이고 0 x 1 + 1 x 0 = 0이므로 (-1, 0)입니다.
+3. 1이 -1로 바뀝니다. 점이 반대로 돌았는데 오류는 없습니다. `.T`를 되돌려 놓으세요. `6.12e-17`은 거의 0이라는 뜻입니다.
+
+사이트 미션: [90, 45]는 "q looks like degrees"(degree처럼 보인다)라는 오류로 멈춥니다. [1.5, 0.8]은 1.5가 6.28보다 작아서 `[1.5 0.8]`이 그대로 나옵니다.
+
+</details>

@@ -10,44 +10,77 @@ An arm's sensor reports the elbow angle as ninety. In degrees that is a quarter 
 
 ## Key Terms
 
-- **Radian**: a unit of angle where one full turn is about 6.28. Degrees use 360 for a full turn.
-- **Array shape**: how many rows and columns an array has, such as 5 rows by 3 columns.
-- **Rotation matrix**: a small grid of numbers that turns a point around an axis.
-- **Transpose (`.T`)**: swaps the rows and columns of a matrix.
+- **Radian**: an angle unit. One full turn is about 6.28.
+- **Array shape**: how many rows and columns a grid of numbers has. Five points with x, y and z make 5 rows by 3 columns.
+- **Rotation matrix**: the small table from lesson 5 that turns a point.
+- **Transpose (`.T`)**: swap the rows and columns of a table, so its first row becomes its first column.
 - **Guard**: a check on numbers as they arrive that stops bad ones with a clear error.
 - **venv**: a private folder holding the Python add-ons for one project.
 
 ## The Problem
 
-A robot arm's sensor says the elbow is at 90 degrees, and your code treats that number as radians. The hand ends up in the wrong place, and the program shows no error.
+A robot arm's sensor says the elbow is at 90 degrees, and your code treats that number as radians. The hand ends up in the wrong place, with no error.
 
 ## The Concept
 
-A robot does whatever its numbers say, so a wrong unit sends a real arm astray. numpy never checks units, so your code must.
+A robot does whatever its numbers say, so a wrong unit sends a real arm astray.
+
+```text
+the sensor says 90 (degrees)
+the code reads 90 radians
+
+one full turn = 6.283 radians
+90 / 6.283 = 14 full turns and a bit
+90 - 14 x 6.283 = 2.04 radians left
+2.04 / 3.14 x 180 = 117 degrees
+
+the arm should point at 90 degrees
+the code says 117: 27 degrees off
+```
 
 ![Degrees bug](../assets/diagram-degrees-bug.png)
 
-*The sensor says 90 degrees, but the code reads 90 radians.*
-
-Arrays have the same trap. Each point is a row, so to turn them all we first transpose the rotation matrix (swap its rows and columns). Skip that and the points turn the other way, with no error.
-
-![Points are rows](../assets/diagram-shape-flow.png)
-
-*Skipping the transpose turns the points the wrong way, silently.*
-
-[![Two arms turn](../assets/clip-example.jpg)](../assets/clip-example.mp4)
-
-*Green reaches the post. Blue skipped the transpose and swings away.*
+*Yellow: the sensor (encoder). Left, no guard: a wrong number (red), silently. Right (green): the guard stops it first.*
 
 ![Wrong unit](../assets/fig-degrees-vs-radians.png)
 
-*The wrong unit throws the hand far off.*
+*How far across a 0.4 m link's tip is. Left: right unit (blue), wrong unit (orange). Right: the gap, up to almost 80 cm.*
+
+The guard's rule: a number above one full turn, 6.28, is probably degrees. A joint that spins freely needs a higher limit.
+
+```text
+[90, 45]    biggest 90    stopped
+[1.5, 0.8]  biggest 1.5   allowed
+```
+
+Arrays have a trap too. numpy keeps each point as a row, so transpose the table first. Then multiply the point into each column and add.
+
+```text
+quarter turn R    transposed R.T
+0  -1              0  1
+1   0             -1  0
+
+(1, 0) @ R
+1 x 0 + 0 x 1  = 0
+1 x -1 + 0 x 0 = -1    (0, -1) wrong way
+(1, 0) @ R.T
+1 x 0 + 0 x -1 = 0
+1 x 1 + 0 x 0  = 1     (0, 1)  right
+```
+
+![Points are rows](../assets/diagram-shape-flow.png)
+
+*In 3D. Green: the right way. Red: backward. Neither gives an error.*
+
+[![Two arms turn](../assets/clip-example.jpg)](../assets/clip-example.mp4)
+
+*Green reaches the post with the amber ball. Blue skipped the transpose and swings away.*
 
 <details><summary>The math (optional)</summary>
 
-`np.cos(90)` reads radians: 90 minus fourteen full turns is 2.04 radians (about 117 degrees), and its cosine is -0.448 instead of 0, so the horizontal coordinate is off by 0.45 of a link length. On a 0.4 m link that puts the tip 0.18 m from the right spot. Turning a point `p` is `R @ p`; points stored as rows need `points @ R.T`. Turning `(1, 0, 0)` by +90 degrees about z should give `(0, 1, 0)`, and `points @ R` gives `(0, -1, 0)`. Across sensor readings from 0 to 90, the horizontal error peaks at almost 0.8 m, as the last figure's right panel shows.
+Turning one point is `R @ p`. For points stored as rows, the same turn is `points @ R.T`.
 
-Combining shapes (3,) and (3, 1) gives (3, 3) with no error: numpy stretches a length of 1 to match the other array (broadcasting).
+Shapes (3,) and (3, 1) combine into (3, 3) with no error: numpy stretches a length of 1 to match the other array (broadcasting).
 
 </details>
 
@@ -65,20 +98,21 @@ pip install -r requirements.txt
 # Windows: python -m venv .venv, then .venv\Scripts\activate, and type python for python3.
 ```
 
-One function checks an array's shape. Another flags values above one full turn in radians, which look like degrees.
+Two guards (`np` is numpy):
 
 ```python
-def check_shape(x, shape, name="array"):
+def check_shape(x, shape, name="array") -> np.ndarray:   # check_shape([1, 2], (3,)) stops: expected shape (3), got 2
     a = np.asarray(x, dtype=float)
     if a.ndim != len(shape) or any(s is not None and s != n for s, n in zip(shape, a.shape)):
-        raise ValueError(f"{name}: expected shape {shape}, got {a.shape}")
+        want = ", ".join("N" if s is None else str(s) for s in shape)
+        raise ValueError(f"{name}: expected shape ({want}), got {', '.join(map(str, a.shape))}")
     return a
 
-def looks_like_degrees(q, limit=2 * np.pi):
-    return bool(np.max(np.abs(q)) > limit)
+def looks_like_degrees(q, limit: float = 2 * np.pi) -> bool:   # [90, 45] gives True, [1.5, 0.8] gives False
+    return bool(np.max(np.abs(np.asarray(q, dtype=float))) > limit)
 ```
 
-`joint_angles` uses both; `rotate_z` only the shape check.
+`joint_angles` runs both guards.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -88,20 +122,26 @@ python3 phases/00-start-here/07-python-env-and-numpy/code/main.py
 
 ## Use It
 
-Good habits: one venv per project, and a unit in every variable name, such as `angle_rad`.
+Put the unit in the name, such as `angle_rad`.
 
 Sources: https://docs.python.org/3/library/venv.html (venv only), https://numpy.org/doc/stable/user/basics.broadcasting.html (broadcasting only).
 
 ## Ship It
 
-`outputs/skill-numpy-robot-guards.md` reviews a robot script for missing shape and unit guards.
+`outputs/skill-numpy-robot-guards.md` reviews a robot script for missing guards.
 
 ## Exercises
 
-1. Pass angles in degrees to `joint_angles` and read the error message.
-2. Reject NaN.
-3. With `points = np.eye(3)` and `R = np.array([[0,-1,0],[1,0,0],[0,0,1]])` (a quarter turn), run `points @ R` and `points @ R.T`. Each row is one point: see which way each turns.
+1. The angles [30, 5, 2] are degrees. Does the guard stop them? What about [6, 5, 2], also degrees?
+2. Work out (0, 1) @ R.T by hand.
+3. In `code/main.py`, change `return p @ R.T` to `return p @ R`. What does the last printed line become?
 
-   ```bash
-   python3 -c "import numpy as np; points = np.eye(3); R = np.array([[0,-1,0],[1,0,0],[0,0,1]]); print(points @ R); print(points @ R.T)"
-   ```
+<details><summary>Answers</summary>
+
+1. It stops the first: 30 is above 6.28. It misses the second: 6 is below. The guard is a rule of thumb, so convert units where data enters.
+2. 0 x 0 + 1 x -1 = -1 and 0 x 1 + 1 x 0 = 0, so (-1, 0).
+3. The 1 becomes -1: the point turned the wrong way, with no error. Put `.T` back. (`6.12e-17` means almost 0.)
+
+Site mission: [90, 45] stops with "q looks like degrees". [1.5, 0.8] prints `[1.5 0.8]`, since 1.5 is below 6.28.
+
+</details>

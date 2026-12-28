@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "로봇이 원을 그리며 달리고 기둥까지 거리를 잽니다. 07/02의 일반 Kalman filter가 이 로봇을 못 따라가는 이유는 무엇입니까?",
-  "options": [
-   "움직임이 곡선이라 직선 규칙 하나로는 안 되기 때문입니다",
-   "회전하는 동안 covariance가 너무 커지기 때문입니다",
-   "센서 잡음이 너무 커서 회전을 못 따라가기 때문입니다"
-  ],
-  "answer": 0,
-  "explanation": "움직임 모델에 아직 모르는 heading의 sin과 cos이 들어가서 07/02의 선형 모델로는 나타낼 수 없습니다. EKF는 매 cycle 현재 추정값에서 직선 규칙을 다시 만듭니다."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "EKF가 기둥을 보며 로봇을 추적합니다. EKF는 Jacobian을 어디에서 계산합니까?",
-  "options": [
-   "현재 시점의 상태 추정값에서",
-   "처음 시작할 때의 추정값에서",
-   "로봇의 실제 상태값에서"
-  ],
-  "answer": 0,
-  "explanation": "Jacobian은 곡선을 직선으로 바꿀 기준점이 필요합니다. 진짜 상태를 모르므로 현재 추정값이 유일한 선택입니다."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "로봇이 기둥이 보이는 방향(bearing)을 잽니다. 이 방향의 innovation z - h(x)는 어떻게 처리해야 합니까?",
-  "options": [
-   "[-pi, pi]로 wrap합니다",
-   "음수로 나오는 값은 모두 버립니다",
-   "부호가 영향을 주지 않도록 제곱합니다"
-  ],
-  "answer": 0,
-  "explanation": "2 pi만 다른 두 각도는 같은 방향인데 wrap하지 않으면 큰 오차로 계산됩니다."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "추적하는 값이 3개(x, y, heading)인 filter가 일관되다면 여러 번 돌린 평균 NEES는 얼마 근처입니까?",
-  "options": [
-   "10",
-   "3",
-   "1"
-  ],
-  "answer": 1,
-  "explanation": "P가 정직하면 NEES 평균은 추적하는 값의 개수와 같아서 위치 둘과 방향 하나를 더한 3입니다."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "로봇의 filter를 어떻게 시작하느냐에 따라 결과가 달라집니다. 이 레슨에서 발산하는 시작은 무엇입니까?",
-  "options": [
-   "landmark 한 개뿐, 처음 heading 오차 없음",
-   "landmark 네 개, 처음 heading 오차 1.5 rad",
-   "landmark 한 개뿐, 처음 heading 오차 1.5 rad"
-  ],
-  "answer": 2,
-  "explanation": "heading이 많이 틀렸는데 landmark가 하나뿐이면 단서가 적어서 틀린 heading을 바로잡지 못하고 확신한 채 어긋납니다."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "EKF가 covariance는 아주 작다고 하는데 추정은 실제 로봇에서 멀리 떨어져 있습니다. 이것은 무엇입니까?",
-  "options": [
-   "자신감 부족이고 NEES가 낮게 나옵니다",
-   "P가 작으니 잘 튜닝된 것입니다",
-   "과신이고 NEES가 높게 나옵니다"
-  ],
-  "answer": 2,
-  "explanation": "NEES가 추적하는 값의 개수(3)보다 훨씬 크면 P가 실제 오차보다 작다는 뜻이라 과신입니다."
- }
+  {"id": 1, "stage": "pre", "question": "로봇이 원을 그리며 달리고 기둥까지 거리를 잽니다. 07/02의 일반 Kalman filter가 이 로봇을 못 따라가는 이유는 무엇입니까?", "options": ["움직임이 곡선이라 직선 규칙 하나로는 안 되기 때문입니다", "회전하는 동안 covariance가 너무 커지기 때문입니다", "센서 잡음이 너무 커서 회전을 못 따라가기 때문입니다"], "answer": 0, "explanation": "움직임 모델에 아직 모르는 heading의 sin과 cos이 들어가서 07/02의 선형 모델로는 나타낼 수 없습니다. EKF는 매 cycle 현재 추정값에서 직선 규칙을 다시 만듭니다."},
+  {"id": 2, "stage": "check", "question": "EKF가 기둥을 보며 로봇을 추적합니다. EKF는 Jacobian을 어디에서 계산합니까?", "options": ["처음 시작할 때의 추정값에서", "현재 시점의 상태 추정값에서", "로봇의 실제 상태값에서"], "answer": 1, "explanation": "Jacobian은 곡선을 직선으로 바꿀 기준점이 필요합니다. 진짜 상태를 모르므로 현재 추정값이 유일한 선택입니다."},
+  {"id": 3, "stage": "check", "question": "로봇이 기둥이 보이는 방향(bearing)을 잽니다. 이 방향의 innovation z - h(x)는 어떻게 처리해야 합니까?", "options": ["[-pi, pi]로 wrap합니다", "음수로 나오는 값은 모두 버립니다", "부호가 영향을 주지 않도록 제곱합니다"], "answer": 0, "explanation": "2 pi만 다른 두 각도는 같은 방향인데 wrap하지 않으면 큰 오차로 계산됩니다."},
+  {"id": 4, "stage": "check", "question": "추적하는 값이 3개(x, y, heading)인 filter가 일관되다면 여러 번 돌린 평균 NEES는 얼마 근처입니까?", "options": ["10", "3", "1"], "answer": 1, "explanation": "P가 정직하면 NEES 평균은 추적하는 값의 개수와 같아서 위치 둘과 방향 하나를 더한 3입니다."},
+  {"id": 5, "stage": "post", "question": "로봇의 filter를 어떻게 시작하느냐에 따라 결과가 달라집니다. 이 레슨에서 발산하는 시작은 무엇입니까?", "options": ["landmark 한 개뿐, 처음 heading 오차 없음", "landmark 네 개, 처음 heading 오차 1.5 rad", "landmark 한 개뿐, 처음 heading 오차 1.5 rad"], "answer": 2, "explanation": "heading이 많이 틀렸는데 landmark가 하나뿐이면 단서가 적어서 틀린 heading을 바로잡지 못하고 확신한 채 어긋납니다."},
+  {"id": 6, "stage": "post", "question": "EKF가 covariance는 아주 작다고 하는데 추정은 실제 로봇에서 멀리 떨어져 있습니다. 이것은 무엇입니까?", "options": ["자신감 부족이고 NEES가 낮게 나옵니다", "P가 작으니 잘 튜닝된 것입니다", "과신이고 NEES가 높게 나옵니다"], "answer": 2, "explanation": "NEES가 추적하는 값의 개수(3)보다 훨씬 크면 P가 실제 오차보다 작다는 뜻이라 과신입니다."}
 ]
