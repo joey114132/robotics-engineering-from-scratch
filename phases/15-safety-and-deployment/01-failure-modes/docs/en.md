@@ -23,63 +23,85 @@ A robot arm that worked well all week suddenly slams into its hard stop, and the
 
 ## The Concept
 
-A robot arm can hurt people and itself, so learn how it fails before you decide what to guard. We break a simple controller five ways: a push that points the wrong way (wrong sign), a frozen sensor, a reading that disappears for a moment (dropout), a delay and a weak motor. For each one we watch how badly the arm ends up and how early a cheap check could have warned.
+The controller pushes by one rule: 40 times the distance to the target, minus 4 times the speed. The target is 1 rad. At 0.3 s the sensor freezes at angle 0.795 and speed 3.71:
+
+```text
+pull    40 x (1 - 0.795) =  8.2
+brake    4 x 3.71        = 14.8
+push     8.2 - 14.8      = -6.6 Nm
+```
+
+The arm soon slows down, but the reading does not. So the push stays at -6.6 and drives the arm backward into its hard stop.
+
+A robot arm can hurt people and itself, so learn how it fails before you decide what to guard. We break this one five ways and time a cheap alarm:
+
+```text
+fault        what breaks                  hits stop   alarm    ends off by
+wrong sign   the push points backwards    0.46 s      0.21 s   3.00 rad
+stuck        the reading freezes          1.30 s      0.35 s   3.00 rad
+dropout      the reading briefly vanishes 0.51 s      0.30 s   0.00 rad
+delay        the reading arrives late     never       0.30 s   0.45 rad
+weak motor   the push is capped low       never       2.00 s   0.19 rad
+```
 
 ![Fault points](../assets/diagram-fault-points.png)
 
-*Faults can hit the push going out or the reading coming back.*
+*Red: where each fault enters. Purple: controller. Grey: motor and sensor. Yellow: joint.*
 
 [![Wrong sign](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue runs the wrong way and the warning lamp lights before the stop. Green settles on the target.*
+*Amber: the target. Blue has the wrong sign and runs to the black stop. The red lamp warns first. Green is healthy.*
 
 ![Fault responses](../assets/fig-fault-responses.png)
 
-*Wrong sign and a frozen sensor end at the stop. A dropout recovers, a delay wobbles.*
+*Orange: with the fault. Blue first panel: no fault. Dashed: healthy. Blue upright line: the alarm. Black: the stops.*
 
 ![Damage and warning](../assets/fig-fault-ranking.png)
 
-*Left: how far off each fault leaves the arm. Right: the alarm usually comes before the arm hits its stop.*
+*Orange: the error left at the end. Blue: the alarm. Grey: the arm reaches its stop. Blue is always first.*
 
 ![Which cheap check catches which sensor fault](../assets/diagram-fault-checks.png)
 
-*Each fault trips at least one of four cheap checks.*
+*Purple: four cheap checks. Red: the faults they catch.*
 
 <details><summary>The math (optional)</summary>
 
-A wrong sign turns the spring into a repeller: the joint hits the stop at 0.460 s, and the check "error grew in the last 100 ms" trips at 0.205 s, which is 0.255 s of warning. The four checks are: reading flat while the motor pushes, reading jumps, error grows for 100 ms, not at target after 2 s. Saturation trips only the last, a 2 s deadline. The joint is `J qdd = tau - b qd` with a hard stop at 2 rad (about 115 degrees).
+The joint follows `J qdd = tau - b qd`, with torque cut at 10 Nm and stops at 2 and -2 rad. With a wrong sign the spring pushes away from the target, so the error feeds itself.
 
 </details>
 
 ## Build It
 
-`simulate(fault)` runs one joint with a hard stop. Each fault is a few lines inside the loop, for example:
-
 ```python
+# in simulate(): a stuck sensor repeats its last angle and speed for ever
 if fault == "stuck" and on:
     held = held or (q, qd)
-    qm, qdm = held          # controller sees a frozen joint
-tau = clip(kp*(q_ref - qm) - kd*qdm, -tau_max, tau_max)
-if fault == "wrong_sign":
-    tau = -tau
-```
+    qm, qdm = held                  # frozen at (0.795, 3.71) -> push -6.6 Nm
 
-`metrics()` measures the true joint. `alarm_time()` uses only what the controller can see. `ranked()` sorts the faults worst first.
+# a run that ends 3 rad off at the stop -> peak 2.0, final_err 3.0, hit True
+def metrics(run, q_ref=P["q_ref"], q_lim=P["q_lim"]):
+    hit = np.nonzero(np.abs(run[:, 1]) >= q_lim)[0]
+    return dict(peak=float(np.abs(run[:, 1]).max()), final_err=float(abs(run[-1, 1] - q_ref)),
+                hit=bool(len(hit)), t_limit=float(run[hit[0], 0]) if len(hit) else None)
+
+# simulate("stuck") -> 0.35 s, simulate("none") -> None (no alarm)
+def alarm_time(run, q_ref=P["q_ref"], dt=1e-3):
+    t, tau, r = run[:, 0], run[:, 3], run[:, 4]                     # time, push, sensor reading
+    e, w, g = np.abs(q_ref - r), int(0.05 / dt), int(0.1 / dt)
+    for i in range(g, len(t)):
+        frozen = np.ptp(r[i - w:i + 1]) == 0 and abs(tau[i]) > 0.5  # reading flat while pushing
+        jump = abs(r[i] - r[i - 1]) > 0.3                           # reading leaps in one tick
+        growing = e[i] - e[i - g] > 0.3                             # much worse than 100 ms ago
+        late = t[i] >= 2.0 and e[i] > 0.1                           # not there after 2 s
+        if frozen or jump or growing or late:
+            return float(t[i])
+    return None
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/15-safety-and-deployment/01-failure-modes -q
 python3 phases/15-safety-and-deployment/01-failure-modes/code/main.py
-```
-
-```text
-rank fault        peak|q| final err limit at alarm at  warned first
-1    wrong_sign      2.00     3.000    0.460    0.205  True
-2    stuck           2.00     3.000    1.301    0.350  True
-3    dropout         2.00     0.000    0.513    0.300  True
-4    delay           1.77     0.451    never    0.300  True
-5    saturation      1.37     0.190    never    2.000  True
-6    none            1.16     0.000    never    never  False
 ```
 
 ## Use It
@@ -92,6 +114,16 @@ The same injection works in a MuJoCo joint or a ROS 2 node.
 
 ## Exercises
 
-1. In `code/main.py`, change `ranked()` to `ranked(t_fault=2.0)`, so the sensor freezes after the joint has stopped. What happens to `stuck`?
-2. Find the delay where the loop first starts to wobble.
-3. Add a sensor that reads twice the true angle and rank it.
+1. Push = 40 x gap - 4 x speed (limit 10). The gap freezes at 0.5, the speed at 2: what push?
+2. The alarm comes at 0.21 s, the stop at 0.46 s. How much warning?
+3. In `code/main.py` change `ranked()` to `ranked(t_fault=2.0)`, so sensors freeze after the arm has settled. What happens to `stuck`?
+
+<details><summary>Answers</summary>
+
+1. 40 x 0.5 - 4 x 2 = 12 Nm, cut to the motor's 10.
+2. 0.25 s.
+3. It drops to rank 4 and ends 0.009 rad off. The frozen reading was already right.
+
+Site mission: rank 3, up from 4. With 0.3 s of delay the arm hits the stop and ends 2.577 rad off.
+
+</details>

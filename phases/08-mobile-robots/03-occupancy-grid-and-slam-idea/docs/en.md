@@ -25,50 +25,75 @@ Picture a robot's map after one lap of a room: every wall twice, slanted, with a
 
 ## The Concept
 
-A robot plans routes with its map, so a smeared map breaks what follows.
+A beam that ends in a square adds 0.85 to its score. A beam that crosses a square takes off 0.4. After three scans:
 
-The map is a grid of small squares. Each laser beam marks the squares it crossed as probably empty and the square where it stopped as probably wall. Seeing a wall again and again makes it certain.
+```text
+wall square:   0.85 x 3 = 2.55   93% wall
+floor square: -0.4  x 3 = -1.2   23% wall
+never seen:    0                 50%, unknown
+```
 
 ![Beam update](../assets/diagram-beam-update.png)
 
-*Empty before the wall, wall at the end.*
+*Blue: the beam. Green: squares it crossed, down. Red: the end square, up. Grey: behind it, untouched.*
 
 [![Pillars grow](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Each pillar is a cell's score. Walls rise, floor sinks.*
+*Amber pillars: wall scores. Green: floor scores, sinking.*
 
-This only works if the robot knows where it stood at each scan. A growing heading error smears the walls.
+This works only if the rover knows where it stood. Say its heading slips by 0.003 rad at every step:
+
+```text
+200 steps x 0.003 = 0.6 rad = 34 degrees
+real walls among the squares marked wall:
+  no slip   89%
+  slipping  41%
+```
 
 ![Three maps](../assets/fig-grid-maps.png)
 
-*Left: the room. Middle: map from true positions. Right: map from drifted positions.*
-
-![Mapping and pose loop](../assets/diagram-slam-loop.png)
-
-*The map fixes the position; the position adds to the map.*
+*Left to right: room, true positions, drifted positions. Black: wall. White: empty. Grey: unknown. Blue: true path. Orange: believed one.*
 
 ![Wall quality curve](../assets/fig-smear-curve.png)
 
-*The share of real wall squares falls fast as heading error grows.*
+*The share of real walls falls as the heading error grows.*
+
+![Mapping and pose loop](../assets/diagram-slam-loop.png)
+
+*Yellow: a rough position. Purple: draw the scan. Green: match the next scan and correct the position. That loop is SLAM.*
 
 <details><summary>The math (optional)</summary>
 
-Each cell holds a score `L` (log-odds): positive means probably occupied, negative probably free, 0 unknown. A beam end adds 0.85 and a crossed cell subtracts 0.4. `L` is clamped at +-5 so a changed world can still be learned, and `p = 1 - 1 / (1 + exp(L))` gives the probability. After three scans a wall cell has `L = 2.55` (`p = 0.93`) and a floor cell `L = -1.2` (`p = 0.23`). With 200 scans, a heading error of 0.003 rad per step (34° over the loop) leaves only 41% of occupied cells real. Under 6 degrees the real share already falls from 0.89 to 0.62.
+The score is `L = log(p / (1 - p))`, so `p = 1 - 1 / (1 + exp(L))`. Adding scores is the same as multiplying the odds. `L` stays between -5 and 5, so a moved chair can still be erased.
 
 </details>
 
 ## Build It
 
 ```python
+# one beam of 3 m from (5, 5): 12 squares go down by 0.4, the end square goes up by 0.85
 def update(L, pose, r, angles, max_range=8.0):
-    ...  # cells crossed: L -= 0.4, cell where each beam ended: L += 0.85
+    a = pose[2] + angles
+    d = np.stack([np.cos(a), np.sin(a)], 1)
+    t = np.arange(0.0, max_range, RES / 2)
+    free = t[None, :] < (r - RES / 2)[:, None]
+    fc = cell(pose[:2] + t[None, :, None] * d[:, None, :])[free]        # squares crossed
+    oc = cell(pose[:2] + (r * (r < max_range - 1e-6))[:, None] * d)[r < max_range - 1e-6]  # end squares
+    fi, oi = np.unique(fc[:, 1] * N + fc[:, 0]), np.unique(oc[:, 1] * N + oc[:, 0])
+    L = L.copy().ravel()
+    L[np.setdiff1d(fi, oi)] -= L_FREE
+    L[oi] += L_OCC
     return np.clip(L, -L_MAX, L_MAX).reshape(N, N)
 
-def drift(poses, yaw_err):
-    way = np.arctan2(d[:, 1], d[:, 0]) + yaw_err * k[1:]
-```
+# score 0 -> 0.5,  2.55 -> 0.93,  -1.2 -> 0.23
+def prob(L):
+    return 1.0 - 1.0 / (1.0 + np.exp(L))
 
-`scan()` sends beams through a hidden world. `build_map()` places scans at the positions you give it.
+# 4 squares marked as wall, 3 of them real -> 0.75
+def precision(L, world):
+    occ = L > 0
+    return float((occ & world).sum() / max(occ.sum(), 1))
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -88,23 +113,16 @@ Sources: Nav2 `nav2_map_server` README, github.com/ros-navigation/navigation2, o
 
 ## Exercises
 
-Add each inside the last block of `main.py`.
+1. Ending in a square adds 0.85, crossing it takes off 0.4. Four beams end there and one crosses. What is the score?
+2. A box square has the top score of 5. The box is moved away. How many crossing beams (-0.4 each) bring it below 0?
+3. In `code/main.py` change `sigma=0.03` to `sigma=0.1`, a noisier laser. What happens to the first line?
 
-1. Noisier laser: wall squares grow from 206 to 326.
+<details><summary>Answers</summary>
 
-   ```python
-   L = build_map(w, tp, tp, sigma=0.1)
-   print((L > 0).sum(), precision(L, w))
-   ```
-2. Unknown squares after one scan (547 of 1600):
+1. 4 x 0.85 - 0.4 = 3.0, almost surely wall.
+2. 13, because 5 / 0.4 = 12.5. Without the limit of 5 it could take hundreds.
+3. 326 squares are marked instead of 206, and only 60% are real. Noise thickens the walls even with perfect positions.
 
-   ```python
-   print((build_map(w, tp[:1], tp[:1]) == 0).sum())
-   ```
-3. Move the last scan 1 m (precision 0.90), then change `-1` to `-100:` (0.71):
+Site mission: 0.62. That is only 6 degrees over the whole loop, and almost a third of the quality is gone.
 
-   ```python
-   ep = tp.copy()
-   ep[-1, 0] += 1.0
-   print(precision(build_map(w, tp, ep), w))
-   ```
+</details>

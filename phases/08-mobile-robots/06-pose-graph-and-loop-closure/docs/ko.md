@@ -25,47 +25,57 @@ pose graph는 각 자리를 다음 자리와 스프링으로 잇는데 이 스�
 
 ## 개념
 
-아는 곳으로 돌아온 로봇은 점 하나가 아니라 지도 전체를 한 번에 고칠 수 있습니다.
+로버가 한 줄 위에서 앞으로 두 번 가고 뒤로 한 번 돌아옵니다. 실제로는 출발점에서 끝났는데 바퀴 기록은 이렇습니다.
 
-여정을 스프링으로 이은 위치의 사슬로 생각해 보세요. 스프링 하나는 측정한 이동 하나에 해당합니다. 출발점을 알아보면 끝에서 처음으로 가는 스프링이 하나 더 생깁니다.
+```text
+이동:     +1.1   +1.1   -2.0
+멈춘 곳:   1.1    2.2    0.2   0.2 m 어긋남
+```
+
+출발점을 알아보면 네 번째 스프링이 생깁니다. 마지막 멈춘 곳은 0이어야 합니다. 두 가지 고치는 방법을 늘어난 길이의 제곱을 더해서 비교합니다.
+
+```text
+마지막만 옮기기:
+  하나가 0.2를 다 짐:    0.2^2      = 0.04
+넷이 나누기:
+  0.2 / 4 = 0.05씩:      4 x 0.05^2 = 0.01
+  멈춘 곳:  1.05   2.10   0.05
+```
+
+나누는 쪽이 낫고 그래서 앞에서 멈춘 곳들도 함께 움직입니다.
 
 ![pose가 spring으로 이어지고 loop closure가 spring 하나를 더하는 그림](../assets/diagram-posegraph-springs.png)
 
-*이동은 스프링이고 루프가 스프링 하나를 더합니다.*
-
-그러면 모든 위치가 함께 움직여서 모든 스프링이 최대한 덜 늘어나게 됩니다. 보정이 여정 전체로 퍼집니다.
+*회색은 고정한 출발점(start, held fixed)이고 파랑은 움직일 수 있는 pose입니다. 화살표는 스프링입니다. 바퀴로 잰 이동(odometry)과 출발점을 알아본 것(loop closure)이 있습니다.*
 
 [![틀린 loop closure는 지도를 휘게 하고 맞는 것은 닫는 모습](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*틀린 매칭인 파랑은 지도를 휘게 하고 맞는 매칭인 초록은 사각형을 닫습니다.*
+*호박색은 더해진 스프링입니다. 초록은 맞게 알아보아 사각형이 닫힙니다. 파랑은 잘못 알아보아 지도가 휩니다.*
 
 ![odometry가 표류한 뒤 closure edge를 더해 모든 pose를 다시 푸는 과정](../assets/diagram-posegraph-pipeline.png)
 
-*스프링 하나를 더하고 모든 pose를 한꺼번에 옮깁니다.*
+*번호를 따라가세요. 빨강은 어긋난 기록(Odometry drifts)이고 노랑은 출발점을 알아본 것입니다. 보라는 스프링을 더하고(Add one closure edge) 모든 pose를 다시 푸는 것(re-solves all poses)입니다. 초록은 닫힌 고리입니다.*
 
 ![전후](../assets/fig-posegraph-loop.png)
 
-*drift가 루프를 열어 놓고 풀면 루프가 닫힙니다.*
+*회색은 실제 사각형(truth)입니다. 주황은 바퀴 기록만 쓴 것(odometry only)이고 1.42 m 떨어져 끝납니다. 초록은 고리를 닫은 뒤(after loop closure)입니다.*
 
 <details><summary>The math (optional)</summary>
 
-pose는 `(x, y, heading)`입니다.
-pose `i`에서 `j`로 가는 edge에는 측정 `z`가 붙어 있습니다.
-잔차(스프링이 늘어난 정도)는 `between(x_i, x_j) - z`이고 heading 차이는 한 바퀴 안으로 wrap합니다.
-잔차를 각자의 노이즈로 나누므로 믿을 만한 스프링이 더 뻣뻣해집니다.
-cost는 잔차 제곱의 합입니다.
-Gauss-Newton은 cost를 가장 많이 줄이는 걸음을 반복합니다.
-지도 전체를 밀거나 돌려도 잔차가 변하지 않으므로 pose 0을 고정합니다.
-pose는 0부터 20까지 1 m마다 하나씩 있고 5, 10, 15, 20이 모서리입니다.
-odometry는 1.42 m 떨어져 끝나고 rms 오차는 0.70 m입니다.
-맞는 폐쇄는 pose 5, 10, 15, 20을 각각 0.20, 0.59, 1.03, 1.41 m 옮기고 rms 오차는 0.09 m로 줄어듭니다.
-틀린 폐쇄는 오차를 1.88 m로 키우고 출발점에서 3.6 m 떨어져 끝납니다.
+늘어난 길이는 `between(x_i, x_j) - z`에 가중치를 곱한 값입니다. 믿을 만한 스프링일수록 뻣뻣합니다. Gauss-Newton은 늘어난 길이가 직선처럼 변한다고 보고 그 쉬운 문제를 풀어 옮겨 가기를 되풀이합니다. 지도를 통째로 옮기면 아무 스프링도 늘어나지 않으므로 pose 0을 고정합니다.
 
 </details>
 
 ## 만들기
 
 ```python
+# a = (1, 0) facing up, b = (1, 2) facing up -> (2, 0, 0): b is 2 m straight ahead of a
+def between(a, b):
+    c, s = np.cos(a[2]), np.sin(a[2])
+    dx, dy = b[:2] - a[:2]
+    return np.array([c * dx + s * dy, -s * dx + c * dy, wrap(b[2] - a[2])])
+
+# poses 1.0 m apart, measured 1.1 m, weight 1 -> stretch -0.1
 def residuals(X, edges):
     out = []
     for i, j, z, w in edges:
@@ -74,11 +84,18 @@ def residuals(X, edges):
         out.append(w * e)
     return np.concatenate(out)
 
-J = jacobian(X, edges, free=range(1, len(X)))   # numeric, pose 0 held fixed
-dx = np.linalg.lstsq(J, -residuals(X, edges), rcond=None)[0]
+# the line trip above -> stops 0, 1.05, 2.10, 0.05
+def solve(X0, edges, iters=15):
+    X, free = X0.copy(), range(1, len(X0))          # pose 0 stays where it is
+    costs = [float(residuals(X, edges) @ residuals(X, edges))]
+    for _ in range(iters):
+        J, r = jacobian(X, edges, free), residuals(X, edges)
+        dx = np.linalg.lstsq(J, -r, rcond=None)[0].reshape(-1, 3)
+        X[1:] += dx                                 # all other poses move together
+        X[:, 2] = wrap(X[:, 2])
+        costs.append(float(residuals(X, edges) @ residuals(X, edges)))
+    return X, np.array(costs)
 ```
-
-테스트는 스프링이 늘어난 총량이 오르지 않는지, 첫 pose(고정된 anchor)가 그대로인지, 틀린 폐쇄가 해로운지 확인합니다.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -95,10 +112,20 @@ python3 phases/08-mobile-robots/06-pose-graph-and-loop-closure/code/main.py
 
 ## 결과물
 
-`outputs/skill-pose-graph-check.md`는 pose graph 풀이의 빠진 anchor와 거짓 폐쇄를 점검합니다.
+`outputs/skill-pose-graph-check.md`는 고정한 pose가 빠졌는지, 출발점을 잘못 알아보았는지 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. heading 오차를 없애도 폐쇄가 여전히 도움이 되는지 보세요.
-2. 폐쇄 스프링을 약하게 하고 오차를 보세요. `world()`의 loop closure 줄에 `0.3 * w_loop`, 그다음 `0.03 * w_loop`를 쓰세요.
-3. 사각형 중간쯤에 폐쇄를 하나 더 넣어 보세요.
+1. 한 줄 위의 이동 네 번이 출발점에서 0.5 m 떨어져 끝납니다. 고리를 닫는 스프링을 더하면 스프링마다 얼마씩 나눠 가질까요?
+2. 정확한 이동 세 번이 1 m에서 끝납니다. 그런데 끝이 출발점이라고 잘못 알아보았습니다. 이동마다 어떻게 될까요?
+3. `code/main.py`에서 `side=5`를 `side=10`으로 바꾸세요. 더 먼 길입니다. 고리를 닫으면 여전히 도움이 될까요?
+
+<details><summary>정답</summary>
+
+1. 스프링이 다섯 개이므로 0.5 / 5 = 0.1 m입니다.
+2. 모두 맞았는데도 이동마다 1 / 4 = 0.25 m씩 틀어집니다.
+3. 네. 바퀴 기록은 5.97 m 떨어져 끝나고 rms 오차는 3.08에서 0.07 m로 줄어듭니다.
+
+사이트 미션: 네, 0.13 m입니다. 닫기 전에는 1.35 m였습니다.
+
+</details>

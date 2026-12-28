@@ -23,49 +23,84 @@ Eight robots each measure the same thing with a different error, and each hears 
 
 ## The Concept
 
-Each tick, every robot moves a little toward the average of its neighbours. Connected robots all end at the group average. How fast depends on how well connected they are: a ring is slow, a group where everyone talks to everyone is quick, and two separate groups each keep their own average. The average never moves, because when car A turns toward car B, B turns just as far toward A.
+A car's heading is 7. Its two neighbours have 2 and 0. The step size is 0.05:
+
+```text
+gaps    (2 - 7) + (0 - 7) = -12
+step    0.05 x -12        = -0.6
+new     7 - 0.6           = 6.4
+```
+
+Every car does this at once. Why does the average stay put? Take two cars, step size 0.25:
+
+```text
+tick     A      B      average
+0        7      3      5
+1        6      4      5
+2        5.5    4.5    5
+```
+
+What A gives up, B gains. They meet at 5.
+
+More links, faster news. Eight cars in a ring need 281 ticks to agree, and 19 when everyone sees everyone. Two separate groups never agree.
 
 ![One robot steps toward its neighbours' average each tick](../assets/diagram-consensus-update.png)
 
-*Each robot steps a little toward its neighbours' average every tick.*
+*Follow the numbers. Blue: see the neighbours. Purple: gaps and small step. Green: the new heading.*
 
 ![Modes decay](../assets/diagram-consensus-modes.png)
 
-*Disagreement fades in separate patterns. The slowest one sets the pace.*
+*Red: the gap to close. What remains of it after a tick: yellow, ring, 97%. Green, all linked, 60%. Red, two groups, all of it.*
 
 ![Three networks](../assets/fig-consensus-states.png)
 
-*The ring crawls, the fully connected group is fast, and the two split groups stay apart.*
+*Coloured line: one car. Dashed: the starting average. Ring: slow. All linked: fast. Two groups: two answers.*
 
 ![Decay rate](../assets/fig-rate-vs-lambda2.png)
 
-*Four different networks of cars land on one line: the speed is set by one number, lambda2.*
+*Colours: four kinds of network, all on one line. `lambda2` sets the speed.*
 
 [![Car clip](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Watch the green car turn a little toward its two neighbours each tick.*
+*Green: the car in the example. Blue: its neighbours. Amber arrows: headings. Dark: green's start.*
 
 <details><summary>The math (optional)</summary>
 
-`x_i` is car `i`'s heading. One tick: `x <- (I - eps L) x`, with `L = D - A` (`A` marks neighbours, `D` counts them). Links work both ways, so `L` is symmetric with zero row sums: the average never changes. `lambda2`, the second-smallest eigenvalue of `L`, sets how fast the slowest disagreement pattern (a mode) shrinks. Other modes are multiplied by `1 - eps * lambda_k` per tick, so for a small step the slowest is `1 - eps * lambda2`. The update is stable when `eps * lambda_max < 2`. With `eps = 0.05` on a ring, the car at x = 7 sees 2 and 0, so one tick gives 7 + 0.05 * ((2 - 7) + (0 - 7)) = 6.4, a turn of about 9 degrees (1 unit drawn as 0.25 rad). One extra link need not raise `lambda2` (the ring keeps 0.586; every pair linked gives 8).
+One tick is `x <- (I - eps L) x`. The slowest part of the disagreement shrinks by `1 - eps * lambda2` per tick: 0.97 on the ring (`lambda2` 0.586), 0.6 with everyone linked (8). If `eps` times the largest eigenvalue `lambda_max` passes 2, the headings blow up.
 
 </details>
 
 ## Build It
 
-`laplacian()` builds the table, `lambda2()` finds the agreement speed, `run()` repeats the update.
-
 ```python
-M = np.eye(len(A)) - eps * laplacian(A)
-out.append(M @ out[-1])
-```
+# ring(4) -> each robot is linked to the one before and the one after
+def ring(n) -> np.ndarray:
+    A = np.zeros((n, n))
+    for i in range(n):
+        A[i, (i + 1) % n] = A[(i + 1) % n, i] = 1
+    return A
 
-Tests check the average never changes and that too big a step diverges.
+# first row for ring(4): [2, -1, 0, -1], two neighbours counted, each marked -1
+def laplacian(A) -> np.ndarray:
+    return np.diag(A.sum(axis=1)) - A
+
+# ring of 8 -> 0.586, everyone linked -> 8, two separate groups -> 0
+def lambda2(L) -> float:
+    return float(np.linalg.eigvalsh(L)[1])
+
+# two linked cars [7, 3] with eps 0.25 -> [6, 4], then [5.5, 4.5]
+def run(x0, A, eps, steps) -> np.ndarray:
+    M = np.eye(len(A)) - eps * laplacian(A)
+    out = [np.asarray(x0, float)]
+    for _ in range(steps):
+        out.append(M @ out[-1])     # every robot steps at once
+    return np.array(out)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/14-multi-robot-and-swarms/02-consensus -q
-python3 phases/14-multi-robot-and-swarms/02-consensus/code/figure.py
+python3 phases/14-multi-robot-and-swarms/02-consensus/code/main.py
 ```
 
 ## Use It
@@ -80,6 +115,16 @@ Sources: Wikipedia, Algebraic connectivity (opened 2026-11-09). `lambda2` is abo
 
 ## Exercises
 
-1. Add one long-range link to the ring. Does `lambda2` change?
-2. Drop each link at random every tick. Do the cars still agree?
-3. Fix robot 0's value. Does everyone follow it?
+1. A car's heading is 4, its neighbours have -1 and 1. Where is it after one tick with step size 0.05?
+2. Cars at 7 and 3 use step size 1. What happens?
+3. In `code/main.py` change `A, 0.05)` to `A, 0.1)`. How many ticks now?
+
+<details><summary>Answers</summary>
+
+1. 4 + 0.05 x (-5 - 3) = 3.6.
+2. They swap: 3 and 7, then 7 and 3, forever.
+3. Ring 139 instead of 281, all linked 6 instead of 19.
+
+Site mission: the all-linked group, 0.3 x 8 = 2.4 is above 2. The ring, 0.3 x 4 = 1.2, agrees in 44 ticks.
+
+</details>

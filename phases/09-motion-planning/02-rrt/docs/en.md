@@ -24,48 +24,90 @@ Picture a robot arm that must reach a goal past an obstacle. A random search fin
 
 ## The Concept
 
-A robot cannot hand-draw every detour, so it finds one by trying.
+A rock with radius 2 sits at (5, 5). The nearest point of the tree is (3, 4). Each step is 0.4 long.
 
-Pick a random spot. Find the closest point of the tree grown so far and take one short step toward the spot. Keep the step only if it touches no obstacle. Repeat until a branch reaches the goal. Aiming only at the goal would get stuck behind the rock.
+```text
+random spot (6, 8) is 5 away
+  0.4 / 5 = 0.08 of the way
+  new point: (3 + 0.08 x 3, 4 + 0.08 x 4)
+           = (3.24, 4.32)
+  1.89 from the rock's centre: inside, dropped
+
+random spot (3, 9) is 5 away
+  new point: (3, 4.4)
+  2.09 from the centre: clear, kept
+```
+
+One spot in ten is the goal itself. That pulls the tree toward it.
 
 ![RRT step](../assets/diagram-rrt-loop.png)
 
-*Sample, step, keep if free.*
+*Blue: pick a spot, find the nearest point. Purple: step. Yellow: check. Green: keep. Red: drop.*
 
 [![Two steps](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The first step ends inside the rock and is dropped. The second is clear.*
+*Amber arrow: toward the random spot. Red: this step ends in the rock. Green: this one is kept.*
 
-The path wanders, so replace any part by a straight shortcut when it is free.
+The path wanders, so cut it short: join two of its points by a straight line when no rock is in the way.
 
 ![Tree and path](../assets/fig-rrt-tree-path.png)
 
-*Left: the tree and its first path. Right: after shortcuts.*
+*Grey: rocks and tree. Blue: the first path, 17.96 long. Orange: after shortcuts, 14.86.*
 
 ![Shortcutting drops route points when a straight line is clear](../assets/diagram-shortcut.png)
 
-*If the straight line is free, drop the points between.*
+*Red: the wiggly route. Yellow: is the line clear? Green: drop the points between. Grey: keep them.*
 
 ![Path lengths before and after shortcutting for each seed](../assets/fig-rrt-lengths.png)
 
-*Shortcuts shorten every path.*
+*Blue: 20 first paths. Orange: after shortcuts. Dashes: the blocked straight line.*
 
 <details><summary>The math (optional)</summary>
 
-Each sample pulls its nearest node one step of at most `step`; one sample in ten is the goal itself. With `step = 0.4` and a rock at (5, 5) with radius 2, the sample (6.86, 6.5) in iteration 11 pulls node (3.12, 4.07) to (3.46, 4.29), 1.70 from the centre and inside the rock, so `seg_free` fails and the step is dropped. The sample (2.27, 6.23) in iteration 17 pulls the same node to (2.97, 4.44), 2.10 from the centre: kept. `seg_free` uses the closest point of the segment to each circle centre, so it catches segments with both endpoints outside. The first path is 17.96 long and 14.86 after shortcutting. Over 20 seeds shortcutting shortens every path, never below the straight line. One seed gives one tree.
+A step can cross a rock with both ends outside. So `seg_free` finds the step's closest point to the centre: `t = (c - a) . d / |d|^2`, held between 0 and 1, then compares that distance with the radius.
 
 </details>
 
 ## Build It
 
 ```python
-new = buf[i] + d / dist * min(step, dist)
-if not seg_free(buf[i], new, obstacles):
-    continue
-buf[n] = new; parent.append(i); n += 1
-```
+# from (0, 0) to (4, 0), rock at (2, 0.5) with radius 1 -> False, though both ends are clear
+def seg_free(a, b, obstacles):
+    d = b - a
+    L2 = float(d @ d)
+    for c, r in obstacles:
+        t = 0.0 if L2 == 0 else float(np.clip((c - a) @ d / L2, 0, 1))
+        if np.linalg.norm(a + t * d - c) <= r:                  # closest point of the step
+            return False
+    return True
 
-`seg_free` checks a whole step against every circle. The same seed gives the same tree.
+# the heart of rrt()
+for _ in range(iters):
+    sample = goal if rng.random() < goal_bias else rng.uniform(lo, hi)
+    i = int(np.argmin(np.linalg.norm(buf[:n] - sample, axis=1)))   # nearest point so far
+    d = sample - buf[i]
+    dist = np.linalg.norm(d)
+    if dist == 0:
+        continue
+    new = buf[i] + d / dist * min(step, dist)                      # one short step
+    if not seg_free(buf[i], new, obstacles):
+        continue                                                   # touches a rock: drop it
+    buf[n] = new
+    parent.append(i)
+    n += 1
+
+# (0, 0), (3, 0), (3, 4) without rocks -> (0, 0), (3, 4)
+def shortcut(path, obstacles, seed=0, tries=200):
+    rng = np.random.default_rng(seed)
+    p = list(path)
+    for _ in range(tries):
+        if len(p) < 3:
+            break
+        i, j = sorted(rng.choice(len(p), 2, replace=False))
+        if j - i > 1 and seg_free(p[i], p[j], obstacles):
+            p = p[: i + 1] + p[j:]
+    return p
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -75,7 +117,7 @@ python3 phases/09-motion-planning/02-rrt/code/main.py
 
 ## Use It
 
-With thousands of nodes, SciPy's `cKDTree(nodes).query(q)` finds the nearest node faster. The last test checks that its indices match the plain search.
+With thousands of nodes, SciPy's `cKDTree(nodes).query(q)` finds the nearest one faster.
 
 Sources: [RRT, Wikipedia](https://en.wikipedia.org/wiki/Rapidly-exploring_random_tree) and [CHOMP, Ratliff et al. 2009](https://www.ri.cmu.edu/pub_files/2009/5/icra09-chomp.pdf), both opened 2026-11-09.
 
@@ -85,10 +127,16 @@ Sources: [RRT, Wikipedia](https://en.wikipedia.org/wiki/Rapidly-exploring_random
 
 ## Exercises
 
-1. Try `goal_bias=0`, `0.5` and `1` in `rrt(...)`: 293 nodes, 120, then `no path found` (was 146).
-2. Add a rock `(np.array([2.0, 2.0]), 0.01)` to `obs`. `seg_free` checks whole steps, so none jumps through.
-3. Use `tries=5` in `shortcut`, then shortcut again: 17.29 drops to 17.17.
+1. The nearest point is (0, 0), the random spot (3, 4), the step 1. Where is the new point?
+2. A path goes (0, 0), (3, 0), (3, 4). How much does a clear shortcut save?
+3. In `code/main.py` change `goal_bias=0.1` to `goal_bias=1`, so every spot is the goal. What happens?
 
-   ```python
-   print(path_length(shortcut(short, obs, tries=5)))
-   ```
+<details><summary>Answers</summary>
+
+1. 1 / 5 = 0.2 of the way: (0.6, 0.8).
+2. 7 becomes 5, so 2.
+3. `no path found`. The tree reaches the rock with 10 nodes and repeats the same blocked step until it gives up.
+
+Site mission: fewer, 40 instead of 146. The tree crosses the field in fewer, bigger steps.
+
+</details>

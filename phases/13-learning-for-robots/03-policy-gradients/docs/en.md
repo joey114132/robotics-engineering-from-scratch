@@ -22,46 +22,63 @@ A toy car must stop on a line and nobody can show it how. You can only score eac
 
 ## The Concept
 
-When no expert exists, trial and error with a score is the only teacher a robot has. If every try scores big, every move is pushed up and the real differences hide. Subtracting the other tries' average fixes that.
+Four tries from the same start end with these scores. For each try, subtract the average of the other three:
 
-Do not judge a run by its last score: without a baseline it can end as high as with one. Compare the worst score after update 20. `main.py` prints 32.72 without a baseline and 43.31 with one.
+```text
+score   others' average   push
+35.9    29.9              +6.0
+34.9    30.3              +4.6
+27.6    32.7              -5.1
+27.3    32.8              -5.5
+```
+
+Otherwise all four are pushed up by about 30, even the bad ones. The average you subtract is the baseline.
+
+Do not judge a run by its last score: a shaky run can end high too. `main.py` also prints the worst score after update 20: 32.72 without a baseline, 43.31 with one.
 
 ![REINFORCE loop](../assets/diagram-reinforce-loop.png)
 
-*Try random moves, add up the points, and nudge the steering toward what scored well.*
+*Blue: steer with some randomness. Yellow: add up the points. Purple: weigh each move by them. Green: nudge the rule.*
 
 ![A baseline keeps only differences between returns](../assets/diagram-baseline-effect.png)
 
-*When every score is big, every move is pushed up. A baseline keeps only the differences.*
+*Yellow: the four scores. Red: used as they are, every move goes up. Green: after subtracting, only the better ones do.*
 
 ![Learning curves with and without a baseline](../assets/fig-reinforce-baseline.png)
 
-*Left: learning with a baseline climbs steadily, without it wobbles. Right: the baseline makes the nudges much steadier.*
+*Orange: raw scores. Blue: with a baseline. Left: blue climbs steadily. Right: blue's nudges spread a third as wide.*
 
 [![Cars with arrows](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue arrows are all about equal. After subtracting the average, green arrows push up and red arrows push down.*
+*Blue arrows: raw scores, nearly equal. Then green pushes up and red pushes down. The amber line is the target.*
 
 <details><summary>The math (optional)</summary>
 
-The policy is a Gaussian (a bell-shaped random choice): the car steers near `w*x + b` plus exploration noise. Multiplying each action's nudge direction (`score()`) by the return and averaging estimates the gradient of expected return. Four tries from one start return 35.93, 34.91, 27.63 and 27.26, so all four are pushed up, the best only 32% harder than the worst. With the baseline (the average of the other three) the pushes become +6.0, +4.6, -5.1 and -5.6. The baseline leaves out the try's own move, so it cannot lean toward it. Over ten seeds it cuts the spread to about a third. The task is a 1-D reach: `x' = x + 0.2*a`, with reward `3 - x'^2 - 0.01*a^2` per step. The arrows in the clip are drawn 4 times longer.
+The move is `a = w*x + b` plus noise of size `sigma`. Its nudge direction is `(a - w*x - b) / sigma**2` times `(x, 1)`, multiplied by reward-to-go minus baseline. The baseline comes from other tries, so it leaves the average nudge unchanged.
 
 </details>
 
 ## Build It
 
-The baseline for each try is the average reward-to-go of the other tries.
-
 ```python
-G = np.array([reward_to_go(r) for _, _, r in eps])
-b = (G.sum(0) - G) / (batch - 1) if baseline else np.zeros_like(G)
-g += sum(score(theta, x, a) * (G[i, t] - b[i, t]) for t, (x, a) in enumerate(zip(xs, acts)))
+# reward_to_go([2, 3, 1]) -> [6, 4, 1]: points from each step to the end
+def reward_to_go(r):
+    return np.cumsum(r[::-1])[::-1]
+
+# plays `batch` tries, returns the average nudge for (w, b) and the average score
+def grad_estimate(theta, rng, batch, baseline):
+    eps = [episode(theta, rng) for _ in range(batch)]
+    G = np.array([reward_to_go(r) for _, _, r in eps])
+    b = (G.sum(0) - G) / (batch - 1) if baseline else np.zeros_like(G)   # average of the other tries
+    g = np.zeros(2)
+    for i, (xs, acts, _) in enumerate(eps):
+        g += sum(score(theta, x, a) * (G[i, t] - b[i, t]) for t, (x, a) in enumerate(zip(xs, acts)))
+    return g / batch, G[:, 0].mean()
 ```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/03-policy-gradients -q
-python3 phases/13-learning-for-robots/03-policy-gradients/code/figure.py
 python3 phases/13-learning-for-robots/03-policy-gradients/code/main.py
 ```
 
@@ -77,6 +94,16 @@ Sources: OpenAI Spinning Up, "Intro to Policy Optimization", opened 2026-11-09.
 
 ## Exercises
 
-1. Raise `BONUS` from `3.0` to `6.0` (extra points every step). Does the gap change?
-2. In `code/main.py`, change `default_rng(0)` to `default_rng(1)`, then `default_rng(2)`. Does the baseline still help?
-3. Use the average of all tries as the baseline. Is it biased (does it lean the wrong way) with only two tries?
+1. A try earns 2, 3 and 1 points in three steps. What is the reward-to-go at each step?
+2. Two tries score 10 and 4. What are their pushes with the other try as baseline?
+3. In `code/main.py` change `0.2, 15, 0.5, 3.0` to `0.2, 15, 0.5, 6.0`, 3 free points more in each of 15 steps. Which run suffers?
+
+<details><summary>Answers</summary>
+
+1. 6, 4 and 1.
+2. 10 - 4 = +6 and 4 - 10 = -6.
+3. The one without a baseline: its worst score is 44.28, against 88.31. With the baseline all that changes is 45 extra points.
+
+Site mission: the run without the baseline. Its worst score falls to 7.98, the other's only to 42.27.
+
+</details>

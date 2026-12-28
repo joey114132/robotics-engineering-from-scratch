@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "A block sits on a plank tilted by theta. Which ratio decides stick versus slip?",
-  "options": [
-   "sin(theta) against mu",
-   "cos(theta) against mu",
-   "tan(theta) against mu"
-  ],
-  "answer": 2,
-  "explanation": "Friction must balance m g sin(theta) while the plank presses with m g cos(theta). Needed friction over normal force is tan(theta), and the block sticks while that stays within mu."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "On a ramp with mu = 0.5, at which tilt does the block start to slide?",
-  "options": [
-   "About 30 degrees",
-   "Around 63.4 degrees",
-   "About 26.6 degrees"
-  ],
-  "answer": 2,
-  "explanation": "The block slides once tan(theta) exceeds mu, that is, once theta passes arctan(0.5), which is about 26.6 degrees."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "A block slides down a ramp. What is its acceleration along the slope?",
-  "options": [
-   "g (sin(theta) + mu cos(theta))",
-   "g (sin(theta) - mu cos(theta))",
-   "g (mu sin(theta) - cos(theta))"
-  ],
-  "answer": 1,
-  "explanation": "The downslope force is m g sin(theta), and sliding friction is mu m g cos(theta) uphill. Dividing their difference by m gives g (sin(theta) - mu cos(theta))."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "In this lesson's contact model, what stops the sideways spring (friction) from stretching forever?",
-  "options": [
-   "Raising the spring stiffness as it stretches more",
-   "Adding a bigger damper on the sliding velocity",
-   "Capping the force at mu fn and moving the anchor"
-  ],
-  "answer": 2,
-  "explanation": "Once the spring force reaches mu fn the contact slips. The force is capped there and the anchor is dragged along, so the spring stops stretching."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "What does doubling the block's mass do to the angle where it starts to slide?",
-  "options": [
-   "Lowers it slightly",
-   "Does not change it",
-   "Increases it slightly"
-  ],
-  "answer": 1,
-  "explanation": "Mass appears in both the needed friction m g sin(theta) and the normal force m g cos(theta), so it cancels in ft / fn = tan(theta)."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "A part slips out of the gripper when you tilt your wrist. What do you do first?",
-  "options": [
-   "Cut the simulator time step",
-   "Compare ft / fn against mu",
-   "Raise the controller gain"
-  ],
-  "answer": 1,
-  "explanation": "If ft / fn exceeds mu, the part is outside the friction cone and slips. At a fixed fn, a higher controller gain does not raise the limit mu fn."
- }
+  {"id": 1, "stage": "pre", "question": "A block sits on a plank tilted by theta. Which ratio decides stick versus slip?", "options": ["tan(theta) against mu", "cos(theta) against mu", "sin(theta) against mu"], "answer": 0, "explanation": "Friction must balance m g sin(theta) while the plank presses with m g cos(theta). Needed friction over normal force is tan(theta), and the block sticks while that stays within mu."},
+  {"id": 2, "stage": "check", "question": "On a ramp with mu = 0.5, at which tilt does the block start to slide?", "options": ["About 30 degrees", "Around 63.4 degrees", "About 26.6 degrees"], "answer": 2, "explanation": "The block slides once tan(theta) exceeds mu, that is, once theta passes arctan(0.5), which is about 26.6 degrees."},
+  {"id": 3, "stage": "check", "question": "A block slides down a ramp. What is its acceleration along the slope?", "options": ["g (sin(theta) + mu cos(theta))", "g (sin(theta) - mu cos(theta))", "g (mu sin(theta) - cos(theta))"], "answer": 1, "explanation": "The downslope force is m g sin(theta), and sliding friction is mu m g cos(theta) uphill. Dividing their difference by m gives g (sin(theta) - mu cos(theta))."},
+  {"id": 4, "stage": "check", "question": "In this lesson's contact model, what stops the sideways spring (friction) from stretching forever?", "options": ["Raising the spring stiffness as it stretches more", "Adding a bigger damper on the sliding velocity", "Capping the force at mu fn and moving the anchor"], "answer": 2, "explanation": "Once the spring force reaches mu fn the contact slips. The force is capped there and the anchor is dragged along, so the spring stops stretching."},
+  {"id": 5, "stage": "post", "question": "What does doubling the block's mass do to the angle where it starts to slide?", "options": ["Does not change it", "Lowers it slightly", "Increases it slightly"], "answer": 0, "explanation": "Mass appears in both the needed friction m g sin(theta) and the normal force m g cos(theta), so it cancels in ft / fn = tan(theta)."},
+  {"id": 6, "stage": "post", "question": "A part slips out of the gripper when you tilt your wrist. What do you do first?", "options": ["Cut the simulator time step", "Compare ft / fn against mu", "Raise the controller gain"], "answer": 1, "explanation": "If ft / fn exceeds mu, the part is outside the friction cone and slips. At a fixed fn, a higher controller gain does not raise the limit mu fn."}
 ]

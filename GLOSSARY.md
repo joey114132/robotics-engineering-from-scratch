@@ -15,7 +15,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Agreement speed (`lambda2`)** | one number, read off the neighbour table, that sets how fast the robots agree. | [14-02](phases/14-multi-robot-and-swarms/02-consensus/docs/en.md) |
 | **Angle** | how much something has turned from its starting direction. | [00-03](phases/00-start-here/03-angles-and-radians/docs/en.md) |
 | **Array shape** | how many rows and columns a grid of numbers has. Five points with x, y and z make 5 rows by 3 columns. | [00-07](phases/00-start-here/07-python-env-and-numpy/docs/en.md) |
-| **Assignment** | a one-to-one pairing of robots and jobs. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/en.md) |
+| **Assignment** | a one-to-one pairing of robots and jobs. With more robots than jobs, add pretend jobs at distance zero. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/en.md) |
 | **At sign (`@`)** | the symbol that multiplies a table by a point in numpy, a Python add-on for tables of numbers. | [00-05](phases/00-start-here/05-turning-a-point/docs/en.md) |
 | **Attitude** | how the drone is tilted in space. | [10-04](phases/10-legged-and-aerial/04-cascaded-attitude-control/docs/en.md) |
 | **Axis-angle** | a turn written as the line to turn about (the axis) and how far to turn. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/en.md) |
@@ -95,6 +95,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **EKF** | extended Kalman filter, a program that tracks where the robot is, using a straight-line rule at its current guess. | [07-05](phases/07-state-estimation/05-extended-kalman-filter/docs/en.md) |
 | **Elbow down / elbow up** | the two arm shapes that reach the same target. | [02-02](phases/02-manipulator-kinematics/02-inverse-kinematics-2link/docs/en.md) |
 | **Encoder** | a sensor that reports how far a shaft has turned, in whole steps. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/en.md) |
+| **Energy check** | a test of the arm model. With no motor push and no friction, a correct model keeps swinging about as high. | [16-01](phases/16-capstones/01-arm-pick-and-place-sim/docs/en.md) |
 | **Energy drift** | a simulated crate or pendulum gaining bounce or swing that it should not have. | [12-02](phases/12-simulation-and-sim-to-real/02-timestep-and-solver/docs/en.md) |
 | **Entropy** | a score of doubt, high when all places look equally likely. | [07-01](phases/07-state-estimation/01-bayes-filter/docs/en.md) |
 | **Epsilon** | how far the grasp is from failing; zero means it fails. | [11-03](phases/11-contact-and-manipulation/03-grasp-quality/docs/en.md) |
@@ -152,7 +153,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Horizon (`N`)** | how many steps ahead each plan looks. | [03-08](phases/03-dynamics-and-control/08-model-predictive-control/docs/en.md) |
 | **Host** | the computer that runs the controller loop. | [03-01](phases/03-dynamics-and-control/01-the-sampling-limit/docs/en.md) |
 | **Hover** | staying at one height. | [10-03](phases/10-legged-and-aerial/03-quadrotor-model/docs/en.md) |
-| **Hungarian method** | a step-by-step way to find the assignment with the lowest total distance. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/en.md) |
+| **Hungarian method** | a step-by-step way to find the assignment with the lowest total distance. Tests check it against trying every pairing and against SciPy. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/en.md) |
 | **Hybrid control** | position control on some axes and force control on the others. | [11-02](phases/11-contact-and-manipulation/02-force-and-hybrid-control/docs/en.md) |
 | **Hypotenuse** | the slanted long side of a triangle that has one square corner. | [00-02](phases/00-start-here/02-points-as-numbers/docs/en.md) |
 | **ICP** | iterative closest point, the loop of pairing nearest dots and fitting a move. | [08-05](phases/08-mobile-robots/05-icp-scan-matching/docs/en.md) |
@@ -214,7 +215,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **MDP** | a list of squares, moves, the chances of each outcome, and rewards. The name is just a label. | [13-05](phases/13-learning-for-robots/05-mdps-and-value-iteration/docs/en.md) |
 | **Mean policy** | a rule that takes the average of the nearby demonstrated moves. | [13-06](phases/13-learning-for-robots/06-multimodal-demos-and-action-chunks/docs/en.md) |
 | **Measurement noise (`R`)** | how jumpy the sensor is, as the spread of its error squared. | [07-02](phases/07-state-estimation/02-kalman-filter/docs/en.md) |
-| **Mock joint** | a pretend arm that refuses a bad push (torque), such as a push that is not a real number (NaN). | [15-04](phases/15-safety-and-deployment/04-testing-robot-code/docs/en.md) |
+| **Mock joint** | a pretend arm that refuses a bad push (torque): one over its limit, or not a real number (NaN). | [15-04](phases/15-safety-and-deployment/04-testing-robot-code/docs/en.md) |
 | **Model predictive control (MPC)** | plan a short future under the limits, apply the first command, then plan again. | [03-08](phases/03-dynamics-and-control/08-model-predictive-control/docs/en.md) |
 | **Monitor** | a cheap check on signals the controller can see that raises an alarm. | [15-01](phases/15-safety-and-deployment/01-failure-modes/docs/en.md) |
 | **Motor lag** | the delay before the motor's push catches up with the command. | [12-01](phases/12-simulation-and-sim-to-real/01-what-a-simulator-approximates/docs/en.md) |
@@ -354,7 +355,7 @@ Every term from the lessons' Key Terms, A to Z, with the lesson that introduces 
 | **Tick (`dt`)** | one control step, the same as the time step in 00/06. | [03-01](phases/03-dynamics-and-control/01-the-sampling-limit/docs/en.md) |
 | **Time constant** | the time in which an error shrinks by about two thirds. | [11-02](phases/11-contact-and-manipulation/02-force-and-hybrid-control/docs/en.md) |
 | **Time constant (`tau`)** | how long the gyro is trusted before the accelerometer takes over. | [07-04](phases/07-state-estimation/04-complementary-filter/docs/en.md) |
-| **Time constant (`Tc`)** | how quickly the body tips over, the same number as in lesson 01. | [10-02](phases/10-legged-and-aerial/02-walking-by-foot-placement/docs/en.md) |
+| **Time constant (`Tc`)** | how quickly the body tips over, the same number as in 10/01. | [10-02](phases/10-legged-and-aerial/02-walking-by-foot-placement/docs/en.md) |
 | **Time stamp** | the time written on a reading by the clock of the computer that took it. | [05-04](phases/05-robot-software/04-time-sync-and-traces/docs/en.md) |
 | **Time step** | the time from the start of one pass of the loop to the start of the next, here a tenth of a second. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/en.md) |
 | **Time step (`dt`)** | the small slice of time the computer jumps forward each time. | [00-06](phases/00-start-here/06-time-steps/docs/en.md) |

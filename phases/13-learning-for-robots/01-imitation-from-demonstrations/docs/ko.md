@@ -25,48 +25,74 @@
 
 ## 개념
 
-로봇은 아무도 규칙을 써 두지 않은 상황을 만나곤 합니다. 그럴 때 사람은 올바른 동작을 그냥 보여 줄 수 있는 경우가 많습니다. 전문가가 지나간 위치마다 그때 한 동작을 저장하고 그 짝들에 맞는 규칙을 찾습니다.
-직선 규칙 하나는 "왼쪽으로"와 "오른쪽으로"를 평균해서 "직진"으로 만들고 기둥에 부딪힙니다. 가장 가까운 예시를 따라 하면 훨씬 잘 됩니다.
+전문가가 기둥의 양쪽으로 지나갔습니다. 가운데 선 바로 왼쪽과 오른쪽에서 기록한 두 위치입니다.
+
+```text
+위치            앞으로    옆으로
+왼쪽 0.1 m       0.51      +0.86
+오른쪽 0.1 m     0.51      -0.86
+평균             0.51       0.00
+```
+
+직선 규칙 하나는 두 위치를 모두 맞춰야 하므로 평균에 가까워지고 기둥으로 곧장 갑니다. 가장 가까운 예시 3개를 따라 하면 양쪽이 섞이지 않습니다. 가운데 선에서 왼쪽으로 0.1 m에 있는 로버의 가까이에는 "왼쪽" 예시만 있습니다.
+
+```text
+(0.80 + 0.83 + 0.67) / 3 = 0.77    왼쪽으로 감
+```
 
 ![전문가가 운전하고 기록한 쌍으로 policy를 학습하는 과정](../assets/diagram-imitation-pipeline.png)
 
-*전문가가 주행하고 우리는 그 동작을 저장합니다. 학습은 저장된 짝을 policy로 바꿉니다.*
+*번호를 따라가세요. 파랑은 전문가의 운전(Expert drives), 노랑은 위치와 조향의 기록(Record pairs)입니다. 보라는 규칙 맞추기(Fit a function)이고 초록은 혼자 달리는 로버(Rover drives by itself)입니다.*
 
 ![두 가지 규칙](../assets/diagram-imitation-fits.png)
 
-*직선 규칙 하나는 기둥을 향해 곧장 갑니다. 가장 가까운 예시를 따라 하면 기둥을 돌아갑니다.*
+*노랑은 같은 예시(Demos)입니다. 빨강은 직선 규칙 하나(one straight rule)이고 기둥에 부딪힙니다. 초록은 가까운 3개를 따라 한 결과(Copies one side)이고 돌아갑니다.*
 
 ![시연 횟수에 따른 두 방법의 성공률과 실제 경로](../assets/fig-imitation-success.png)
 
-*왼쪽은 시연 수에 따라 주행이 성공하는 비율입니다. 가장 가까운 예시를 따르는 규칙은 열두 번쯤에서 전문가만큼 잘하고 직선 규칙은 오히려 나빠집니다. 오른쪽은 시험 주행 한 번입니다.*
+*파랑은 가까운 예시를 따라 하는 규칙(nearest-neighbours)이고 주황은 직선 규칙(linear)입니다. 왼쪽은 시연 수에 따른 성공률(success rate)이고 8번 실행의 평균입니다. 오른쪽은 시험 주행 세 번이고 점선은 전문가(expert)입니다.*
 
 [![1개와 10개](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파랑 로버는 시연 하나만 보고 배워서 기둥에 부딪힙니다. 초록 로버는 열 개를 보고 배워서 기둥을 돌아갑니다.*
+*파랑 로버는 파란 선 하나로 배웠고 기둥에 부딪힙니다. 초록 로버는 초록 선 열 개로 배웠고 호박색 목표에 닿습니다.*
 
 <details><summary>The math (optional)</summary>
 
-policy는 로버의 위치 `x`를 속도로 바꿉니다. least squares는 직선 규칙 하나를 맞춥니다. 3-nearest-neighbours는 가장 가까운 기록 행동 3개를 평균합니다. 실제 로봇은 두 규칙을 신경망(학습으로 만든 큰 모델)으로 바꿉니다.
-시작 위치 60개를 무작위로 뽑으면 성공률은 시연 1개에서 13%, 3개에서 92%, 10개에서 100%입니다. 한 번 돌린 값입니다. 그래프는 8번의 평균이라 시연 3개의 점이 약 77%로 더 낮습니다. 주행은 장애물에 한 번도 들어가지 않고 목표 0.1 m 안에서 끝나야 성공으로 셉니다.
+policy는 위치 `x`를 속도로 바꿉니다. Least squares는 `W x`와 전문가 속도의 차이를 제곱해 모두 더한 값이 가장 작아지는 행렬 `W`를 고릅니다. 실제 로봇은 두 규칙 대신 대개 신경망(크게 학습된 모델)을 씁니다.
 
 </details>
 
 ## 만들기
 
-코드 속 가짜 전문가는 기둥 근처에서 옆으로 조향합니다. 코드는 예시를 저장하고 두 policy를 만듭니다.
-
 ```python
-X, A = collect(rng, n_demos)        # stacked (position, velocity) pairs
-policy = fit_knn(X, A, k=3)         # mean action of the 3 closest demo states
-linear_policy = fit_linear(X, A)   # alternative: one straight rule
-```
+# 10 demonstrations -> 1200 saved spots X and 1200 moves A
+def collect(rng, n_demos, policy=expert):
+    runs = [rollout(policy, x0) for x0 in random_starts(rng, n_demos)]
+    return np.vstack([r[0][:-1] for r in runs]), np.vstack([r[1] for r in runs])
 
-`success()`는 주행이 기둥을 한 번도 건드리지 않고 목표 근처에서 끝나는지 확인합니다.
+# 10 drives, seed 0: at (-0.5, 0.1) the 3 closest moves average to (0.62, 0.77): forward and left
+def fit_knn(X, A, k=3):
+    def policy(x):
+        idx = np.argsort(((X - x) ** 2).sum(1))[:k]   # the k closest saved spots
+        return A[idx].mean(0)                         # average their moves
+    return policy
+
+# 10 drives, seed 0: at (-0.5, 0.1) the straight rule gives (0.99, -0.03): straight on
+def fit_linear(X, A):
+    feats = lambda x: np.append(x, 1.0)
+    W, *_ = np.linalg.lstsq(np.array([feats(x) for x in X]), A, rcond=None)
+    return lambda x: feats(x) @ W
+
+# True only if the drive never enters the pillar's circle and ends within 0.1 m of the goal
+def success(xs) -> bool:
+    hit = (np.linalg.norm(xs - OBST, axis=1) < R_OBST).any()
+    return bool(not hit and np.linalg.norm(xs[-1] - GOAL) < 0.1)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/01-imitation-from-demonstrations -q
-python3 phases/13-learning-for-robots/01-imitation-from-demonstrations/code/figure.py
+python3 phases/13-learning-for-robots/01-imitation-from-demonstrations/code/main.py
 ```
 
 ## 실제 도구로 보기
@@ -77,10 +103,20 @@ python3 phases/13-learning-for-robots/01-imitation-from-demonstrations/code/figu
 
 ## 결과물
 
-`outputs/skill-imitation-data-check.md`는 학습 전에 시연 데이터를 점검합니다.
+`outputs/skill-imitation-data-check.md`는 학습 전에 시연 데이터를 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 기둥을 하나 더 세우세요. 시연이 몇 개 필요한가요?
-2. 평균을 내는 이웃의 수를 바꿔 보세요. 무슨 일이 생기나요?
-3. 관측에 속도도 넣으세요. 직선 규칙은 여전히 실패하나요?
+1. 가장 가까운 예시 3개가 옆으로 +0.9, +0.6, -0.3을 말합니다. 로버는 어떻게 움직일까요?
+2. 한 번 달릴 때마다 위치 120개를 기록합니다. 열 번 달리면 쌍이 몇 개일까요?
+3. `code/main.py`에서 `k=3):`을 `k=30):`으로 바꾸세요. 예시 30개를 평균하게 됩니다. 시연이 3개일 때 어떻게 될까요?
+
+<details><summary>정답</summary>
+
+1. 1.2 / 3 = +0.4입니다. 여전히 왼쪽이지만 위의 0.77에 비해 세기가 절반쯤입니다.
+2. 10 x 120 = 1200개입니다.
+3. 성공률이 0.92에서 0.7로 떨어집니다. 이웃 30개는 반대쪽 예시까지 닿으므로 왼쪽과 오른쪽이 다시 섞입니다.
+
+사이트 미션: 시연 5개입니다. 2개는 0.55, 5개는 0.9, 20개는 1.0입니다.
+
+</details>

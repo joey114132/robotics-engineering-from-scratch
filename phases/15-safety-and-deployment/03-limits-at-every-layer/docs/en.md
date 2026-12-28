@@ -25,45 +25,76 @@ You raise the speed limit in the planning software to 3 rad/s, but the arm still
 
 ## The Concept
 
-A robot has several layers that each set limits, so a mismatch hides. Each layer should be a little stricter than the next, so the planner is the strictest and the drive the loosest. If an early layer allows more than a later one, the later one quietly wins. A startup check can compare every pair before the robot moves.
+The goal is 1.4 rad away. The planner thinks the arm moves at 3 rad/s. The drive allows only 1.5:
+
+```text
+the plan arrives after    1.4 / 3   = 0.47 s
+the arm got, at most      1.5 x 0.47 = 0.7 rad
+the plan is ahead by      1.4 - 0.7  = 0.7 rad
+```
+
+The simulation says 0.82: the arm also needs time to speed up. No layer reports an error.
+
+The arm always feels the smallest limit of the three:
+
+```text
+         planner  controller  drive  it feels
+angle    2.2      1.8         2.0    1.8
+speed    3.0      3.0         1.5    1.5
+torque   none     10          6      6
+```
+
+So make the planner the strictest and the drive the loosest. Then the plan is honest. A startup check compares neighbours before the robot moves.
 
 ![Nested limits](../assets/diagram-limits-nested.png)
 
-*Healthy: each layer is a little stricter than the next.*
+*Healthy. Blue: planner. Purple: controller. Grey: drive, the loosest. Yellow: the arm.*
 
 ![Silent mismatch](../assets/diagram-limits-silent.png)
 
-*The planner asks for a lot, the drive allows less.*
+*Red: the drive allows less than the others. Green: the startup check notices.*
 
 [![Arm stops short](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The dark ghost is where the planner thinks the joint is. Blue stops short. Green's limits agree.*
+*Amber: the goal, 2.0 rad. Dark ghost: the plan. Blue is held at 1.8. Green's limits agree.*
 
 ![Limit stack](../assets/fig-limit-stack.png)
 
-*Blue steps up from layer to layer. Orange breaks the pattern.*
+*Blue: healthy, bars rise from left to right. Orange: mismatched, they fall somewhere.*
 
 ![Limit lag](../assets/fig-limit-lag.png)
 
-*With matching limits the joint keeps up. With mismatched limits it falls far behind the plan.*
+*Dashed: the plan. Blue: a healthy arm stays close. Orange: a mismatched arm falls behind.*
 
 <details><summary>The math (optional)</summary>
 
-Healthy speed limits are 1.0, 1.5 and 2.0. In the mismatched case the planner and controller allow 3.0 but the drive only 1.5, so `effective(L, 'vel')` returns `(1.5, 'drive')`. For position, limits planner 2.2, controller 1.8 and drive 2.0 (the `MISMATCHED` values): a request for 2.0 rad is clamped by the controller to 1.8, so the joint stops at 1.80 rad and `effective(MISMATCHED, "pos")` returns `(1.8, 'controller')`, 0.2 rad short. With aligned limits the joint trails by 0.12 rad. With mismatched limits the planner finishes at 0.47 s while the joint is still 0.82 rad behind.
+The limit felt is `min(planner, controller, drive)`, skipping layers without one. The stack is healthy when `planner <= controller <= drive` for every quantity. Healthy limits leave a lag of only 0.12 rad.
 
 </details>
 
 ## Build It
 
-Each layer is a small table of limits, `None` meaning no limit. The check compares neighbours.
-
 ```python
-for (a, x), (b, y) in zip(set_, set_[1:]):
-    if x > y:
-        out.append((q, a, b, x, y, f"{a}.{q} = {x} is looser than {b}.{q} = {y}: {b} wins silently"))
-```
+# healthy limits -> [], the mismatched ones -> 3 rows
+def check_limits(L):
+    out = []
+    for q in QUANTITIES:                                              # angle, speed, torque
+        set_ = [(n, L[n][q]) for n in LAYERS if L[n].get(q) is not None]   # skip layers without a limit
+        for (a, x), (b, y) in zip(set_, set_[1:]):                    # compare neighbours
+            if x > y:
+                out.append((q, a, b, x, y, f"{a}.{q} = {x} is looser than {b}.{q} = {y}: {b} wins silently"))
+    return out
 
-`require_nested()` reports every mismatch at once. `effective()` returns the limit the joint really feels and its layer.
+# mismatched limits -> stops the start-up with all 3 messages at once
+def require_nested(L):
+    bad = check_limits(L)
+    if bad:
+        raise ValueError("limit mismatch:\n" + "\n".join(r[-1] for r in bad))
+
+# mismatched limits, "vel" -> (1.5, "drive")
+def effective(L, q):
+    return min((L[n][q], n) for n in LAYERS if L[n].get(q) is not None)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -81,6 +112,16 @@ Real stacks keep limits in the robot's description file (URDF), a controller con
 
 ## Exercises
 
-1. In `MISMATCHED` in `code/main.py`, change the planner's `tau=None` (no torque limit) to `tau=12.0`. What new line does the check print?
-2. Add an acceleration limit to every layer.
-3. Why does the check allow equal limits?
+1. Speed limits: planner 1.0, controller 0.8, drive 2.0. What does the arm feel, and which pair is wrong?
+2. The planner runs at 2 rad/s, the drive allows 1. How far ahead is the plan after 0.5 s, at least?
+3. In `code/main.py` change `vel=3.0, tau=None)` to `vel=3.0, tau=12.0)`. What new line appears?
+
+<details><summary>Answers</summary>
+
+1. 0.8. The planner is looser than the controller.
+2. (2 - 1) x 0.5 = 0.5 rad.
+3. `planner.tau = 12.0 is looser than controller.tau = 10.0: controller wins silently`. Now 4 mismatches.
+
+Site mission: 2 mismatches remain (angle and torque), and the lag shrinks from 0.82 to 0.12 rad.
+
+</details>

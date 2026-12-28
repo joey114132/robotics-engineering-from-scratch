@@ -25,43 +25,72 @@ Picture a drone told to move to the right. It seems to ignore you, then tips, dr
 
 ## The Concept
 
-A drone must know that moving sideways costs height, or it sinks on every turn.
+A 0.5 kg drone weighs 4.9 N, so 4.9 N of thrust holds it still. Now it tilts by 20 degrees and keeps that thrust:
 
-A quadrotor cannot push sideways. It tilts first, and the tilt turns part of its upward thrust into a sideways push. But the tilt also leaves less thrust to hold it up.
+```text
+sideways:  4.9 x sin 20 = 4.9 x 0.34 = 1.7 N
+upward:    4.9 x cos 20 = 4.9 x 0.94 = 4.6 N
+missing:   4.9 - 4.6 = 0.3 N, so it sinks
+
+to hold its height:  4.9 / 0.94 = 5.2 N
+```
+
+Flying sideways costs 6% more thrust here.
 
 ![Tilt splits thrust into sideways and upward parts](../assets/diagram-thrust-split.png)
 
-*Tilt splits thrust into up and sideways.*
-
-So a tilted drone sinks unless it pushes harder. And a position command seems to lag at first, because the tilt must build up before any sideways force exists.
+*Yellow: the tilted thrust. Purple: its sideways part. Green: what is left to go up. Red: it sinks.*
 
 [![Two drones](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Both tilt. Blue keeps its thrust and sinks. Green pushes harder and holds height.*
+*Amber line: the starting height. Blue keeps 4.9 N and sinks. Green gives 5.2 N and stays level with the line.*
+
+The sideways part also comes late, because the drone must tilt first. A small steady twist (0.002 Nm) gives:
+
+```text
+after 0.27 s:  tilted 1 degree, hardly moved
+after 0.47 s:  moved 1 cm
+after 1.0 s:   moved 20 cm
+```
 
 ![Torque tilts the drone first, then sideways motion builds slowly](../assets/diagram-torque-to-position.png)
 
-*A steady twist first tilts the drone, then it moves sideways, slowly.*
+*Blue: the twist. Purple: turning, tilt, sideways push. Green: only then the position.*
 
 ![More thrust only climbs; a torque step tilts then travels](../assets/fig-tilt-then-move.png)
 
-*More thrust only climbs. A twist tilts first, then moves.*
+*Left: more thrust, only the height (blue) grows. Right: the tilt (blue) comes before the movement (orange).*
 
 <details><summary>The math (optional)</summary>
 
-State is `x, z, theta` (sideways position, height, tilt); inputs are `T` (thrust) and `tau` (a twist); `m` is mass, `g` gravity and `I` how hard the drone is to twist. `m x'' = T sin(theta)`, `m z'' = T cos(theta) - m g`, `I theta'' = tau`. At `theta = 0` and `T = m g` every acceleration is zero: that is hover thrust. Holding height while tilted needs `T = m g / cos(theta)`, with sideways acceleration `g tan(theta)`. A 0.5 kg drone tilted 20 degrees at `T = m g = 4.9 N` sinks at 0.59 m/s^2, 0.30 m in 1 s; holding height needs 5.2 N (6% more) and gives 3.6 m/s^2 sideways. A steady torque gives `x = g tau t^4 / (24 I)` for small angles, after four integrations. The example uses `I = 0.004`: 0.002 Nm tilts the drone 1 degree at 0.27 s but moves it 1 cm only at 0.47 s.
+`m x'' = T sin(theta)`, `m z'' = T cos(theta) - m g` and `I theta'' = tau`, where `I` is how hard the drone is to twist. A steady twist from hover gives `x = g tau t^4 / (24 I)` for small tilts: four sums in a row, so a slow start.
 
 </details>
 
 ## Build It
 
 ```python
-def deriv(s, T, tau, m, I, g=G):
-    th = s[2]
-    return np.array([s[3], s[4], s[5], T*np.sin(th)/m, T*np.cos(th)/m - g, tau/I])
-```
+# 0.5 kg -> 4.9 N
+def hover_thrust(m, g: float = G):
+    return m * g
 
-State is sideways position, height, tilt and their three rates; `simulate()` steps it forward in small steps.
+# tilted 20 degrees at 4.905 N (m g) -> 3.36 m/s^2 sideways, -0.59 m/s^2 up
+def deriv(s, T, tau, m, I, g: float = G):
+    th = s[2]
+    return np.array([s[3], s[4], s[5], T * np.sin(th) / m, T * np.cos(th) / m - g, tau / I])
+
+# many small steps; control gives (thrust, twist) at every step
+def simulate(s0, control, m, I, dt, t_end, g: float = G):
+    n = int(round(t_end / dt))
+    t, s = np.arange(n + 1) * dt, np.empty((n + 1, 6))
+    s[0] = s0
+    for i in range(n):
+        T, tau = control(t[i], s[i])
+        f = lambda y: deriv(y, T, tau, m, I, g)
+        k1 = f(s[i]); k2 = f(s[i] + dt / 2 * k1); k3 = f(s[i] + dt / 2 * k2); k4 = f(s[i] + dt * k3)
+        s[i + 1] = s[i] + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+    return t, s
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -79,6 +108,16 @@ The last test compares the end state with a ready-made SciPy solver.
 
 ## Exercises
 
-1. Tilt the drone further and see how much more thrust holding height needs.
-2. Twist for longer and watch the sideways motion arrive late.
-3. Add air resistance (drag) and see the speed settle.
+1. A 1 kg drone hovers (gravity 9.81 m/s^2). How much thrust is that?
+2. The same drone tilts by 60 degrees, where cos is 0.5. How much thrust holds its height?
+3. In `code/main.py` change `m, I = 0.5, 0.004` to `m, I = 0.5, 0.008`, a drone twice as hard to twist. How do tilt and distance change?
+
+<details><summary>Answers</summary>
+
+1. 1 x 9.81 = 9.81 N.
+2. 9.81 / 0.5 = 19.6 N, twice as much.
+3. Both halve: 7.2 degrees instead of 14.3, and 0.102 m instead of 0.204.
+
+Site mission: 28.6 degrees and 0.405 m, about double. It also sinks 4 cm, because the thrust stays the same.
+
+</details>

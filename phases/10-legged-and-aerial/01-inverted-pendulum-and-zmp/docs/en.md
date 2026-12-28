@@ -25,47 +25,68 @@ A walking robot is shoved from behind. Its ankles push back hard, yet it keeps t
 
 ## The Concept
 
-A walking robot must decide fast where to step.
+A walker with its weight 0.9 m up stands on a foot that reaches 0.05 m ahead of the ankle. How far will a shove carry it?
 
-A standing body falls like a balanced pencil: the farther it leans, the faster it falls. If you put a foot exactly where the body would come to rest, called the capture point, the fall stops. At the shove it is 0.4 m/s x 0.30 s (tipping time) = 0.12 m ahead.
+```text
+tipping time:  sqrt(0.9 / 9.81) = 0.30 s
+shove 0.1 m/s: 0.1 x 0.30 = 0.03 m   inside
+shove 0.4 m/s: 0.4 x 0.30 = 0.12 m   beyond
+```
+
+That spot is the capture point. Inside the foot, the ankle can hold the body. Beyond the toes, only a step helps, and soon:
+
+```text
+beyond the toes:  0.12 - 0.05 = 0.07 m
+0.30 s later:     0.07 x 2.7  = 0.19 m
+the step is now:  0.05 + 0.19 = 0.24 m
+```
 
 ![Leg to time constant](../assets/diagram-lipm-flow.png)
 
-*One weight on a thin leg, tipping over.*
-
-For a small shove the capture point stays inside the foot, so the ankle alone can hold. For a big shove it lands beyond the toes, and only a step there helps.
+*Blue: the body, one weight. Yellow: the foot. Purple: gravity pulls it over. Green: the tipping time.*
 
 [![Two shoves](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Green: the capture point stays inside the foot. Blue: it leaves the foot and the walker falls.*
+*Purple post: the capture point. Grey posts: heel and toes. Red arrow: the shove. Green: 0.1 m/s, holds. Blue: 0.4 m/s, falls.*
 
 ![Ankle or step](../assets/diagram-capture-decision.png)
 
-*Inside the foot, the ankle holds. Outside, step.*
+*Blue: find the capture point. Grey: is it inside the foot? Green: ankle. Red: step.*
 
 ![Fall and recovery](../assets/fig-fall-and-recovery.png)
 
-*Ankle only: it falls. A step to the capture point recovers.*
+*Orange: ankle only, falls. Green: a step at 0.1 s, stops. Grey band: the foot.*
 
 <details><summary>The math (optional)</summary>
 
-`x` is the body's distance ahead of the ankle, `g` gravity and `h` the mass height. With the foot at `p`, `x'' = (g/h)(x - p)`. The solution grows like `exp(t/Tc)` (the exponential function) with the time constant `Tc = sqrt(h/g)` (tipping grows 2.7 times in that time), 0.30 s for `h = 0.9 m`; a taller robot has more time to react. The ZMP is `p = x - (h/g) x''` and it must stay inside the foot. The capture point is `xi = x + v Tc` and moves at `xi' = (xi - p)/Tc`, so a foot placed on `xi` freezes it. A 10 cm foot lets the push sit at most 0.05 m from the ankle. With `v = 0.4 m/s`, `xi = 0.12 m`: the ankle alone fails. With 0.1 m/s, `xi = 0.03 m`: the ankle holds. After 0.1 s `xi` is 0.15 m, and a step there stops the body.
+With the push point (ZMP) at `p`, the body obeys `x'' = (g / h)(x - p)`. Its lean grows 2.7 times every `Tc = sqrt(h / g)`. The capture point is `x + v Tc`, and it stands still once the foot is on it.
 
 </details>
 
 ## Build It
 
 ```python
-def lipm_state(x0, v0, p, t, h, g=G):
-    tc, a = time_constant(h, g), x0 - p
-    c, s = np.cosh(t / tc), np.sinh(t / tc)
-    return p + a * c + tc * v0 * s, a * s / tc + v0 * c
+# 0.9 m -> 0.30 s,  3.6 m -> 0.61 s
+def time_constant(h, g: float = G):
+    return np.sqrt(h / g)
 
-def capture_point(x, v, h, g=G):
+# body over the ankle, 0.4 m/s, 0.9 m high -> 0.12 m ahead
+def capture_point(x, v, h, g: float = G):
     return x + v * time_constant(h, g)
-```
 
-`simulate()` steps the equation forward in small steps. `fall_or_recover()` clamps the ZMP to the foot and optionally steps.
+# push 0.4, foot 0.05, step=True -> the foot lands at 0.149 m and the body stops there
+def fall_or_recover(v0, h, half_foot, step, t_step=0.1, T=2.0, dt=1e-3):
+    state = {}
+
+    def foot(t, x, v):
+        xi = capture_point(x, v, h)
+        if step and t >= t_step:
+            state.setdefault("p", xi)                       # the foot lands and stays
+            return state["p"]
+        return float(np.clip(xi, -half_foot, half_foot))    # the ankle: only inside the foot
+
+    return simulate(0.0, v0, foot, h, dt, T)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -83,6 +104,16 @@ The last test checks the model against a ready-made SciPy solver.
 
 ## Exercises
 
-1. In `fall_or_recover(0.4, 0.9, 0.05, step)`, change push `0.4` to `0.15`, then height `0.9` to `1.8`: the ankle now fails. Taller travels farther.
-2. Delay the step (add `t_step=0.3`) and see where it lands.
-3. Lengthen the foot (`0.05` to `0.1`) and watch the target.
+1. The foot reaches 0.05 m ahead and the tipping time is 0.303 s. What is the biggest shove the ankle can hold?
+2. A giant has its weight 3.6 m up, four times higher, and the same 0.05 m foot. Can its ankle hold a shove of 0.1 m/s?
+3. In `code/main.py` change `0.4, 0.9, 0.05` to `0.4, 0.9, 0.15`, a foot three times longer. Does the ankle hold now?
+
+<details><summary>Answers</summary>
+
+1. 0.05 / 0.303 = 0.165 m/s.
+2. No. Its tipping time doubles to 0.61 s, so the capture point is 0.06 m ahead, beyond 0.05. It falls more slowly but travels farther.
+3. Yes. 0.12 is inside 0.15, and the body stops at 0.121 m.
+
+Site mission: yes, it stops 0.030 m ahead without a step.
+
+</details>

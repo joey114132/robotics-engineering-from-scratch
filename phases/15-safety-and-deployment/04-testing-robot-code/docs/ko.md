@@ -11,7 +11,7 @@
 ## 핵심 용어
 
 - **Fake clock**: 테스트가 손으로 앞으로 돌리는 시계입니다.
-- **Mock joint**: 잘못된 힘(torque)을 거부하는 가짜 팔입니다. 숫자가 아닌 값(NaN)으로 미는 경우가 그 예입니다.
+- **Mock joint**: 한계를 넘거나 숫자가 아닌(NaN) 힘(torque)을 거부하는 가짜 팔입니다.
 - **Unit test**: 가짜 시계를 돌리고 단순한 규칙 하나를 확인하는 테스트입니다.
 - **Replay test**: 녹화를 다시 넣어 출력을 믿을 수 있는 녹화와 비교하는 테스트입니다.
 - **Property test**: 규칙 하나에 무작위 입력을 많이 던지는 테스트입니다.
@@ -23,50 +23,77 @@
 
 ## 개념
 
-unit 테스트는 가짜 시계를 돌리고 "목표가 움직이면 관절이 더 가까워진다" 같은 규칙 하나를 확인합니다.
-replay 테스트는 녹화를 다시 넣습니다. property 테스트는 규칙 하나에 무작위 입력을 많이 던집니다.
+버그 하나가 controller의 부호를 뒤집었습니다. 테스트 세 가지가 살펴봅니다.
+
+unit test는 목표를 1.0 rad로 옮기고 가짜 시계를 0.3초 앞으로 돌린 뒤 묻습니다. 팔이 목표에서 0.7 안에 있을까요?
+
+```text
+             각도    벗어난 만큼   결과
+정상          0.81    0.19         PASS
+부호 틀림    -0.90    1.90         FAIL
+```
+
+replay test는 녹화를 넣습니다. 첫 줄은 각도 0, 목표 1.0, 힘 10입니다.
+
+```text
+정상         40 x 1.0 = 40, 잘라서  10   같음
+부호 틀림                          -10   FAIL
+```
+
+property test는 NaN 같은 엉터리 값을 던지고 힘이 안전한지만 묻습니다. 두 controller가 모두 통과하므로 부호는 보지 못합니다. 그래서 셋이 다 필요합니다.
 
 ![테스트 종류](../assets/diagram-test-kinds.png)
 
-*unit은 가짜 시계에서 규칙 하나를 확인하고 replay는 녹화와 비교하고 property는 무작위 입력에 규칙 하나를 확인합니다.*
+*보라는 테스트 세 가지이고 빨강은 저마다 잡는(catches) 버그입니다.*
 
 ![가짜 시계](../assets/diagram-fake-clock.png)
 
-*controller는 시간을 물어봅니다. 실제 로봇에서는 진짜 시계를 받고 테스트에서는 가짜 시계를 받습니다.*
+*파랑은 테스트(Test)이고 초록은 테스트가 돌리는 가짜 시계(FakeClock)입니다. 보라는 controller, 노랑은 가짜 팔(MockJoint)입니다. 회색은 로봇에서만 쓰는 진짜 시계(Real clock)입니다.*
 
 ![반대로 미는 버그](../assets/fig-sign-bug.png)
 
-*왼쪽에서는 관절이 목표에서 멀어 unit 테스트가 실패합니다. 오른쪽은 버그가 있는 controller의 힘이 녹화된 힘과 반대인 모습입니다.*
+*파랑은 정상(polarity +1)이고 주황은 부호가 틀린 것(bug)입니다. 왼쪽은 0.3초(검은 선)에 부호가 틀린 팔이 멀리 벗어난 모습입니다. 오른쪽은 힘이 녹화(recorded trace)를 뒤집은 모양입니다.*
 
 [![같은 녹화로 두 controller를 돌릴 때 부호가 뒤집힌 쪽이 반대로 미는 모습](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*빨간 화살표는 미는 힘입니다. 초록은 목표 쪽으로 밀고 반대로 미는 파란 쪽은 멀어집니다.*
+*두 팔은 같은 녹화 움직임을 되풀이합니다. 파랑(부호 틀림)의 빨간 화살표(미는 힘)는 늘 초록의 반대입니다. 호박색은 목표입니다.*
 
 ![property 토크](../assets/fig-property-torque.png)
 
-*규칙은 미는 힘이 NaN이 아니고 한계를 넘지 않는다는 것입니다.*
+*파랑은 무작위 입력 3000개에 대한 힘입니다. 한계(limit, 주황)를 넘는 것이 없습니다. 0에 있는 막대는 갱신이 오래 끊겨서 밀지 않은 경우입니다.*
 
 <details><summary>The math (optional)</summary>
 
-replay 예시입니다. 1.0 rad step은 `kp * error = 40 * 1.0 = 40`을 만들고 `tau_max` 10으로 잘리므로 녹화된 첫 torque는 +10.0입니다.
-부호가 뒤집힌 controller의 첫 답은 -10.0이고 그 뒤에도 10 ms 간격의 샘플 300개 모두 녹화 torque의 거울상입니다. replay 테스트는 첫 샘플에서 실패합니다. unit 테스트는 0.3초 뒤를 확인합니다.
-property 테스트는 토크가 유한하고 한계를 넘지 않는지 확인합니다.
+힘은 `clip(kp * (q_ref - q) - kd * dq, -10, 10)`이고 `kp`는 40입니다. 부호가 뒤집히면 녹화된 모든 토크 `tau`가 `-tau`가 되므로 replay test는 첫 표본에서 실패합니다.
 
 </details>
 
 ## 만들기
 
-`FakeClock`에는 `now()`와 `advance(dt)`가 있습니다. `MockJoint`는 한계를 넘는 토크나 NaN을 받으면 예외를 냅니다. `Controller`는 update가 너무 오래 끊기면 토크 0을 냅니다.
-
-`main.py`는 정상 controller와 부호가 뒤집힌 controller에 세 테스트를 모두 돌립니다. property 테스트는 둘 다 통과해서 부호를 못 봅니다. `pytest`는 실패한 테스트의 이름을 알려 줍니다. 
-
 ```python
-def test_step_direction_test_catches_the_sign_bug():
-    with pytest.raises(AssertionError, match="moved away"):
-        check_step_direction(polarity=-1)
-```
+# now() -> 0.0, after advance(0.3) -> 0.3, with no waiting
+class FakeClock:
+    def __init__(self):
+        self.t = 0.0
 
-`code/tests/golden_trace.json`은 정상 controller에서 얻었습니다. property 테스트는 NaN과 무한대에 힘 0도 요구합니다.
+    def now(self):
+        return self.t
+
+    def advance(self, dt):
+        self.t += dt
+
+# first update, angle 0, target 1 -> 10.0 (wrong sign: -10.0). Angle NaN -> 0.0
+def update(self, q_meas, q_ref):
+    now, last_t, last_q = self.clock.now(), self.last_t, self.last_q
+    self.stale = not (np.isfinite(q_meas) and np.isfinite(q_ref)) or (last_t is not None and now - last_t > self.timeout)
+    if np.isfinite(q_meas):
+        self.last_t, self.last_q = now, q_meas
+    if self.stale:                                          # broken input or a long gap: no push
+        return 0.0
+    dq = (q_meas - last_q) / (now - last_t) if last_t is not None and now > last_t else 0.0   # speed
+    tau = self.kp * (q_ref - q_meas) - self.kd * dq
+    return self.polarity * float(np.clip(tau, -self.tau_max, self.tau_max))   # polarity -1 is the bug
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -80,10 +107,20 @@ ROS 2 노드에서도 시계를 같은 방식으로 넘겨 줍니다. 정상 실
 
 ## 결과물
 
-`outputs/skill-robot-test-plan.md`는 controller를 unit, replay, property 테스트로 바꿔 줍니다.
+`outputs/skill-robot-test-plan.md`는 controller를 unit, replay, property 테스트로 바꾸는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 미는 힘의 세기를 바꿔 보세요. replay 테스트가 실패하나요?
-2. update가 끊긴 controller가 정확히 0을 돌려준다는 테스트를 쓰세요.
-3. 호출에서 측정 각도와 목표 각도를 바꿔 넣어 보세요. 테스트가 잡아내나요?
+1. 미는 힘은 오차의 40배입니다. 팔이 0.9 rad에 가만히 있고 목표는 1.0입니다. 두 controller는 각각 얼마로 밀까요?
+2. 테스트가 10 ms 간격으로 300번 update합니다. 로봇 시간으로 얼마이고 우리는 얼마나 기다릴까요?
+3. `code/main.py`에서 `q_ref=1.0, T=0.3)`을 `q_ref=1.0, T=0.05)`로 바꾸세요. 정상 controller는 어떻게 될까요?
+
+<details><summary>정답</summary>
+
+1. 40 x 0.1 = 4이고 부호가 틀리면 -4입니다.
+2. 로봇 시간으로 3초입니다. 시계가 가짜라서 거의 기다리지 않습니다.
+3. unit test가 FAIL입니다. 0.05초 뒤에는 정상 팔도 거의 움직이지 않았습니다. 테스트가 너무 일찍 본 것입니다.
+
+사이트 미션: replay test만 실패합니다. 팔은 여전히 자리를 잡지만 힘이 녹화와 다릅니다.
+
+</details>

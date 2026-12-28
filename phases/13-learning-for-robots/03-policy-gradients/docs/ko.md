@@ -22,50 +22,63 @@
 
 ## 개념
 
-전문가가 없을 때 로봇이 배울 수 있는 길은 점수를 받으며 시행착오를 겪는 것뿐입니다. 모든 시도가 높은 점수를 받으면 모든 움직임이 위로 밀려서 진짜 차이가 묻힙니다. 다른 시도들의 평균 점수를 빼면 해결됩니다.
+같은 곳에서 출발한 네 번의 시도가 이런 점수로 끝났습니다. 시도마다 나머지 셋의 평균을 뺍니다.
 
-마지막 점수만 보고 판단하지 마세요. baseline이 없어도 마지막은 있을 때만큼 높게 끝날 수 있습니다. update 20 뒤의 가장 낮은 점수를 비교하세요. `main.py`는 baseline이 없으면 32.72, 있으면 43.31을 찍습니다.
+```text
+점수    나머지의 평균     미는 값
+35.9    29.9              +6.0
+34.9    30.3              +4.6
+27.6    32.7              -5.1
+27.3    32.8              -5.5
+```
+
+이렇게 빼지 않으면 나쁜 시도까지 네 시도가 모두 30쯤 위로 밀립니다. 빼는 평균이 baseline입니다.
+
+마지막 점수로 실행을 판단하지 마세요. 흔들리는 실행도 높게 끝날 수 있습니다. `main.py`는 20번째 update 뒤의 가장 나쁜 점수도 출력합니다. baseline이 없으면 32.72이고 있으면 43.31입니다.
 
 ![REINFORCE 루프](../assets/diagram-reinforce-loop.png)
 
-*무작위로 움직여 보고 점수를 더한 뒤 점수가 좋았던 쪽으로 조향을 밉니다.*
+*번호를 따라가세요. 파랑은 조금 무작위로 조향하는 것(some random noise), 노랑은 점수의 합(a total reward)입니다. 보라는 점수만큼 움직임에 무게를 주는 것(Weight each move)이고 초록은 규칙을 조금 미는 것(Nudge)입니다.*
 
 ![baseline이 return 사이의 차이만 남기는 그림](../assets/diagram-baseline-effect.png)
 
-*모든 점수가 크면 모든 움직임이 위로 밀립니다. baseline은 차이만 남깁니다.*
+*노랑은 네 점수(Try returns)입니다. 빨강은 점수를 그대로 쓴 결과이고 모든 움직임이 올라갑니다(Every move is pushed up). 초록은 평균을 뺀 결과이고 좋은 것만 올라갑니다(Better up, worse down).*
 
 ![baseline이 있을 때와 없을 때의 학습 곡선](../assets/fig-reinforce-baseline.png)
 
-*왼쪽은 baseline을 쓰면 학습이 꾸준히 오르고 쓰지 않으면 흔들리는 모습입니다. 오른쪽은 baseline이 미는 힘을 훨씬 안정시키는 모습입니다.*
+*주황은 점수를 그대로 쓴 실행(raw return)이고 파랑은 baseline을 쓴 실행(with baseline)입니다. 왼쪽에서 파랑이 꾸준히 올라갑니다. 오른쪽에서 파랑의 미는 값은 3분의 1만큼만 퍼집니다.*
 
 [![화살표가 달린 자동차들](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파란 화살표는 모두 거의 같은 길이입니다. 평균을 빼면 초록 화살표는 위로 밀고 빨간 화살표는 아래로 밉니다.*
+*파란 화살표는 그대로의 점수이고 거의 같습니다. 그다음 초록은 위로 밀고 빨강은 아래로 밉니다. 호박색 선이 목표입니다.*
 
 <details><summary>The math (optional)</summary>
 
-policy는 Gaussian(종 모양으로 무작위하게 고르는 분포)이고 자동차는 `w*x + b` 근처로 조향하면서 탐험 noise를 더합니다.
-행동마다 미는 방향(`score()`)에 return을 곱해 평균하면 기대 return의 gradient를 추정합니다.
-같은 출발점에서 시도 네 번의 return은 35.93, 34.91, 27.63, 27.26이라서 네 시도가 모두 위로 밀리고 가장 좋은 시도도 가장 나쁜 시도보다 32%만 더 세게 밀립니다.
-다른 세 시도의 평균을 baseline으로 빼면 밀리는 힘은 +6.0, +4.6, -5.1, -5.6이 됩니다. baseline 계산에 그 시도 자신의 움직임이 들어가지 않으므로 그쪽으로 치우치지 않습니다. seed 열 개에서 퍼짐을 약 3분의 1로 줄입니다.
-과제는 1차원 도달이고 `x' = x + 0.2*a`이며 step마다 `3 - x'^2 - 0.01*a^2`의 reward를 줍니다. 클립의 화살표는 4배 길게 그렸습니다.
+움직임은 `a = w*x + b`에 크기 `sigma`의 무작위 수를 더한 값입니다. 미는 방향은 `(a - w*x - b) / sigma**2` 곱하기 `(x, 1)`이고 여기에 reward-to-go에서 baseline을 뺀 값을 곱합니다. baseline은 다른 시도에서 나오므로 미는 값의 평균을 바꾸지 않습니다.
 
 </details>
 
 ## 만들기
 
-시도마다의 baseline은 다른 시도들의 reward-to-go 평균입니다.
-
 ```python
-G = np.array([reward_to_go(r) for _, _, r in eps])
-b = (G.sum(0) - G) / (batch - 1) if baseline else np.zeros_like(G)
-g += sum(score(theta, x, a) * (G[i, t] - b[i, t]) for t, (x, a) in enumerate(zip(xs, acts)))
+# reward_to_go([2, 3, 1]) -> [6, 4, 1]: points from each step to the end
+def reward_to_go(r):
+    return np.cumsum(r[::-1])[::-1]
+
+# plays `batch` tries, returns the average nudge for (w, b) and the average score
+def grad_estimate(theta, rng, batch, baseline):
+    eps = [episode(theta, rng) for _ in range(batch)]
+    G = np.array([reward_to_go(r) for _, _, r in eps])
+    b = (G.sum(0) - G) / (batch - 1) if baseline else np.zeros_like(G)   # average of the other tries
+    g = np.zeros(2)
+    for i, (xs, acts, _) in enumerate(eps):
+        g += sum(score(theta, x, a) * (G[i, t] - b[i, t]) for t, (x, a) in enumerate(zip(xs, acts)))
+    return g / batch, G[:, 0].mean()
 ```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/03-policy-gradients -q
-python3 phases/13-learning-for-robots/03-policy-gradients/code/figure.py
 python3 phases/13-learning-for-robots/03-policy-gradients/code/main.py
 ```
 
@@ -77,10 +90,20 @@ python3 phases/13-learning-for-robots/03-policy-gradients/code/main.py
 
 ## 결과물
 
-`outputs/skill-policy-gradient-debug.md`는 실행이 불안정할 때 무엇을 잴지 정리한 목록입니다.
+`outputs/skill-policy-gradient-debug.md`는 실행이 불안정할 때 무엇을 잴지 정리한 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. `code/main.py`에서 `BONUS`를 `3.0`에서 `6.0`으로 올리세요. 모든 걸음에 똑같은 점수를 더 주는 것입니다. 두 방법의 차이가 어떻게 변하나요?
-2. `code/main.py`의 `default_rng(0)`을 `default_rng(1)`, `default_rng(2)`로 바꿔 보세요. baseline이 여전히 도움이 되나요?
-3. 모든 시도의 평균을 baseline으로 쓰세요. 시도가 둘뿐일 때 편향되나요(잘못된 쪽으로 치우치나요)?
+1. 한 시도가 세 걸음에서 2점, 3점, 1점을 받습니다. 걸음마다 reward-to-go는 얼마일까요?
+2. 두 시도의 점수가 10과 4입니다. 다른 시도의 점수를 baseline으로 쓰면 미는 값은 각각 얼마일까요?
+3. `code/main.py`에서 `0.2, 15, 0.5, 3.0`을 `0.2, 15, 0.5, 6.0`으로 바꾸세요. 15걸음마다 공짜 점수가 3점씩 늘어납니다. 어느 실행이 나빠질까요?
+
+<details><summary>정답</summary>
+
+1. 6, 4, 1입니다.
+2. 10 - 4 = +6과 4 - 10 = -6입니다.
+3. baseline이 없는 쪽입니다. 가장 나쁜 점수가 44.28이고 다른 쪽은 88.31입니다. baseline이 있으면 45점이 더해지는 것 말고는 달라지지 않습니다.
+
+사이트 미션: baseline이 없는 쪽입니다. 가장 나쁜 점수가 7.98까지 떨어지고 다른 쪽은 42.27까지만 떨어집니다.
+
+</details>

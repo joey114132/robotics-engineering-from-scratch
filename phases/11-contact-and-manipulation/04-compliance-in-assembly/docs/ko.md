@@ -24,58 +24,81 @@
 
 ## 개념
 
-딱딱한 손목은 구멍이 허락하는 기울기가 줄어도 peg를 같은 기울기로 잡고 있습니다. 그러면 peg가 벽 사이에 끼고 그 조임이 마찰을 키워서 마찰이 peg를 붙듭니다. 이것이 jam입니다.
+구멍의 여유가 1 mm라서 peg는 1 mm를 깊이로 나눈 만큼만 기울 수 있습니다. 깊이 들어갈수록 곧게 서야 합니다.
 
-옆힘은 강성에 늘어난 길이를 곱한 값입니다. 1 mm 늘어나면 1000 N/m 손목은 1 N으로, 100000 N/m 손목은 100 N으로 밉니다.
+```text
+깊이 20 mm:    1 / 20   = 0.050
+깊이 33 mm:    1 / 33   = 0.030
+깊이 34.6 mm:  1 / 34.6 = 0.0289
+```
+
+뻣뻣한 손목은 peg를 0.030만큼 기울여 잡고 있습니다. 33 mm를 넘으면 구멍 모서리가 peg에 걸려 더 곧게 세웁니다. 그러면 50 mm 위에 있는 peg의 꼭대기가 옆으로 밀립니다.
+
+```text
+(0.030 - 0.0289) x 50 mm = 약 0.06 mm
+
+뻣뻣한 손목: 100000 N/m x 0.00006 m = 6 N
+부드러운 손목: 1000 N/m x 0.00006 m = 0.06 N
+```
+
+이제 뻣뻣한 손목은 미는 힘 5 N보다 세게 벽을 누릅니다. 마찰이 peg를 붙잡습니다. 모서리에 걸린 뒤 1.4 mm만 더 들어가고 끼었습니다. 마찰이 없으면 끼지 않습니다.
 
 ![뻣뻣한 wrist가 peg를 끼이게 하는 과정](../assets/diagram-jam-chain.png)
 
-*딱딱한 손목에서는 peg가 끼고 마찰이 peg를 붙듭니다.*
-
-부드러운 손목은 벽을 조이는 힘이 작습니다.
+*번호를 따라가세요. 노랑은 1 mm 어긋난 것(1 mm off)이고 보라는 손목이 고집하는 것(Stiff wrist holds)입니다. 빨강은 기울 여유가 줄고(allows less lean) 모서리에 걸려(Edge catches) 끼는 것(JAM)입니다.*
 
 ![부드러운 wrist가 비켜 주어 peg가 들어가는 모습](../assets/diagram-comply.png)
 
-*부드러운 손목은 비켜 주고 peg가 미끄러져 내려갑니다.*
+*빨강은 뻣뻣한 손목(Stiff wrist)이고 벽을 8.2 N까지 누릅니다. 초록은 부드러운 손목(Soft wrist)이고 1.2 N까지만 눌러서 들어갑니다(goes in).*
 
 [![손목 두 개](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파랑은 중간에서 jam되고 초록은 들어갑니다.*
+*파랑은 뻣뻣한 손목이고 중간에 끼었습니다. 초록은 부드러운 손목이고 끝까지 들어갑니다. 빨간 화살표는 손목이 옆으로 미는 힘입니다.*
 
 ![jam 지도](../assets/fig-jam-map.png)
 
-*주황색이 jam입니다. 딱딱한 손목은 jam되고 부드러운 손목은 삽입됩니다.*
+*주황은 끼는 곳(jams)이고 파랑은 들어가는 곳(inserts)입니다. 오른쪽으로 갈수록 뻣뻣하고(stiffness) 위로 갈수록 많이 어긋납니다(offset). 둘 다 큰 구석이 나쁩니다.*
 
 ![edge가 peg에 걸리면 뻣뻣한 wrist의 벽 힘이 커지는 그래프](../assets/fig-contact-forces.png)
 
-*모서리가 peg를 잡은 뒤에 딱딱한 손목의 벽 힘이 커집니다.*
-
-마찰이 없으면 peg는 jam되지 않습니다.
+*주황은 뻣뻣한 손목, 회색은 중간, 파랑은 부드러운 손목입니다. 엑스 표시는 끼인 곳(jam)입니다.*
 
 <details><summary>The math (optional)</summary>
 
-강성 `kx`는 손목이 옆으로 1 m 늘어났을 때 드는 옆힘이므로 옆힘은 `kx`에 어긋남을 곱한 값입니다. 여기서 어긋남은 구멍이 잡은 peg 윗부분의 위치와 손목이 원하는 위치의 차이입니다.
-끝만 닿아 있을 때 peg는 손목의 비틂이 균형을 이루는 기울기를 취합니다. 1e5 N/m에서는 1.7°이고 1e3 N/m에서는 2.2°입니다.
-구멍이 허락하는 기울기는 최대 `2h`(1 mm)를 깊이로 나눈 값입니다. 그래서 모서리는 1e5 N/m에서 33.2 mm, 1e3 N/m에서 25.5 mm 깊이에서 peg를 잡습니다.
-그다음 가장 큰 벽 힘은 1e5 N/m에서 8.2 N까지 오르지만 1e3 N/m에서는 1.2 N에 그칩니다.
-34.6 mm 깊이에서 두 마찰 cone 안의 힘이 손목의 밀기와 비틀기를 상쇄할 수 있으므로 딱딱한 손목의 peg는 그 자리에 고정됩니다.
-jam은 손목 wrench(밀기와 비틀기)에 마이너스를 붙인 것이 cone 모서리 wrench 네 개 중 세 개를 음이 아닌 계수로 섞은 것과 같을 때를 말합니다.
-미는 힘을 5 N에서 10 N으로 두 배로 해도 딱딱한 손목의 jam은 34.6 mm에서 36.4 mm로 조금 깊어질 뿐입니다.
-딱딱한 손목은 약 0.7 mm 어긋남부터 jam되고 약 2e3 N/m보다 부드러운 손목은 그림의 모든 offset에서 삽입됩니다.
+옆힘은 손목이 원하는 자리에서 벗어난 거리에 `kx`를 곱한 값입니다. 두 friction cone 안의 밀기가 손목의 밀기와 비틀기를 상쇄할 수 있으면 끼인 것입니다.
 
 </details>
 
 ## 만들기
 
-코드는 깊이마다 jam인지 검사합니다.
-
 ```python
-A = edges[list(idx)].T
-if abs(np.linalg.det(A)) > 1e-12 and (np.linalg.solve(A, -wr) >= -1e-9).all():
-    return True
-```
+# True when friction at the two touching points can hold the wrist's push and twist
+def jammed(wr, edges):
+    for idx in itertools.combinations(range(len(edges)), 3):
+        A = edges[list(idx)].T
+        if abs(np.linalg.det(A)) > 1e-12 and (np.linalg.solve(A, -wr) >= -1e-9).all():
+            return True
+    return False
 
-가정은 폭이 0인 peg, 날카로운 구멍, 느린 운동입니다. 구멍 모서리에 얹히는 과정은 다루지 않습니다.
+# kx 1e5 -> jam at 0.0346 m,  kx 1e3 -> jam None: it goes in
+def insert(p, dz=1e-4):
+    th_free, zt, out = free_tilt(p), 2 * p["h"] / np.tan(p["alpha"]), {k: [] for k in ("zt", "N1", "N2", "Fx")}
+    done = lambda jam: dict({k: np.array(v) for k, v in out.items()}, jam=jam, th_free=th_free)
+    while zt < 0.9 * p["L"]:                                # push the tip down, 0.1 mm at a time
+        th, wr, edges, c1, c2 = wedge(zt, p)                # th: the lean the hole allows here
+        if th > th_free:                                    # more than the wrist wants: only the tip touches
+            wr = wrist(th_free, p)
+            N1, N2, jam = -wr[0], 0.0, p["push"] <= p["mu"] * -wr[0]
+        else:                                               # the edge caught the peg: two walls push
+            N2 = -wr[2] / c2[2]
+            N1, jam = -wr[0] - N2 * c2[0], jammed(wr, edges)
+        if jam:
+            return done(zt)
+        for k, v in zip(out, (zt, N1, N2, wr[0])):
+            out[k].append(v)
+        zt += dz
+    return done(None)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -91,10 +114,20 @@ python3 phases/11-contact-and-manipulation/04-compliance-in-assembly/code/main.p
 
 ## 결과물
 
-`outputs/skill-assembly-compliance-check.md`는 미는 힘을 조정하기 전에 삽입의 jam 위험을 점검합니다.
+`outputs/skill-assembly-compliance-check.md`는 미는 힘을 조정하기 전에 끼일 위험을 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 1 mm 어긋남에서도 peg가 들어가는 가장 뻣뻣한 손목을 찾으세요. `code/main.py`의 `kx`에 `1e4`와 `3e4` 사이 값을 넣어 보세요.
-2. 표면을 더 잘 붙게 만들고(`code/main.py`에서 `dict(P0, kx=kx, mu=0.8)`) jam 경계가 어디로 움직이는지 보세요.
-3. `P0`의 `alpha`(처음 기울기)를 3도에서 1도로 줄이세요. 뻣뻣한 손목도 peg를 넣는지 보세요.
+1. 구멍의 여유가 1 mm입니다. 깊이 40 mm에서 peg는 얼마나 기울 수 있을까요?
+2. 10000 N/m 손목이 0.06 mm 벗어나 있습니다. 옆힘은 얼마일까요?
+3. `code/main.py`에서 `push=5.0`을 `push=10.0`으로 바꾸세요. 두 배로 밀면 끼임이 풀릴까요?
+
+<details><summary>정답</summary>
+
+1. 1 / 40 = 0.025입니다.
+2. 10000 x 0.00006 = 0.6 N이고 뻣뻣한 손목의 10분의 1입니다.
+3. 아닙니다. 뻣뻣한 손목은 34.6 mm가 아니라 36.4 mm에서 낍니다. 부드러운 손목은 도움이 되지만 세게 미는 것은 거의 도움이 되지 않습니다.
+
+사이트 미션: `3e4`도 끼이고 더 깊은 39.1 mm에서 멈춥니다. `1e4`는 들어갑니다.
+
+</details>

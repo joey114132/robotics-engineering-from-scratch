@@ -17,6 +17,7 @@ Gravity feedforward adds that push in advance. Without it, the controller pushes
 - **Feedforward**: a push worked out before the arm moves, not after an error shows.
 - **Sag**: the steady drop of the arm below its planned pose because of gravity.
 - **Waypoint**: a pose the path must pass through, such as hovering over A.
+- **Energy check**: a test of the arm model. With no motor push and no friction, a correct model keeps swinging about as high.
 
 ## The Problem
 
@@ -24,43 +25,62 @@ Each earlier lesson passes its own test, yet the arm sets the ball 2 cm off its 
 
 ## The Concept
 
-Four parts work together: IK finds the poses, a smooth path joins them, a controller follows it, and gravity feedforward holds the arm up. Without the feedforward the arm sags by about gravity's torque divided by `kp`: 6 Nm / 150 = 0.04 rad. A correct arm model, with no motor push and no friction, keeps swinging about as high every time.
+At the marker B, gravity turns the shoulder down with 6.11 Nm. Without feedforward only the controller's spring holds it, and a spring must bend to push. Its strength `kp` is 150 Nm per radian:
+
+```text
+sag at the shoulder    6.11 / 150  = 0.04 rad
+the hand is 0.5 m out  0.04 x 0.5  = 0.02 m
+allowed at B                         0.005 m
+```
+
+So the ball lands 2 cm off, though no part is broken. Feedforward adds the 6.11 Nm from the start, and the spring has nothing left to hold.
 
 ![Pick and place chain: IK, path, controller, arm](../assets/diagram-pick-place-system.png)
 
-*IK finds poses, a smooth path joins them, a controller with feedforward drives the arm.*
+*Follow the numbers. Blue: the job. Purple: what the program computes. Yellow: the arm. Green: the check.*
 
 ![Broken chain](../assets/diagram-pick-place-broken.png)
 
-*Without feedforward, gravity pulls the arm off its plan.*
+*Grey: feedforward gone. Purple: the spring sinks. Red: what goes wrong.*
 
 [![Two arms](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue, without feedforward, stops short of the marker. Green reaches it. The sag is drawn bigger.*
+*Pale ball: the marker. Blue loses its feedforward and sags. Green keeps it. The sag is drawn 6 times bigger.*
 
 ![Tip follows the plan and ends on the marker](../assets/fig-pick-place-result.png)
 
-*The tip follows the plan closely and ends exactly on the marker.*
+*With feedforward. Left: the hand's path from A (square) to B (star). Right: it lags while moving, then ends at 0 mm.*
 
 ![Without feedforward the tip sags off the plan](../assets/fig-pick-place-sag.png)
 
-*Without feedforward the check fails.*
+*Orange: without feedforward, never under the 5 mm limit (dashed) after the start. Blue: with it.*
 
 <details><summary>The math (optional)</summary>
 
-Holding the arm at B, the shoulder must carry 6.11 Nm (`gravity()`). With `kp = 150` (Nm per radian of error) and no feedforward it sinks about `6.11 / 150 = 0.04` rad. The tip, 0.5 m away, moves about 0.02 m, and `run()` reports 20.24 mm. With feedforward the tip lags the plan by up to 9 mm while moving, then settles to 0.00 mm at B. Without it the tip sits 14 to 37 mm off the plan. Sag is drawn 6 times larger in the clip. The smooth path between poses is a quintic (a curve that starts and ends at rest). The arm model is `M(q) a + C(q, v) + g(q) = tau`. Compare MuJoCo's `qfrc_bias` with `coriolis + gravity` from this lesson.
+The arm follows `M(q) a + C(q, v) + g(q) = tau`. At rest `tau = kp * error`, so `error = g(q) / kp`. The path between two poses is a quintic, a curve that starts and ends at rest.
 
 </details>
 
 ## Build It
 
-The new part is the arm itself, stepped every millisecond.
-
 ```python
+# hand at B, (0.15, 0.50) -> joint angles (0.42, 1.72) rad
+def ik(p):
+    x, y = p
+    c2 = (x * x + y * y - L[0] ** 2 - L[1] ** 2) / (2 * L[0] * L[1])
+    if abs(c2) > 1:
+        raise ValueError(f"unreachable: {p}")
+    s2 = np.sqrt(1 - c2 * c2)
+    return np.array([np.arctan2(y, x) - np.arctan2(L[1] * s2, L[0] + L[1] * c2), np.arctan2(s2, c2)])
+
+# at B -> 6.11 Nm at the shoulder, -1.06 at the elbow
+def gravity(q):
+    t2 = P["m2"] * P["lc2"] * G * np.cos(q[0] + q[1])
+    return np.array([(P["m1"] * P["lc1"] + P["m2"] * P["l1"]) * G * np.cos(q[0]) + t2, t2])
+
+# in run(), every millisecond: feedforward + spring + brake. ff 1.0 -> 0.00 mm off, ff 0.0 -> 20.24 mm
 q, v = step(q, v, ff * gravity(qd) + kp * (qd - q) + kd * (vd - v))
 ```
-
-`ik()` gives the waypoints and `ff` scales the feedforward. `run()` returns `passed` (place error under 5 mm).
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -80,6 +100,16 @@ Sources: [MuJoCo mjData reference](https://mujoco.readthedocs.io/en/stable/APIre
 
 ## Exercises
 
-1. Remove the feedforward. In `code/main.py`, add `kp=300` inside `run(...)`, then try bigger values. How big must `kp` be for the `ff=0.0` line to pass?
-2. In the code, add 0.5 kg to link 2 after the pick.
-3. Replace the smooth path with a speed-up, cruise, slow-down path.
+1. Without feedforward, `kp` 150 misses by 2 cm. How far off with 300?
+2. Which `kp` would bring 2 cm down to 5 mm?
+3. In `code/main.py` change `1e-3, 150.0` to `1e-3, 600.0`. Does the `ff=0.0` line pass now? Why is this still a poor fix?
+
+<details><summary>Answers</summary>
+
+1. Half as far: about 1 cm. `run()` gives 9.95 mm.
+2. Four times stiffer: 600.
+3. Just: 4.93 mm. But the arm still sags, and on a real arm a very stiff spring shakes.
+
+Site mission: 0.9 passes with 2.03 mm, 0.5 fails with 10.14 mm.
+
+</details>

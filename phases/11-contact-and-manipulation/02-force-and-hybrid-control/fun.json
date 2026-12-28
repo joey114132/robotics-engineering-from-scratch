@@ -1,13 +1,13 @@
 {
   "en": {
     "hook": "Pressing to a set depth to get a force is like tipping by guessing the menu price. Measure the force and the guess stops mattering.",
-    "mission": "Try a stiffer sponge and see which control still hits the target force. In the `for ke in` line of `code/main.py`, change the sponge stiffness `5e3` to `1e4`. Position mode gives 8 N now, because the sponge top sits 0.4 mm lower than the robot assumes. Guess the force the position mode gives with the new stiffness, then run `python3 phases/11-contact-and-manipulation/02-force-and-hybrid-control/code/main.py` and check that force mode still lands on 10.",
-    "clip": "Two arms press a sponge that is softer than they assumed. The blue arm goes to the depth that would give 10 N on the assumed sponge, and presses with only 1.6 N. The green arm measures the force and keeps pushing until it reads 10 N. The red arrow is the force the sponge pushes back with. Exaggerated so it is easy to see."
+    "mission": "Try a stiffer sponge and see which control still hits the target force. In `code/main.py` change `(1e3, 5e3, 2.5e4)` to `(1e3, 1e4, 2.5e4)`, so the middle sponge is twice as stiff. Position mode gives 8 N now, because the sponge top sits 0.4 mm lower than the robot assumes. Guess the force the position mode gives with the new stiffness, then run `python3 phases/11-contact-and-manipulation/02-force-and-hybrid-control/code/main.py` and check that force mode still lands on 10. Put the number back afterwards.",
+    "clip": "Two arms press a sponge that is softer than they assumed. The blue arm goes to the depth that would give 10 N on the assumed sponge, and presses with only 1.6 N. The green arm measures the force and keeps pushing until it reads 10 N. The red arrow is the force the sponge pushes back with. Exaggerated so it is easy to see. Played at half speed."
   },
   "ko": {
     "hook": "깊이를 정해서 힘을 얻는 건 메뉴 가격을 짐작해서 팁을 주는 것과 같아요. 힘을 직접 재면 짐작은 필요 없어요.",
-    "mission": "더 뻣뻣한 스펀지로 바꿔서 어느 방식이 목표 힘을 맞히는지 보세요. `code/main.py`의 `for ke in` 줄에서 스펀지 강성 `5e3`을 `1e4`로 바꾸세요. 지금 position 모드의 힘은 8 N입니다. 스펀지 윗면이 로봇의 짐작보다 0.4 mm 낮기 때문입니다. 새 강성에서 position 모드의 힘을 먼저 맞힌 뒤 `python3 phases/11-contact-and-manipulation/02-force-and-hybrid-control/code/main.py`를 실행해 force 모드가 여전히 10인지 확인하세요.",
-    "clip": "두 팔이 생각보다 부드러운 스펀지를 누릅니다. 파란 팔은 가정한 스펀지에서 10 N이 나올 깊이까지만 내려가서 실제로는 1.6 N으로 누릅니다. 초록 팔은 힘을 재면서 10 N이 될 때까지 더 누릅니다. 빨간 화살표는 스펀지가 되미는 힘입니다. 잘 보이도록 과장해서 그렸습니다."
+    "mission": "더 뻣뻣한 스펀지로 바꿔서 어느 방식이 목표 힘을 맞히는지 보세요. `code/main.py`에서 `(1e3, 5e3, 2.5e4)`를 `(1e3, 1e4, 2.5e4)`로 바꾸세요. 가운데 스펀지가 두 배 뻣뻣해집니다. 지금 position 모드의 힘은 8 N입니다. 스펀지 윗면이 로봇의 짐작보다 0.4 mm 낮기 때문입니다. 새 강성에서 position 모드의 힘을 먼저 맞힌 뒤 `python3 phases/11-contact-and-manipulation/02-force-and-hybrid-control/code/main.py`를 실행해 force 모드가 여전히 10인지 확인하세요. 나중에 숫자를 되돌리세요.",
+    "clip": "두 팔이 생각보다 부드러운 스펀지를 누릅니다. 파란 팔은 가정한 스펀지에서 10 N이 나올 깊이까지만 내려가서 실제로는 1.6 N으로 누릅니다. 초록 팔은 힘을 재면서 10 N이 될 때까지 더 누릅니다. 빨간 화살표는 스펀지가 되미는 힘입니다. 잘 보이도록 과장해서 그렸습니다. 실제보다 2배 느리게 보여 줍니다."
   },
   "toy": null,
   "three": "probe-sponge-3d"

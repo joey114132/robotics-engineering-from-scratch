@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "You write a test that only checks your controller returns a number. Why is that weak for robot code?",
-  "options": [
-   "It passes even with the wrong sign and a runaway joint",
-   "It takes too long to run after every change to code",
-   "It cannot run unless the real arm is connected"
-  ],
-  "answer": 0,
-  "explanation": "A controller with the wrong sign still returns a number, so this test passes while the joint runs away. It checks nothing about what the number does."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "A controller test needs seconds to pass. What does a FakeClock give you?",
-  "options": [
-   "A more accurate model of the motor's own physics",
-   "Test seconds that pass instantly, without waiting",
-   "A recording of a real clock from a good run"
-  ],
-  "answer": 1,
-  "explanation": "A FakeClock only moves when the test moves it, so a test can jump seconds ahead in an instant instead of waiting."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "You suspect a change flipped your controller's sign. Which test would catch it from a recorded trace?",
-  "options": [
-   "A property test on random inputs and the torque limit",
-   "A replay test comparing outputs to the recording",
-   "A unit test that only checks the output is a number"
-  ],
-  "answer": 1,
-  "explanation": "Replaying the recorded inputs through the flipped controller gives torques that differ from the recording, so the replay test fails at once."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "You write a property test for your controller. What rule does it check?",
-  "options": [
-   "The joint reaches the target for every random input",
-   "Torque is finite and within limits for any input",
-   "Torque comes out the same for every random input"
-  ],
-  "answer": 1,
-  "explanation": "A property test tries one rule on many random inputs, NaN and huge values included. Here the rule is that the torque is finite and never over the limit."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "Your MockJoint stands in for the arm in tests. Why should it refuse an over-limit command with an error?",
-  "options": [
-   "So the bad command is saved in the replay recording",
-   "So the test ends sooner and the run takes less time",
-   "So a bad command fails the test where it happens"
-  ],
-  "answer": 2,
-  "explanation": "Raising right at the over-limit command makes the test fail on that line, so the failure points at the call that sent the bad command."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "You changed your controller's gains on purpose and the replay test now fails. What next?",
-  "options": [
-   "Check the change is intended, then re-record",
-   "Widen the tolerance until the test passes",
-   "Re-record right away, without reading the diff"
-  ],
-  "answer": 0,
-  "explanation": "A replay test fails on any change in behaviour, so after an intended change you first confirm the new output is what you meant, then record it as the new trusted trace."
- }
+  {"id": 1, "stage": "pre", "question": "You write a test that only checks your controller returns a number. Why is that weak for robot code?", "options": ["It passes even with the wrong sign and a runaway joint", "It takes too long to run after every change to code", "It cannot run unless the real arm is connected"], "answer": 0, "explanation": "A controller with the wrong sign still returns a number, so this test passes while the joint runs away. It checks nothing about what the number does."},
+  {"id": 2, "stage": "check", "question": "A controller test needs seconds to pass. What does a FakeClock give you?", "options": ["A more accurate model of the motor's own physics", "Test seconds that pass instantly, without waiting", "A recording of a real clock from a good run"], "answer": 1, "explanation": "A FakeClock only moves when the test moves it, so a test can jump seconds ahead in an instant instead of waiting."},
+  {"id": 3, "stage": "check", "question": "You suspect a change flipped your controller's sign. Which test would catch it from a recorded trace?", "options": ["A property test on random inputs and the torque limit", "A replay test comparing outputs to the recording", "A unit test that only checks the output is a number"], "answer": 1, "explanation": "Replaying the recorded inputs through the flipped controller gives torques that differ from the recording, so the replay test fails at once."},
+  {"id": 4, "stage": "check", "question": "You write a property test for your controller. What rule does it check?", "options": ["The joint reaches the target for every random input", "Torque comes out the same for every random input", "Torque is finite and within limits for any input"], "answer": 2, "explanation": "A property test tries one rule on many random inputs, NaN and huge values included. Here the rule is that the torque is finite and never over the limit."},
+  {"id": 5, "stage": "post", "question": "Your MockJoint stands in for the arm in tests. Why should it refuse an over-limit command with an error?", "options": ["So the bad command is saved in the replay recording", "So the test ends sooner and the run takes less time", "So a bad command fails the test where it happens"], "answer": 2, "explanation": "Raising right at the over-limit command makes the test fail on that line, so the failure points at the call that sent the bad command."},
+  {"id": 6, "stage": "post", "question": "You changed your controller's gains on purpose and the replay test now fails. What next?", "options": ["Check the change is intended, then re-record", "Widen the tolerance until the test passes", "Re-record right away, without reading the diff"], "answer": 0, "explanation": "A replay test fails on any change in behaviour, so after an intended change you first confirm the new output is what you meant, then record it as the new trusted trace."}
 ]

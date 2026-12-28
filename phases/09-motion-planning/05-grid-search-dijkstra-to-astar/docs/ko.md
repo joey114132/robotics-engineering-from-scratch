@@ -25,60 +25,71 @@
 
 ## 개념
 
-로봇은 계획을 빠르게도 잘도 세워야 하는데 추측이 둘 사이의 균형을 정합니다.
+로버와 깃발 사이에 벽이 두 개 있습니다. 첫째 벽은 위와 아래에 틈이 있고 둘째 벽은 아래에만 틈이 있습니다. 어떤 탐색이 위쪽 틈을 지나 둘째 벽의 아래까지 왔다고 하겠습니다. 첫째 벽의 아래쪽 틈 근처에는 아직 기다리는 칸이 있습니다.
 
-두 탐색은 늘 점수가 가장 좋은 칸을 먼저 시도합니다. 그 점수가 우선순위입니다. Dijkstra는 칸에 이르는 데 든 걸음 수를 점수로 삼아서 사방으로 퍼집니다. A*는 남은 걸음의 추측을 더해서 목표 쪽으로 기웁니다.
+```text
+             쓴 걸음  추측  A*: 합  추측 x 4
+위로 온 칸   25       11    36      69
+아래쪽 틈     9       17    26      77
+```
+
+점수가 가장 낮은 칸이 다음입니다. A*는 아래쪽 틈으로 돌아가 가장 짧은 26걸음 길을 찾습니다. 추측에 4를 곱하면 먼 길을 그대로 가서 36걸음이 됩니다. Dijkstra는 이미 쓴 걸음만 봅니다.
 
 ![A*가 지금까지의 step에 추정을 더해 칸의 점수를 매기는 그림](../assets/diagram-astar-priority.png)
 
-*칸의 점수는 지금까지의 걸음 수이고 A*는 추측을 더합니다.*
-
-너무 크지 않은 추측은 가장 좋은 길을 지키면서 많은 칸을 건너뜁니다. 부풀린 추측은 목표 쪽으로 서둘러 가지만 더 먼 길을 갈 수 있습니다.
+*파랑은 이미 쓴 걸음(steps spent so far)이고 노랑은 남은 걸음의 추측(guessed steps left)입니다. 보라는 둘을 더해 가장 낮은 칸을 시도하는 것(lowest f)입니다. 초록은 그 덕에 칸을 덜 보는 것(fewer cells)입니다.*
 
 ![과대평가하지 않는 추정이 최적 경로를 지키는 그림](../assets/diagram-astar-promise.png)
 
-*부풀리지 않는 추측은 가장 좋은 길을 지킵니다.*
+*파랑과 초록은 부풀리지 않는 추측(never overestimates)이고 26걸음입니다. 빨강은 부풀린 추측(guesses too much)이고 36걸음입니다. 회색은 추측이 없는 Dijkstra입니다.*
 
 ![추정 가중치가 클수록 확장하는 칸은 줄고 경로는 길어지는 그래프](../assets/fig-astar-expansions.png)
 
-*추측이 크면 칸을 덜 확장하지만 경로가 더 깁니다.*
-
-trap 지도에서는 위쪽 틈으로 가면 더 길게 돌아야 하는데 추측을 부풀린 탐색이 그쪽을 고릅니다.
+*하늘색은 시도한 칸(cell expanded), 짙은 회색은 벽(wall), 주황은 찾은 길(path found)입니다. 오른쪽 아래에서 추측을 크게 할수록 시도하는 칸은 줄지만 어느 순간 길이 길어집니다.*
 
 [![탐사 로봇 두 대](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파란 쪽은 부풀려서 더 멀리 걷고 초록 쪽이 이깁니다.*
+*색칠된 타일은 시도한 칸입니다. 파랑은 추측에 4를 곱해서 먼저 출발하지만 더 멀리 돕니다. 초록은 A\*이고 먼저 도착합니다.*
 
 <details><summary>The math (optional)</summary>
 
-Dijkstra는 시작점에서의 비용 `g` 순으로 칸을 확장합니다.
-A*는 `f = g + w * h`를 쓰고 가중치 `w`가 추측 `h`를 키우거나 줄입니다.
-`w = 0`이 Dijkstra이고 `w = 1`이 A*이며 `w > 1`은 추측을 부풀립니다.
-상하좌우로만 움직이는 격자에서 Manhattan distance(가로 칸 수와 세로 칸 수의 합)는 과대추정하지 않으므로 A*는 Dijkstra와 같은 비용을 돌려줍니다.
-한 칸 움직이면 이 거리는 많아야 1 변하고 `g`는 1 늘어나므로 `f`가 줄지 않습니다.
-`w > 1`이면 경로 비용은 최적의 `w`배까지 커질 수 있습니다.
-trap 지도에서 `w = 1`이면 115칸을 확장하고 낮은 틈을 지나는 26걸음 길을 찾습니다.
-`w = 4`이면 위쪽 틈으로 파고들어 95칸을 확장한 뒤 깃발에 닿지만 길은 36걸음입니다(가중치가 2에서 3으로 넘어갈 때 비용이 26에서 36으로 뜁니다).
-데모의 무작위 40x40 지도에서는 같은 비용 78을 얻는 데 Dijkstra는 1202칸을, A*는 152칸을 확장합니다.
+점수는 `f = g + w h`이고 쓴 걸음에 추측의 `w`배를 더한 값입니다. `w = 0`은 Dijkstra이고 `w = 1`은 A*입니다. `h`가 실제로 남은 걸음을 넘지 않으면 가장 짧은 길을 찾습니다. `w > 1`이면 길이가 최단의 `w`배를 넘지 않습니다.
 
 </details>
 
 ## 만들기
 
 ```python
-heap = [(w * manhattan(start, goal), 0, start)]
-while heap:
-    _, _, cell = heapq.heappop(heap)
-    if cell in closed:
-        continue
-    closed.add(cell)
-    for n in neighbours(cell):
-        if g[cell] + 1 < g.get(n, 1e9):
-            g[n] = g[cell] + 1
-            heapq.heappush(heap, (g[n] + w * manhattan(n, goal), -g[n], n))
-```
+# (5, 0) to (5, 16) -> 16
+def manhattan(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
-두 탐색의 유일한 차이는 칸을 시도하는 순서입니다. Dijkstra는 지금까지 든 걸음이 적은 칸부터 시도하고 A*는 거기에 추측을 더해서 시도합니다.
+# empty 5 x 5 grid, corner to corner: 9 squares tried with w=1, all 25 with w=0
+def search(grid, start, goal, w=1.0):
+    for name, cell in (("start", start), ("goal", goal)):
+        if not (0 <= cell[0] < grid.shape[0] and 0 <= cell[1] < grid.shape[1]) or grid[cell]:
+            raise ValueError(f"{name} must be a free cell inside the grid")
+    g, parent, closed, expanded = {start: 0}, {start: None}, set(), []
+    heap = [(w * manhattan(start, goal), 0, start)]             # waiting squares, lowest score first
+    while heap:
+        _, _, cell = heapq.heappop(heap)
+        if cell in closed:
+            continue
+        closed.add(cell)
+        expanded.append(cell)
+        if cell == goal:                                        # walk back to the start
+            path = []
+            while cell is not None:
+                path.append(cell)
+                cell = parent[cell]
+            return path[::-1], expanded
+        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (cell[0] + d[0], cell[1] + d[1])
+            if 0 <= n[0] < grid.shape[0] and 0 <= n[1] < grid.shape[1] and not grid[n] and g[cell] + 1 < g.get(n, 1e9):
+                g[n], parent[n] = g[cell] + 1, cell
+                heapq.heappush(heap, (g[n] + w * manhattan(n, goal), -g[n], n))
+    return None, expanded
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -94,10 +105,20 @@ python3 phases/09-motion-planning/05-grid-search-dijkstra-to-astar/code/main.py
 
 ## 결과물
 
-`outputs/skill-grid-search-check.md`는 탐색의 추측과 가중치를 점검합니다.
+`outputs/skill-grid-search-check.md`는 탐색이 쓰는 추측과 가중치를 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 추측을 끄고 켜서 확장하는 칸 수를 비교하세요.
-2. 추측을 더 크게 하고 길이 길어지는 것을 보세요.
-3. 한 걸음으로 치는 대각선 이동을 허용하세요. Manhattan distance가 실제 비용보다 커질 수 있을까요?
+1. 어떤 칸까지 6걸음을 썼습니다. 깃발은 가로로 3칸, 세로로 2칸 떨어져 있습니다. Dijkstra, A*, 추측 x 4의 점수는 각각 얼마일까요?
+2. 대각선으로도 한 걸음에 갈 수 있게 했습니다. 깃발은 가로로 3칸, 세로로 3칸 떨어져 있습니다. Manhattan 추측은 여전히 안전할까요?
+3. `code/main.py`에서 `< 0.25`를 `< 0.0`으로 바꾸세요. 큰 지도에서 벽이 사라집니다. A*는 칸을 몇 개 시도할까요?
+
+<details><summary>정답</summary>
+
+1. 6, 6 + 5 = 11, 6 + 20 = 26입니다.
+2. 아닙니다. 추측은 6인데 대각선 3걸음이면 닿습니다. 추측이 부풀려집니다.
+3. 79개이고 길 위의 칸뿐입니다. 78걸음에 출발 칸을 더한 수입니다. Dijkstra는 1600개를 모두 시도합니다.
+
+사이트 미션: `w = 4`는 36걸음이라 놓칩니다. `w = 2`는 111칸을 보고 26걸음을 찾습니다. 하지만 운이 좋았을 뿐이고 `w`가 1 이하일 때만 안전합니다.
+
+</details>

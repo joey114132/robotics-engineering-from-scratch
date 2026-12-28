@@ -24,47 +24,69 @@ A rover that copied your driving scores well on saved demonstrations, yet on the
 
 ## The Concept
 
-A real robot always slips a little, so it must handle places its teacher never showed. One small slip puts the rover where no demonstration went. There its guess is worse, so the next slip is bigger and the error snowballs. DAgger fixes this by training on the spots the rover really reaches.
+A wheel slips once, at step 3 of a 100-step drive. How many steps go badly?
+
+```text
+the rover finds its way back:   1
+it never finds its way back:    98
+```
+
+That is the snowball. A slip puts the rover where no demonstration went. There its steering is a guess, so it strays further.
+
+DAgger teaches the way back. The learner drives, and the expert marks the right move at every spot it reached. A drive saves 120 spots:
+
+```text
+4 clean drives         4 x 120 =  480
+4 rounds of 5 drives  20 x 120 = 2400
+all spots                        2880
+```
 
 ![Drift loop](../assets/diagram-drift-loop.png)
 
-*A slip puts the rover outside the demonstrations, where its steering is worse.*
+*Follow the numbers. Yellow: the bump. Red: no example, a poor guess, a bigger error.*
 
 ![DAgger loop](../assets/diagram-dagger-loop.png)
 
-*One DAgger round: the learner drives, the expert marks the right move where it went, the learner trains again.*
+*Blue: the rover drives. Purple: the expert marks. Yellow: the marks join the data. Green: train again.*
 
 ![Drift and success](../assets/fig-cloning-drift.png)
 
-*Left: plain copying drifts further and further, DAgger stays close to the expert's path. Right: DAgger reaches expert level in about two rounds.*
+*Left: the steering error of plain copying (orange) grows, DAgger's (blue) stays low. Right: success rises with each round toward the expert's (dashed).*
 
 [![Two rovers](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The line is each rover's distance from anything it was taught. Blue's grows until the pillar, green's stays short.*
+*Amber: the gap to the nearest taught spot. Blue copied the grey lines only. Green also learned the white dots.*
 
 <details><summary>The math (optional)</summary>
 
-Noise added to the commanded velocity mimics wheel slip. With four clean demonstrations, plain cloning error rises about sevenfold over 60 steps, and after four DAgger rounds it stays near zero. Plain cloning ends 0.31 m from the nearest recorded spot when it hits the pillar. After four DAgger rounds it never exceeds 0.09 m. Goal success is 52.5% for plain cloning, 90% after two rounds and 93% after four. These average 3 data sets of 40 drives. The graph averages 6 sets of 30, so it reads about 44%, 96% and 97%. If the learner's error rate on the expert's own states is a small `e`, the extra cost of a drive can grow as `T*T*e`, because early mistakes carry the rover to places it never saw (Ross, Gordon and Bagnell).
+Each step adds `0.05 * 0.8` times a random number to the position, about 4 cm. If the learner errs with chance `e` per step on the expert's own states, the extra cost of a drive of `T` steps can grow like `T*T*e` (Ross, Gordon and Bagnell).
 
 </details>
 
 ## Build It
 
-`dagger()` with `rounds=0` is plain cloning. Each round adds spots where the expert marked the right move.
-
 ```python
-for _ in range(rounds):
-    V = np.vstack([rollout(pol, x0, rng)[:-1] for x0 in starts(rng, 5)])
-    X, A = np.vstack([X, V]), np.vstack([A, [expert(x) for x in V]])
-    pol = fit_knn(X, A)
-```
+# 4 clean drives -> 480 spots and the expert's move at each
+def collect(rng, n):
+    xs = [rollout(expert, x0, rng, noise=0.0)[:-1] for x0 in starts(rng, n)]
+    X = np.vstack(xs)
+    return X, np.array([expert(x) for x in X])
 
-The marks always come from `expert(x)`, never from the learner.
+# rounds=0 is plain copying (480 spots), rounds=4 ends with 2880 spots
+def dagger(rng, n_demos, rounds, per_round=5, labels=False):
+    X, A = collect(rng, n_demos)
+    pol = fit_knn(X, A)
+    for _ in range(rounds):
+        V = np.vstack([rollout(pol, x0, rng)[:-1] for x0 in starts(rng, per_round)])   # the learner drives
+        X, A = np.vstack([X, V]), np.vstack([A, [expert(x) for x in V]])               # the expert marks
+        pol = fit_knn(X, A)                                                            # learn again
+    return pol, ((X, A) if labels else X)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/02-behaviour-cloning-pitfalls -q
-python3 phases/13-learning-for-robots/02-behaviour-cloning-pitfalls/code/figure.py
+python3 phases/13-learning-for-robots/02-behaviour-cloning-pitfalls/code/main.py
 ```
 
 ## Use It
@@ -79,6 +101,16 @@ Sources: Ross, Gordon and Bagnell, arXiv:1011.0686, opened 2026-11-09.
 
 ## Exercises
 
-1. Plot the learner's distance to the nearest demonstration spot and see when it grows.
-2. Halve the noise. How many rounds do you still need?
-3. Lower `per_round`, the new drives added each round.
+1. A slip at step 40 of 120, and no way back. How many bad steps?
+2. 480 spots are saved, and a drive adds 120. How many after 2 rounds of 5 drives?
+3. In `code/main.py` change `per_round=5` to `per_round=1`, one new drive per round. Guess the success after 4 rounds, then run it.
+
+<details><summary>Answers</summary>
+
+1. Steps 40 to 120: 81.
+2. 480 + 10 x 120 = 1680.
+3. 0.87 instead of 0.93. Even 4 marked drives help a lot: plain copying has 0.53.
+
+Site mission: one round lifts success from 0.53 to 0.86. Six rounds reach 0.94, so the first one does most of the work.
+
+</details>

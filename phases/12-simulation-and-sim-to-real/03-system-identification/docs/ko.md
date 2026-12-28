@@ -25,48 +25,67 @@
 
 ## 개념
 
-시뮬레이터를 믿으려면 실제 숫자가 필요합니다. 컴퓨터가 시뮬레이션 팔이 기록과 맞아떨어지게 하는 숨은 수치를 찾습니다.
-하지만 팔이 일정한 속도로만 움직였다면 마찰과 저항이 똑같아 보여서 컴퓨터가 둘을 나눌 수 없습니다. 속도가 올라갔다 내려가면 나눌 수 있습니다. noise가 달라지면 느린 기록의 답은 매번 다르게 틀립니다.
+팔이 0.28 rad/s로 일정하게 돕니다. 모터는 0.056 Nm로 밀어서 이 속도를 지킵니다. 미는 힘은 속도에 따라 커지는 저항과 늘 같은 마찰을 이겨야 합니다. 아주 다른 두 답이 모두 맞습니다.
 
-![녹화한 실행에서 모터 parameter를 맞추는 과정](../assets/diagram-id-pipeline.png)
+```text
+저항 x 0.28 + 마찰 = 미는 힘
+ 0.02  x 0.28 + 0.05  = 0.056    진짜
+-0.345 x 0.28 + 0.153 = 0.056    이것도 맞음!
+```
 
-*기록을 넣으면 숨은 수치가 나옵니다.*
+이제 팔을 3 rad/s로도 돌려 봅니다.
+
+```text
+ 0.02  x 3 + 0.05  =  0.11
+-0.345 x 3 + 0.153 = -0.88    있을 수 없음
+```
+
+속도가 하나 더 있으면 답이 갈립니다. 그래서 다양한 움직임을 기록하고 least squares로 기록 전체에 맞는 숫자를 찾습니다.
 
 ![느리고 일정한 실행으로는 마찰과 항력을 나눌 수 없는 그림](../assets/diagram-collinear.png)
 
-*일정한 속도에서는 마찰과 저항이 둘 다 일정해서 둘의 합만 보입니다.*
-
-![다양한 움직임은 잘 맞고 느린 실행 하나는 추정이 틀리는 그래프](../assets/fig-id-fit.png)
-
-*왼쪽은 모델이 다양한 기록을 따라가는 모습입니다. 가운데는 느리고 일정한 실행 하나가 저항을 크게 틀리게 구하는 모습입니다. 오른쪽은 excitation(다양한 움직임)이 클수록 더 잘 맞는 모습입니다.*
+*노랑과 빨강은 느린 속도 하나(Slow run)이고 합만 알 수 있습니다(Only the sum is known). 초록은 속도가 바뀌는 기록(Rich run)이고 저항과 마찰이 갈라집니다(separate).*
 
 [![두 기록](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*속도가 일정한 기록(파랑)은 틀린 저항을 구하고 속도가 달라지는 기록(초록)은 맞는 저항을 구합니다.*
+*파랑은 일정하게 도는 기록입니다. 초록은 빨라지고 느려지고 되돌아가는 다양한 기록입니다.*
+
+![녹화한 실행에서 모터 parameter를 맞추는 과정](../assets/diagram-id-pipeline.png)
+
+*번호를 따라가세요. 노랑은 기록(Record the arm)이고 보라는 짧은 구간으로 나누어 더하는 것(Integrate over short windows)입니다. 파랑은 least squares이고 초록은 모터 지연을 하나씩 넣어 보고 가장 잘 맞는 것을 고르는 것(keep the best fit)입니다.*
+
+![다양한 움직임은 잘 맞고 느린 실행 하나는 추정이 틀리는 그래프](../assets/fig-id-fit.png)
+
+*왼쪽에서 파란 모델(fitted model)이 회색 기록(data)을 따라갑니다. 가운데의 주황은 느린 기록(one slow run)이고 저항 b가 진짜의 -17배로 나옵니다. 오른쪽에서 움직임이 다양할수록(excitation) 저항 b(주황), 마찰 c(파랑), inertia J(회색)의 오차가 줄어듭니다.*
 
 <details><summary>The math (optional)</summary>
 
-저항 `b`는 viscous damping, 마찰 `c`는 Coulomb friction이라고도 부릅니다.
-짧은 구간에서 모터 토크에서 중력, 저항, 마찰을 뺀 값을 모두 더하면 `J`에 속도 변화를 곱한 값과 같습니다. 그래서 미지수는 `1/J`, `b/J`, `c/J`뿐입니다. 모터 지연 `Tm`은 격자로 훑습니다.
-느린 실행은 0.28 rad/s에 머물고 저항 `b = 0.02`와 마찰 `c = 0.05`가 미는 힘은 합쳐서 0.0556입니다.
-fit은 `b = -0.345`와 `c = 0.153`을 돌려주는데 이 값도 합이 0.056이라서 데이터로는 어느 쪽인지 고를 수 없습니다. `b`는 참값의 -17배가 됩니다.
-다양한 실행에서는 속도가 3.35 rad/s까지 올라가고 fit이 `b = 0.0206`을 돌려줍니다. excitation을 키우면 `J`의 오차는 0.1% 아래, `c`의 오차는 약 2%까지 내려가지만 `b`는 8% 근처에 남습니다.
-condition number(파라미터가 얼마나 뭉개지는지 나타내는 값)는 위 fit에 쓴 noise(seed 1)가 있으면 다양한 실행이 약 4, 느린 실행이 약 361입니다. noise가 없으면 느린 실행은 약 2400입니다.
+짧은 구간에서 모터의 힘에서 중력, 저항, 마찰을 빼고 더하면 `J` 곱하기 속도 변화와 같습니다. 이 식은 `1/J`, `b/J`, `c/J`에 대해 일차식입니다. 지연 `Tm`만 하나씩 넣어 봅니다. Condition number는 답이 얼마나 흐릿한지 말해 줍니다. 느린 기록은 361이고 다양한 기록은 4입니다.
 
 </details>
 
 ## 만들기
 
-모터 지연을 하나 짐작할 때마다 기록된 명령을 모터가 실제로 할 동작으로 바꾸고 나머지 수치는 least squares로 찾습니다. 가장 잘 맞는 것이 이깁니다.
-
 ```python
-for Tm in grid:
-    X, y = design(d, Tm)
-    th = np.linalg.lstsq(X, y, rcond=None)[0]
-    fits.append((float(np.sum((y - X @ th) ** 2)), Tm, th, np.linalg.cond(X / np.linalg.norm(X, axis=0))))
-```
+# adds the pushes up over short windows: speed change = motor part - drag part - rub part
+def design(d, Tm, n=25):
+    t, u, q, w = d.T
+    dt = t[1] - t[0]
+    cum = lambda y: np.concatenate([[0.0], np.cumsum(0.5 * (y[1:] + y[:-1]) * dt)])
+    ig, iw, isg = cum(lag(u, dt, Tm) - K * np.sin(q)), cum(w), cum(np.tanh(w / EPS))
+    i = np.arange(0, len(t) - n, n)
+    return np.stack([ig[i + n] - ig[i], -(iw[i + n] - iw[i]), -(isg[i + n] - isg[i])], 1), w[i + n] - w[i]
 
-다양한 기록은 또렷한 결과를 주고 느리고 일정한 기록은 흐릿한 결과를 줍니다.
+# varied recording -> J 0.05, b 0.0206, c 0.0514, Tm 0.03 (true: 0.05, 0.02, 0.05, 0.03)
+def fit(d, grid=np.linspace(0, 0.1, 51)):
+    fits = []
+    for Tm in grid:                                         # try every motor lag
+        X, y = design(d, Tm)
+        th = np.linalg.lstsq(X, y, rcond=None)[0]           # least squares finds the other three
+        fits.append((float(np.sum((y - X @ th) ** 2)), Tm, th, np.linalg.cond(X / np.linalg.norm(X, axis=0))))
+    res, Tm, th, cond = min(fits, key=lambda z: z[0])       # keep the best match
+    return dict(J=1 / th[0], b=th[1] / th[0], c=th[2] / th[0], Tm=Tm), cond, res
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -82,10 +101,20 @@ SciPy의 `scipy.optimize.least_squares`는 네 수치를 한꺼번에 맞출 수
 
 ## 결과물
 
-`outputs/skill-excitation-check.md`는 fit하기 전에 기록이 충분한지 점검합니다.
+`outputs/skill-excitation-check.md`는 숫자를 맞추기 전에 기록이 충분히 다양한지 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 잡음을 더 키우세요. `record(...)` 호출의 `0.01`을 `0.3`으로 바꾸세요. `J`와 `b` 중 무엇이 먼저 틀어지나요?
-2. 중력도 미지수로 두고 수치를 하나 더 맞춰 보세요.
-3. `experiment(a, T=2.0)`, 그다음 `T=1.0`으로 기록을 줄이고 `b`를 보세요.
+1. 1 rad/s에서 미는 힘이 0.07이고 2 rad/s에서 0.09입니다. 저항과 마찰은 얼마일까요?
+2. 1 rad/s에서 0.07이라는 것만 압니다. 맞는 짝을 두 개 말해 보세요.
+3. `code/main.py`에서 `0.01, 1e-4, 1)`을 `0.3, 1e-4, 1)`로 바꾸세요. 속도 센서의 잡음이 훨씬 커집니다. 다양한 기록(`a=1.0`)에서 `J`와 `b` 가운데 무엇이 먼저 틀릴까요?
+
+<details><summary>정답</summary>
+
+1. 1 rad/s 빨라질 때 0.02가 늘어나므로 저항은 0.02입니다. 마찰은 0.07 - 0.02 = 0.05입니다.
+2. 예를 들면 0.02와 0.05, 또는 0.07과 0입니다.
+3. `b`입니다. 0.02가 아니라 -0.0353이 나옵니다. `J`는 0.05에 가까운 0.0526입니다.
+
+사이트 미션: `a=1.0`이 0.0206을 찾습니다. `a=0.0`은 -0.3449라고 합니다. `cond` 값 4와 361이 이것을 미리 알려 줍니다.
+
+</details>

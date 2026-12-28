@@ -25,51 +25,79 @@ Picture two fingers pinching a box. Slide one finger up and the box twists out, 
 
 ## The Concept
 
-Fingertips hold if some mix of their pushes cancels any outside push or twist. That is force closure.
+Two fingers squeeze a box 2 wide with 10 N each. The right finger sits 0.4 higher, so the squeeze twists the box. Friction (0.3) twists back:
 
-Wrap every push-and-twist the fingers can make (the convex hull). If the point for "no net push or twist" is inside, the grip holds.
+```text
+twist from the squeeze:  10 x 0.4 = 4
+friction, each finger:   0.3 x 10 = 3 N
+its twist, 1 from the middle, two fingers:
+                         2 x 3 x 1 = 6
+4 is less than 6: it holds
+```
 
-The box is 2 wide. At friction 0.3 it holds while the raised finger is at most 0.6 (friction times width) above the other.
-
-![From fingertip contacts to a closure test, step by step](../assets/diagram-closure-pipeline.png)
-
-*Contacts add pushes. They hold if they cancel any outside push or twist.*
+At 0.8 higher the twist is 8, more than 6, and the box turns. Squeezing harder does not help: with 20 N it is 16 against 12.
 
 [![Rising jaw](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The box holds until the raised finger is too high, then it turns.*
+*Blue: the gripper. Red: the twist on the box. The pale amber mark is the limit, 0.6; past it the box turns.*
 
-Two opposite contacts without friction cannot resist a twist. The margin, epsilon, is how far inside that point sits. A tiny epsilon means a fragile grip.
+For any grip, the program wraps all pushes and twists the fingers can make. If zero lies inside, they can cancel any load.
+
+![From fingertip contacts to a closure test, step by step](../assets/diagram-closure-pipeline.png)
+
+*Blue: the fingertip. Yellow: its extreme pushes. Purple: with their twists. Grey: the wrapping. Red: is zero inside? Green: it holds.*
 
 ![Without friction two fingertips cannot resist a twist](../assets/diagram-friction-needed.png)
 
-*Without friction, a twist goes unresisted.*
+*Red: no friction, a twist wins. Green: friction holds push and twist.*
 
 ![Gallery of grips; blue ones hold, orange ones do not](../assets/fig-grasp-gallery.png)
 
-*Each panel is one grip. Blue holds; orange does not.*
+*Blue grips hold, orange ones do not. Wedges: the allowed pushes.*
 
 ![Grasp quality falls to zero as jaw offset grows](../assets/fig-epsilon-vs-offset.png)
 
-*As the finger rises, epsilon shrinks to zero.*
+*Orange, blue, grey: friction 0.2, 0.4, 0.6. The margin, epsilon, reaches zero at the dotted lines.*
 
 <details><summary>The math (optional)</summary>
 
-A wrench packs a push and a twist into three numbers `(fx, fy, torque)`. The code uses `torque / rho` with `rho` = 1 length unit, and each cone edge carries a unit normal force, so epsilon depends on these scales. A fingertip can push with any force inside its friction cone, so the cone's two edge wrenches are its extremes. The grasp closes when the origin (no net push or twist) lies strictly inside the convex hull of all edge wrenches; epsilon is the origin's smallest distance to the hull's surface. Example: a box of width 2, `mu = 0.3`, right finger `offset` above the left. The contacts balance only while `offset / 2 <= mu`, so `offset <= 0.6`; for `mu = 0.4` that is 0.8. Offset 0.4 gives epsilon 0.07, and 0.8 gives 0. Epsilon reaches zero at offset = 2 mu.
+For a box of width `w` the grip holds while `offset < mu w`, here 0.3 x 2 = 0.6. Epsilon is the distance from zero to the nearest face of the convex hull, with each push scaled to 1.
 
 </details>
 
 ## Build It
 
-Epsilon is the smallest distance from the "no net push or twist" point to the hull's edge, or zero if outside.
-
 ```python
-n = np.cross(W[j] - W[i], W[k] - W[i]); n /= np.linalg.norm(n)
-side = W @ n - n @ W[i]
-if np.all(side <= tol): h.append(n @ W[i])
+# finger at (1, 0.4) pushing left, mu 0.3 -> its two extreme pushes: (-1, 0.3, 0.7) and (-1, -0.3, 0.1)
+def contact_wrenches(points, normals, mu, rho=1.0):
+    W = []
+    for p, n in zip(np.asarray(points, float), np.asarray(normals, float)):
+        n = n / np.linalg.norm(n)
+        t = np.array([-n[1], n[0]])
+        for s in (-1, 1):
+            f = n + s * mu * t                                      # push in, plus friction one way or the other
+            W.append([f[0], f[1], (p[0] * f[1] - p[1] * f[0]) / rho])  # left-right, up-down, twist
+    return np.array(W)
+
+# right finger 0.4 higher -> 0.067, 0.8 higher -> 0
+def epsilon(W, tol=1e-9):
+    W = np.asarray(W, float)
+    if np.linalg.matrix_rank(W - W[0]) < 3:          # flat wrapping: nothing inside
+        return 0.0
+    h = []
+    for i, j, k in itertools.combinations(range(len(W)), 3):
+        n = np.cross(W[j] - W[i], W[k] - W[i])       # a plane through three of the points
+        if np.linalg.norm(n) < tol:
+            continue
+        n = n / np.linalg.norm(n)
+        d = n @ W[i]
+        side = W @ n - d
+        if np.all(side <= tol):                      # all points on one side: it is a face of the wrapping
+            h.append(d)
+        elif np.all(side >= -tol):
+            h.append(-d)
+    return float(max(min(h), 0.0)) if h else 0.0     # distance from zero to the nearest face
 ```
-
-
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -89,9 +117,16 @@ Sources: Lynch and Park, *Modern Robotics*, 2017, Sec. 12.2.3 (opened 2026-11-09
 
 ## Exercises
 
-1. Raise the finger (add `0.55`, `0.6` to the offsets); find where the box turns.
-2. Third finger: replace the `W =` line. Holds?
-   ```python
-   W = contact_wrenches([[-1, 0], [1, 0.8], [-1, 0.8]], [[1, 0], [-1, 0], [1, 0]], mu)
-   ```
-3. Try several three-finger placements on the box's edge; keep the one with the biggest epsilon.
+1. The friction is 0.5 and the finger sits 0.9 higher. Does the box, 2 wide, hold?
+2. A box 4 wide has friction 0.3. How much higher may one finger sit?
+3. In `code/main.py` change `(0.0, 0.4, 0.8)` to `(0.5, 0.6, 0.7)`. Which grips hold?
+
+<details><summary>Answers</summary>
+
+1. Yes. The limit is 0.5 x 2 = 1.0.
+2. Less than 0.3 x 4 = 1.2. A wider box gives friction a longer lever.
+3. Only 0.5, with epsilon 0.033. At 0.6 it is exactly 0.
+
+Site mission: all three. The limit is now 1.2, and the margins are 0.39, 0.25 and 0.12.
+
+</details>

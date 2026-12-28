@@ -26,49 +26,70 @@ Picture a delivery robot following a path with a sharp corner. Aiming at a point
 
 ## The Concept
 
-A robot must neither wobble nor clip corners, and one distance decides both.
+Two cars start 0.6 m left of a line and face along it. Each steers along a circle to its aim point. How sharp that circle is:
 
-It aims at the first path point at least `Ld` away in a straight line, else the last point, and steers along the curve, a piece of a circle, that ends there.
+```text
+2 x (side distance) / (distance)^2
+
+aim 0.6 m away:  2 x 0.6 / 0.6^2 = 3.3
+                 radius: 1 / 3.3  = 0.3 m
+aim 1.5 m away:  2 x 0.6 / 1.5^2 = 0.53
+                 radius: 1 / 0.53 = 1.9 m
+```
+
+The near aim turns six times harder.
 
 ![One pure pursuit step: aim ahead, then steer](../assets/diagram-pp-step.png)
 
-*Aim ahead, steer along the circle.*
-
-Aim close and every small drift causes a hard turn, so a robot with slow wheels wobbles. Aim far and the target lies beyond the corner, so the robot cuts it.
+*Blue: the aim point. Purple: the sum above. Green: the turn. Yellow: the car drives.*
 
 [![Two cars steering from beside the path with different lookaheads](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue aims close and turns hard, swinging across the line. Green aims far and turns gently.*
+*Blue: lookahead 0.4 m, swings across the line. Green: 1.5 m, joins it gently. Amber: the aim points.*
+
+The wheels answer late, so a hard turn goes too far:
+
+```text
+lookahead  line crossings  corner missed by
+0.4 m      10              0.17 m
+1.5 m      1               0.41 m
+4.0 m      0               1.37 m
+```
 
 ![Short lookahead wobbles, long lookahead cuts corners](../assets/diagram-pp-tradeoff.png)
 
-*A short lookahead steers hard. A long one cuts corners.*
+*Grey: the one setting. Red: too short or too long. Yellow: what goes wrong.*
 
 ![Paths for three lookahead distances, whole path and corner zoom](../assets/fig-lookahead-paths.png)
 
-*Three lookaheads: the short one wobbles, the long ones cut the corner.*
+*Blue: 0.4 m. Green: 1.5 m. Red: 4.0 m. Dashed: the path.*
 
 <details><summary>The math (optional)</summary>
 
-In the robot's frame the target is `d` away and `y` to the left, so the circle through it has curvature `k = 2 y / d^2`; a bigger `|k|` is a tighter turn. The turn rate is `w = v k` for speed `v`, reached gradually (assumed: two thirds of the gap closes every 0.4 s). Starting 0.6 m left of the path, `Ld = 0.4 m` gives `d = 0.6` and `k = -3.3`; `Ld = 1.5 m` gives `d = 1.5` and `k = -0.53`. Blue (`Ld = 0.4`) crosses the line after 1.0 s, green (`Ld = 1.5`) after 2.8 s. `Ld = 0.4 m` crosses the line 10 times but hugs the corner (0.17 m); 1.5 m misses it by 0.41 m, 4 m by 1.37 m. Without lag the short lookahead does not wobble (tested).
+With `y` to the left and `d` the distance, the circle touching the heading and meeting the target has curvature `k = 2 y / d^2`. Here `y = -0.6`, so `k` is negative: a right turn. The turn rate is `w = v k`, reached with a lag: two thirds of the gap closes every 0.4 s.
 
 </details>
 
 ## Build It
 
 ```python
+# car at (0, 0.6), path along the x axis, ld 1.5 -> the point (1.38, 0)
+def lookahead_point(path, pos, ld):
+    i = np.linalg.norm(path - pos, axis=1).argmin()                         # nearest path point
+    far = np.nonzero(np.linalg.norm(path[i:] - pos, axis=1) >= ld)[0]
+    return path[i + far[0]] if len(far) else path[-1]                       # none left: the end
+
+# car at (0, 0.6) facing along x, target (0, 0) -> -3.33, a hard right turn
 def curvature(pose, target):
     dx, dy = target - pose[:2]
-    y = -np.sin(pose[2]) * dx + np.cos(pose[2]) * dy
+    y = -np.sin(pose[2]) * dx + np.cos(pose[2]) * dy                        # how far to the left
     return 2 * y / (dx * dx + dy * dy)
 
-def lookahead_point(path, pos, ld):
-    i = np.linalg.norm(path - pos, axis=1).argmin()
-    far = np.nonzero(np.linalg.norm(path[i:] - pos, axis=1) >= ld)[0]
-    return path[i + far[0]] if len(far) else path[-1]
+# scores +1, -1, -1, +1 -> 2 crossings
+def sign_changes(x, dead=0.02):
+    s = np.sign(x[np.abs(x) > dead])
+    return int((s[1:] != s[:-1]).sum())
 ```
-
-`follow()` runs the loop. `sign_changes()` counts line crossings.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -78,7 +99,7 @@ python3 phases/08-mobile-robots/04-path-following-pure-pursuit/code/main.py
 
 ## Use It
 
-Nav2, a robot-navigation package, has a pure pursuit steering rule that aims at a point ahead on the path. Its README says the right distance depends on robot size and speed.
+Nav2, a robot-navigation package, has a pure pursuit controller. Its README says the right distance depends on robot size and speed.
 
 Sources: Nav2 `nav2_regulated_pure_pursuit_controller` README, github.com/ros-navigation/navigation2, opened 2026-11-09.
 
@@ -88,6 +109,16 @@ Sources: Nav2 `nav2_regulated_pure_pursuit_controller` README, github.com/ros-na
 
 ## Exercises
 
-1. Make the lookahead longer and shorter; watch the wobble and the corner.
-2. Replace the sharp corner with a gentle curve and see how much less the robot cuts across.
-3. Slow the wheels down and see what the short lookahead does.
+1. The aim point is 2 m away and 0.5 m to the left. It steers with sharpness 2 x side / distance^2. What is the radius of the circle?
+2. The side distance stays, the aim point comes twice as close. How much harder is the turn?
+3. In `code/main.py` change `tau=0.4` to `tau=0.1`, so the wheels answer faster. How often does the 0.4 m car cross the line?
+
+<details><summary>Answers</summary>
+
+1. 2 x 0.5 / 2^2 = 0.25, so 1 / 0.25 = 4 m.
+2. Four times, because the distance is squared.
+3. Once instead of 10 times. The delay causes the wobble.
+
+Site mission: 0.79 m, between 0.41 and 1.37 m.
+
+</details>

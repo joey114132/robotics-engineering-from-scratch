@@ -25,53 +25,76 @@
 
 ## 개념
 
-실제 팔은 모터가 갑자기 미는 힘에 마모되고 흔들리므로 계획은 미는 힘을 서서히 키워야 합니다.
+관절이 2 s 동안 1 rad를 돌아야 합니다. 가장 간단한 계획은 0.5 s 동안 빨라지고 일정하게 가다가 0.5 s 동안 느려집니다.
 
-같은 이동을 하는 세 계획을 견줍니다. trapezoid(속도를 올린 뒤 일정하게 달리다가 줄이는 방식)와 cubic과 quintic입니다. 앞의 둘은 양 끝에서 가속도가 갑자기 뜁니다. trapezoid는 일정한 속도로 달리기 시작할 때와 끝낼 때도 뜁니다. quintic은 서서히 시작하고 서서히 끝납니다.
+```text
+일정한 속도:  1 / (2 - 0.5) = 0.6667 rad/s
+가속도:       0.6667 / 0.5  = 1.333 rad/s^2
+```
+
+출발하기 전에는 가속도가 0이었습니다. 프로그램이 한 번 계산하는 0.002 s 뒤에는 1.33입니다. 이렇게 뛰는 것이 덜컥하는 충격입니다.
+
+```text
+trapezoid의 jerk:  1.333 / 0.002 = 667
+quintic의 jerk:    60 x 1 / 2^3 = 7.5
+```
+
+Quintic은 가속도를 천천히 키웁니다.
 
 ![한 번의 팔 움직임을 cubic, quintic, trapezoid로 계획한 세 가지](../assets/diagram-profile-choice.png)
 
-*같은 이동을 하는 세 계획입니다.*
+*파랑은 세 가지 계획입니다. 빨강은 가속도가 뛰는 것(jumps at the ends, steps four times)이고 초록은 가속도가 0에서 시작해 0으로 끝나는 것(starts and ends at 0)입니다.*
 
 ![정지에서 정지까지 cubic, quintic, trapezoid 프로파일 비교](../assets/fig-profiles.png)
 
-*시작과 끝의 가속도가 0인 것은 quintic뿐입니다.*
-
-![jerk의 연쇄](../assets/diagram-jerk-chain.png)
-
-*가속도가 뛰면 모터에는 강한 충격으로 전해집니다.*
-
-![샘플 주기에 따른 세 프로파일의 최대 jerk](../assets/fig-jerk-vs-dt.png)
-
-*계획을 더 자주 검사하면 갑자기 뛰는 계획이 더 나빠 보입니다.*
+*주황은 cubic, 초록은 quintic, 회색 점선은 trapezoid입니다. 왼쪽부터 위치(position), 속도(velocity), 가속도(acceleration)입니다. 가속도가 0에서 시작하는 것은 초록뿐입니다.*
 
 [![팔 두 개](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파랑은 켜졌다 꺼지고 초록은 서서히 시작합니다.*
+*빨간 화살표는 가속도입니다. 파란 팔은 trapezoid라서 화살표가 갑자기 나타나고 사라집니다. 초록 팔은 quintic이라서 서서히 자라고 줄어듭니다.*
+
+![jerk의 연쇄](../assets/diagram-jerk-chain.png)
+
+*빨강과 노랑은 cubic의 가속도가 뛰어서(steps) 모터 힘이 뛰고 팔이 덜컥하는(Arm knocks) 과정입니다. 초록은 뛰지 않는 quintic입니다.*
+
+![샘플 주기에 따른 세 프로파일의 최대 jerk](../assets/fig-jerk-vs-dt.png)
+
+*가로축은 계산 간격(sample period)입니다. 간격이 짧은 왼쪽으로 갈수록 뛰는 계획의 jerk가 커집니다. 초록 quintic은 그대로입니다.*
 
 <details><summary>The math (optional)</summary>
 
-quintic은 5차 다항식입니다. 조건 하나가 다항식의 숫자 하나를 정합니다.
-양 끝의 위치와 속도가 네 조건이므로 cubic이고 양 끝의 가속도까지 넣으면 여섯 조건이므로 quintic입니다.
-`s = t/T`, `d = qf - q0`로 두면 quintic은 `q0 + d(10 s^3 - 15 s^4 + 6 s^5)`입니다.
-jerk는 가속도가 바뀌는 빠르기입니다.
-샘플 주기를 절반으로 줄이면 cubic과 trapezoid의 jerk는 두 배가 되지만 quintic은 `60 d / T^3`으로 변하지 않습니다.
-2초 동안 1 rad을 움직이고 0.002초마다 샘플링한다고 해 봅니다.
-이때 trapezoid는 0.5초 동안 1.33 rad/s²로 가속하므로 가속도 계단이 네 번 생기고 계단 하나의 jerk는 667입니다.
-quintic의 jerk 최댓값은 7.5입니다.
-이동 시간을 두 배로 늘리면 quintic의 최대 가속도는 4분의 1이 됩니다.
+`s = t / T`이고 거리가 `d`일 때 quintic은 `q0 + d (10 s^3 - 15 s^4 + 6 s^5)`입니다. 숫자 여섯 개로 양 끝의 위치, 속도, 가속도를 정합니다. Cubic은 숫자가 네 개뿐이라 가속도를 정하지 못합니다. Quintic의 최대 jerk는 `60 d / T^3`입니다.
 
 </details>
 
 ## 만들기
 
 ```python
+# 0 to 1 rad in 2 s -> 0, 0, 0, 1.25, -0.9375, 0.1875
 def quintic(q0, qf, T):
     d = qf - q0
-    return np.array([q0, 0.0, 0.0, 10*d/T**3, -15*d/T**4, 6*d/T**5])
-```
+    return np.array([q0, 0.0, 0.0, 10 * d / T**3, -15 * d / T**4, 6 * d / T**5])
 
-`poly`는 위치, 속도, 가속도를 계산하고 `trapezoid`는 속도를 올린 뒤 일정하게 달리다가 줄입니다. `peak_jerk`는 이동 전후에 관절이 정지해 있다고 봅니다.
+# trapezoid(0, 1, 2, 0.5)(0.25) -> position 0.04, speed 0.33, acceleration 1.33
+def trapezoid(q0, qf, T, ta):
+    d = qf - q0
+    vm = d / (T - ta)       # cruising speed
+    a = vm / ta             # acceleration while speeding up
+
+    def f(t):
+        t = np.asarray(t, float)
+        up, down = t < ta, t > T - ta
+        acc = np.where(up, a, np.where(down, -a, 0.0))
+        vel = np.where(up, a * t, np.where(down, a * (T - t), vm))
+        pos = np.where(up, q0 + 0.5 * a * t**2, np.where(down, qf - 0.5 * a * (T - t) ** 2, q0 + vm * (t - ta / 2)))
+        return pos, vel, acc
+
+    return f
+
+# a cubic starts at once with 1.5: checked every 0.002 s -> 750
+def peak_jerk(acc, dt):
+    return float(np.abs(np.diff(np.concatenate([[0.0], acc, [0.0]]))).max() / dt)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -87,10 +110,20 @@ Python 수학 라이브러리인 SciPy는 같은 quintic을 만들 수 있고 �
 
 ## 결과물
 
-`outputs/skill-trajectory-profile-check.md`는 프로파일이 관절에 닿기 전에 경계 조건과 jerk를 확인합니다.
+`outputs/skill-trajectory-profile-check.md`는 관절에 보내기 전에 계획의 양 끝 조건과 jerk를 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 이동 시간을 두 배로 늘리고 가속도의 최댓값이 어떻게 바뀌는지 보세요.
-2. 샘플 주기를 줄이고 갑자기 뛰는 계획이 나빠지는 것을 보세요.
-3. 이동을 더 크게 하고 가속도의 최댓값이 어떻게 바뀌는지 보세요.
+1. Trapezoid가 같은 시간에 2 rad를 돕니다. 일정한 속도와 가속도는 얼마일까요?
+2. 프로그램이 두 배 자주, 0.001 s마다 계산합니다. trapezoid와 quintic의 jerk는 얼마일까요?
+3. `code/main.py`에서 `T, dt = 2.0, 0.002`를 `T, dt = 4.0, 0.002`로 바꾸세요. Quintic의 최대 가속도는 어떻게 될까요?
+
+<details><summary>정답</summary>
+
+1. 1.33 rad/s와 2.67 rad/s^2이고 둘 다 두 배입니다.
+2. Trapezoid는 1.333 / 0.001 = 1333으로 두 배입니다. Quintic은 뛰는 곳이 없어서 그대로 7.5입니다.
+3. 1.44에서 0.36으로 줄어 4분의 1이 됩니다. 시간이 두 배이면 가속도는 4분의 1입니다.
+
+사이트 미션: 59.6이고 여덟 배쯤입니다. 시간을 세제곱하기 때문이고 2^3 = 8입니다.
+
+</details>

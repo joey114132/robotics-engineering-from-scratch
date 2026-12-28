@@ -24,67 +24,85 @@ controller는 고장 나지 않았어요. 잘못된 값을 그대로 따랐을 �
 
 ## 개념
 
-로봇 팔은 사람과 자신을 다치게 할 수 있으므로 무엇을 지킬지 정하기 전에 어떻게 고장 나는지 알아야 합니다. 단순한 controller를 다섯 가지로 망가뜨립니다.
-반대로 향하는 힘(wrong sign), 얼어붙은 센서, 잠깐 사라지는 측정값(dropout), 지연, 약한 모터입니다.
-각각에서 팔이 얼마나 나쁘게 끝나는지와 값싼 검사가 얼마나 일찍 경고할 수 있었는지 봅니다.
+controller는 규칙 하나로 힘을 정합니다. 목표까지 남은 거리의 40배에서 속도의 4배를 뺍니다. 목표는 1 rad입니다. 0.3초에 센서가 각도 0.795, 속도 3.71에서 얼어붙습니다.
+
+```text
+당기는 힘   40 x (1 - 0.795) =  8.2
+브레이크     4 x 3.71        = 14.8
+미는 힘      8.2 - 14.8      = -6.6 Nm
+```
+
+팔은 곧 느려지지만 센서 값은 그대로입니다. 그래서 힘이 -6.6에 머물고 팔을 뒤로 밀어 hard stop에 부딪히게 합니다.
+
+로봇 팔은 사람과 자기 자신을 다치게 할 수 있습니다. 그러니 무엇을 막을지 정하기 전에 어떻게 고장 나는지 알아야 합니다. 이 팔을 다섯 가지로 망가뜨리고 값싼 검사가 경보를 내는 시각을 잽니다.
+
+```text
+결함          망가지는 것            stop에 닿음  경보     끝 오차
+부호 틀림     미는 힘이 거꾸로       0.46초       0.21초   3.00 rad
+센서 얼음     센서 값이 멈춤         1.30초       0.35초   3.00 rad
+값 끊김       센서 값이 잠깐 사라짐  0.51초       0.30초   0.00 rad
+지연          센서 값이 늦게 옴      안 닿음      0.30초   0.45 rad
+약한 모터     미는 힘이 작게 잘림    안 닿음      2.00초   0.19 rad
+```
 
 ![결함 위치](../assets/diagram-fault-points.png)
 
-*결함은 나가는 힘에도 돌아오는 측정값에도 생길 수 있습니다.*
+*빨강은 결함이 들어오는 곳입니다. 부호 틀림(Wrong sign), 모터 한계(Saturation), 잘못된 값(Bad reading)이 있습니다. 보라는 controller, 회색은 모터(Motor)와 센서(Sensor), 노랑은 관절(Joint)입니다.*
 
 [![부호가 틀린 팔이 목표 반대쪽으로 달려가는 모습](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파란 팔은 반대쪽으로 달려가고 경고 램프는 stop에 닿기 전에 켜집니다. 초록 팔은 목표에 자리를 잡습니다.*
+*호박색은 목표입니다. 파란 팔은 부호가 틀려서 검은 stop으로 달려갑니다. 그 전에 빨간 램프가 켜집니다. 초록 팔은 정상입니다.*
 
 ![결함별 응답](../assets/fig-fault-responses.png)
 
-*wrong sign과 얼어붙은 센서는 stop에서 끝납니다. dropout은 회복하고 delay는 흔들립니다.*
+*주황은 결함이 있는 팔입니다. 첫 칸(none)은 결함이 없는 팔이라 파랑입니다. 점선은 정상 팔(healthy)입니다. 파란 세로선은 경보(alarm)이고 검은 선은 stop입니다.*
 
 ![피해와 경고](../assets/fig-fault-ranking.png)
 
-*왼쪽은 결함마다 팔이 얼마나 벗어나는지입니다. 오른쪽은 대개 팔이 stop에 닿기 전에 경보가 울리는 모습입니다.*
+*주황은 끝에 남은 오차(error left)입니다. 파랑은 첫 경보(first alarm)이고 회색은 팔이 stop에 닿는 때(joint reaches limit)입니다. 파랑이 늘 먼저입니다.*
 
 ![어떤 값싼 검사가 어떤 센서 고장을 잡는지](../assets/diagram-fault-checks.png)
 
-*결함마다 값싼 검사 네 개 중 하나 이상이 걸립니다.*
+*보라는 값싼 검사 네 가지이고 빨강은 그 검사가 잡는(catches) 결함입니다.*
 
 <details><summary>The math (optional)</summary>
 
-wrong sign은 스프링이 당기는 대신 밀어내게 만듭니다. 관절은 0.460초에 stop에 부딪히고 "error grew in the last 100 ms" 검사는 0.205초에 걸려서 경고가 0.255초 먼저 나옵니다.
-검사 네 개는 모터가 미는데도 측정값이 멈춰 있는지, 측정값이 튀는지, 오차가 100 ms 동안 커지는지, 2초 뒤에도 목표에 못 갔는지를 봅니다. saturation은 마지막인 2초 기한 검사에만 걸립니다.
-관절은 `J qdd = tau - b qd`이고 2 rad(약 115도)에 hard stop이 있습니다.
+관절은 `J qdd = tau - b qd`를 따릅니다. 토크는 10 Nm에서 잘리고 stop은 2와 -2 rad에 있습니다. 부호가 틀리면 스프링이 목표에서 멀어지는 쪽으로 밀어서 오차가 스스로 커집니다.
 
 </details>
 
 ## 만들기
 
-`simulate(fault)`는 hard stop이 있는 관절 하나를 돌립니다. 결함은 루프 안의 몇 줄입니다. 예를 들면 다음과 같습니다.
-
 ```python
+# in simulate(): a stuck sensor repeats its last angle and speed for ever
 if fault == "stuck" and on:
     held = held or (q, qd)
-    qm, qdm = held          # controller sees a frozen joint
-tau = clip(kp*(q_ref - qm) - kd*qdm, -tau_max, tau_max)
-if fault == "wrong_sign":
-    tau = -tau
-```
+    qm, qdm = held                  # frozen at (0.795, 3.71) -> push -6.6 Nm
 
-`metrics()`는 실제 관절을 잽니다. `alarm_time()`은 controller가 볼 수 있는 값만 씁니다. `ranked()`는 결함을 가장 나쁜 것부터 정렬합니다.
+# a run that ends 3 rad off at the stop -> peak 2.0, final_err 3.0, hit True
+def metrics(run, q_ref=P["q_ref"], q_lim=P["q_lim"]):
+    hit = np.nonzero(np.abs(run[:, 1]) >= q_lim)[0]
+    return dict(peak=float(np.abs(run[:, 1]).max()), final_err=float(abs(run[-1, 1] - q_ref)),
+                hit=bool(len(hit)), t_limit=float(run[hit[0], 0]) if len(hit) else None)
+
+# simulate("stuck") -> 0.35 s, simulate("none") -> None (no alarm)
+def alarm_time(run, q_ref=P["q_ref"], dt=1e-3):
+    t, tau, r = run[:, 0], run[:, 3], run[:, 4]                     # time, push, sensor reading
+    e, w, g = np.abs(q_ref - r), int(0.05 / dt), int(0.1 / dt)
+    for i in range(g, len(t)):
+        frozen = np.ptp(r[i - w:i + 1]) == 0 and abs(tau[i]) > 0.5  # reading flat while pushing
+        jump = abs(r[i] - r[i - 1]) > 0.3                           # reading leaps in one tick
+        growing = e[i] - e[i - g] > 0.3                             # much worse than 100 ms ago
+        late = t[i] >= 2.0 and e[i] > 0.1                           # not there after 2 s
+        if frozen or jump or growing or late:
+            return float(t[i])
+    return None
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/15-safety-and-deployment/01-failure-modes -q
 python3 phases/15-safety-and-deployment/01-failure-modes/code/main.py
-```
-
-```text
-rank fault        peak|q| final err limit at alarm at  warned first
-1    wrong_sign      2.00     3.000    0.460    0.205  True
-2    stuck           2.00     3.000    1.301    0.350  True
-3    dropout         2.00     0.000    0.513    0.300  True
-4    delay           1.77     0.451    never    0.300  True
-5    saturation      1.37     0.190    never    2.000  True
-6    none            1.16     0.000    never    never  False
 ```
 
 ## 실제 도구로 보기
@@ -93,10 +111,20 @@ rank fault        peak|q| final err limit at alarm at  warned first
 
 ## 결과물
 
-`outputs/skill-fault-injection-review.md`는 결함 다섯 가지와 monitor마다 던질 질문을 정리합니다.
+`outputs/skill-fault-injection-review.md`는 결함 다섯 가지와 monitor마다 던질 질문을 적은 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. `code/main.py`의 `ranked()`를 `ranked(t_fault=2.0)`으로 바꿔 관절이 완전히 멈춘 뒤에 센서가 얼어붙게 하세요. `stuck`은 어떻게 되나요?
-2. 이 루프가 처음 흔들리기 시작하는 delay를 찾으세요.
-3. 실제 각도의 두 배를 읽는 센서를 넣고 순위를 매기세요.
+1. 미는 힘은 40 x 남은 각도 - 4 x 속도이고 모터의 한계는 10 Nm입니다. 남은 각도가 0.5, 속도가 2에서 얼어붙으면 미는 힘은 얼마일까요?
+2. 부호가 틀렸을 때 경보는 0.21초, stop은 0.46초입니다. 얼마나 미리 알 수 있을까요?
+3. `code/main.py`에서 `ranked()`를 `ranked(t_fault=2.0)`으로 바꾸세요. 팔이 자리를 잡은 뒤에 센서가 얼어붙습니다. `stuck`은 어떻게 될까요?
+
+<details><summary>정답</summary>
+
+1. 40 x 0.5 - 4 x 2 = 12 Nm이고 모터의 한계인 10에서 잘립니다.
+2. 0.25초입니다.
+3. 4위로 내려가고 0.009 rad만 벗어납니다. 얼어붙은 값이 이미 맞는 값이었습니다.
+
+사이트 미션: 4위에서 3위로 올라갑니다. 0.3초 늦으면 팔이 stop에 닿고 2.577 rad 벗어난 채 끝납니다.
+
+</details>

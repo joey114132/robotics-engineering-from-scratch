@@ -25,51 +25,72 @@
 
 ## 개념
 
-실제 gripper는 마찰이 모자라면 부품을 떨어뜨리므로 그 각도를 알아야 합니다.
+1 kg 블록이 경사면에 놓여 있습니다. 마찰은 블록이 면을 누르는 힘의 0.5배까지만 버팁니다.
 
-미끄러질지는 기울기의 `tan` 값을 `mu`와 비교해서 정합니다. `mu = 0.5`이면 25도는 0.47이라 버팁니다. 35도는 0.70이라 미끄러집니다. 경계는 약 26.6도입니다. 블록의 무게는 상관없습니다.
+```text
+              25도      35도
+면을 누름     8.9 N     8.0 N
+아래로 당김   4.1 N     5.6 N
+한도 x 0.5    4.4 N     4.0 N
+              버팀      미끄러짐
+```
 
-![penalty 접촉의 두 층인 스프링 힘과 마찰 상한](../assets/diagram-penalty-layers.png)
-
-*simulator 안의 블록은 면 속으로 아주 조금 파고듭니다. 깊이 파고들수록 마찰이 더 세게 붙들 수 있습니다.*
+각도의 tangent를 쓰면 더 빠릅니다. 당기는 힘을 누르는 힘으로 나눈 값이고 0.47과 0.70입니다. 0.5보다 작으면 버팁니다. 바뀌는 각도는 26.6도입니다.
 
 [![기울어지는 판자](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*블록은 판자가 표시를 지나는 순간부터 미끄러집니다.*
+*파랑은 점점 기우는 판자이고 호박색은 블록입니다. 옅은 판자는 26.6도를 표시합니다. 이 각도를 넘으면 블록이 미끄러집니다.*
 
 ![stick인가 slip인가](../assets/diagram-stick-slip.png)
 
-*필요한 마찰력이 cone 안에 들어가는가?*
+*파랑은 필요한 마찰(Friction needed)이고 회색은 한도 안인지(at most mu?) 묻습니다. 초록은 멈춰 있는 것(block stays), 빨강은 미끄러지는 것(block slides)입니다.*
+
+시뮬레이터는 블록이 면 속으로 조금 파고들게 둡니다. 여기서는 0.9 mm쯤입니다. 뻣뻣한 스프링이 블록을 밀어내고 옆 방향 스프링이 한도까지 블록을 붙잡습니다.
+
+![penalty 접촉의 두 층인 스프링 힘과 마찰 상한](../assets/diagram-penalty-layers.png)
+
+*파랑은 조금 파고드는 것(sinks a little)이고 보라는 밀어내는 힘(normal force)입니다. 빨강은 마찰의 한도(Friction cap)이고 노랑은 옆 방향 스프링(Sideways spring)입니다. 초록은 그렇게 정해진 마찰(Friction ft)입니다.*
 
 ![마찰 cone 안에서는 붙고 모서리에서는 미끄러지는 그래프](../assets/fig-stick-slip.png)
 
-*붙어 있는 블록은 cone 안에 머물고 미끄러지는 블록은 cone의 모서리를 탑니다.*
-
-
+*왼쪽의 회색 부채꼴은 가능한 마찰(friction cone)입니다. 파란 블록은 그 안에서 멈춰 있고(sticks) 주황 블록은 가장자리에서 미끄러집니다(slides). 오른쪽에서는 0.5부터 미끄러지기 시작합니다.*
 
 <details><summary>The math (optional)</summary>
 
-기울기를 `theta`, 질량을 `m`, 중력가속도를 `g`라고 하면 중력은 블록을 면 안쪽으로 `fn = m g cos(theta)`로 누르고 경사 아래로 `m g sin(theta)`로 당깁니다.
-붙어 있으려면 마찰 `ft = m g sin(theta)`가 필요하므로 `ft / fn = tan(theta)`이고 friction cone은 `mu`까지 허용합니다.
-`mu = 0.5`이면 블록은 약 26.6도를 넘으면 미끄러집니다.
-25도 경사는 필요한 값이 0.47이라 붙어 있습니다. 35도 경사는 필요한 값이 0.70이라 미끄러지고 이때 가속도는 `g (sin(theta) - mu cos(theta))`로 약 1.6 m/s²입니다.
-질량은 약분되므로 두 배로 해도 달라지지 않습니다.
+경사면에서 `fn = m g cos(theta)`이고 필요한 마찰은 `m g sin(theta)`입니다. 그래서 `tan(theta) <= mu`이면 버팁니다. 넘으면 `g (sin(theta) - mu cos(theta))`로 빨라지고 35도에서는 1.6 m/s^2입니다. 질량은 약분되어 사라집니다.
 
 </details>
 
 ## 만들기
 
-스프링과 완충기가 침투에 맞서 밀어냅니다. 마찰은 옆 방향 스프링이고 `mu`에 normal force를 곱한 값에서 잘립니다. 스프링의 반대쪽 끝인 anchor는 힘이 그 상한에 닿기 전까지 제자리에 있습니다. 상한에 닿으면 블록에 끌려갑니다.
-
 ```python
-fn = max(K * pen - C * nv, 0.0)
-ft = -KT * (s - anchor) - CT * v
-if abs(ft) > mu * fn:
-    ft = np.sign(ft) * mu * fn
-    anchor = s + ft / KT
-```
+# mu 0.5 -> 0.464 rad, which is 26.6 degrees
+def critical_angle(mu: float) -> float:
+    return float(np.arctan(mu))
 
-가정은 점 블록, 접촉 하나, 평면 경사, 고정된 스프링 상수, 작은 시간 스텝(0.1 ms)입니다.
+# 25 degrees, mu 0.5 -> stays, fn 8.9 N, friction -4.1 N. 35 degrees -> 3.2 m/s after 2 s
+def simulate(theta: float, mu: float, T: float = 2.0) -> dict:
+    s = v = n = nv = anchor = 0.0                                 # s down the slope, n above it
+    out = {k: np.zeros(int(T / DT)) for k in ("t", "s", "v", "fn", "ft")}
+    for i in range(out["t"].size):
+        pen = max(-n, 0.0)                                        # how deep the block sinks
+        fn = max(K * pen - C * nv, 0.0) if pen > 0 else 0.0       # stiff spring pushes it out
+        ft = 0.0
+        if pen > 0:
+            ft = -KT * (s - anchor) - CT * v                      # sideways spring holds it
+            cap = mu * fn
+            if abs(ft) > cap:                                     # too much: it slips
+                ft = np.sign(ft) * cap
+                anchor = s + ft / KT
+        else:
+            anchor = s
+        v += (G * np.sin(theta) + ft / M) * DT
+        nv += (-G * np.cos(theta) + fn / M) * DT
+        s, n = s + v * DT, n + nv * DT
+        for k, x in zip(out, (i * DT, s, v, fn, ft)):
+            out[k][i] = x
+    return out
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -85,10 +106,20 @@ MuJoCo는 물리 simulator이며 다른 soft-contact solver를 씁니다. 같은
 
 ## 결과물
 
-`outputs/skill-contact-model-check.md`는 로봇의 제어 코드를 탓하기 전에 접촉 설정에서 stick/slip 문제가 없는지 점검합니다.
+`outputs/skill-contact-model-check.md`는 로봇의 제어 코드를 탓하기 전에 접촉 설정에서 미끄러질 곳이 없는지 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 판자를 조금씩 기울여서(`code/main.py`의 반복문에 `range(24, 30)`을 쓰세요) 블록이 미끄러지기 시작하는 각도를 찾으세요.
-2. 표면을 더 잘 붙게 하거나 덜 붙게 하고 각도가 어떻게 달라지는지 보세요.
-3. 25도에서 블록을 위로 밀어 보세요. `simulate()`의 `v +=` 줄에서 `ft`를 `(ft - 5.0)`으로 바꾸면 5 N으로 미는 것입니다. 속도가 음수(위쪽)가 될 때까지 힘을 키우세요.
+1. 블록이 두 배 무거워집니다. 이제 25도에서 미끄러질까요?
+2. 표면의 `mu`가 0.3입니다. 20도의 tangent는 0.36입니다. 블록이 버틸까요?
+3. `code/main.py`에서 `(15, 25, 28, 35)`를 `(26, 27)`로 바꾸세요. 각도마다 어떻게 될까요?
+
+<details><summary>정답</summary>
+
+1. 아닙니다. 누르는 힘, 당기는 힘, 한도가 모두 두 배가 됩니다. 8.3 N은 여전히 8.9 N보다 작습니다.
+2. 아닙니다. 0.36이 0.3보다 크므로 미끄러집니다.
+3. 26도는 멈춰 있고 27도는 미끄러져서 2초 뒤 0.17 m/s입니다. 바뀌는 각도 26.6도가 그 사이에 있습니다.
+
+사이트 미션: 25, 28, 35도는 미끄러지고 15도는 버팁니다. 바뀌는 각도가 16.7도가 되었기 때문입니다.
+
+</details>

@@ -23,45 +23,63 @@ Your rover drives a clean route and ends pressed against a wall, yet its screen 
 
 ## The Concept
 
-A robot never knows exactly where it is, so a good plan needs a way to correct its position. A planner finds a clear route on a grid whose walls are made thicker by the rover's size. It never steps diagonally past the corner of a wall, where the body scrapes. The rover follows it by its belief about where it is.
+The wheels read 0.03 rad of extra turning every second. It drives 0.6 m each second. How far does it drift?
+
+```text
+time  distance  facing off  half   sideways
+1 s   0.6 m     0.03 rad    0.015  0.01 m
+5 s   3 m       0.15 rad    0.075  0.23 m
+10 s  6 m       0.30 rad    0.15   0.90 m
+```
+
+Sideways is distance times half the facing error, because the error starts at 0 and grows. Ten times the time means a hundred times the drift.
+
+So two known posts reset the belief every second, and the drift stays small.
+
+First comes the plan: thicken the walls by the rover's size, find a grid route (no corner-scraping diagonals), shorten it.
 
 ![Navigation chain: A* route, shortcuts, pure pursuit, position guess](../assets/diagram-nav-system.png)
 
-*`A*` plans a route, a trimming step shortens it, and pure pursuit follows it.*
+*Blue: the map. Purple: plan and steer. Yellow: the rover. Grey: its belief, and it steers by that.*
 
 ![Same wheel error, with and without landmark fixes](../assets/diagram-nav-broken.png)
 
-*Same wheel error on both sides, but only the right column uses landmark posts.*
+*The same wheel error twice. Red: no fix. Green: a fix every second.*
 
 [![Two rovers](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The pale rover is the belief. Blue's stays on the line while the real rover curves away. Green is corrected every second.*
+*Pale rover: the belief, on the line. The real blue rover curves away. Green is fixed every second.*
 
 ![Planned route and the rover's actual path](../assets/fig-nav-result.png)
 
-*The planned route and the rover's path.*
+*Grey: the grid route. Blue: after shortcuts. Orange: the driven path. Right: its distance from the plan.*
 
 ![Belief drift grows without corrections and resets with them](../assets/fig-nav-drift.png)
 
-*Without corrections the belief drifts far and the rover hits a wall. With a correction each second it stays close.*
+*Maps: orange is the true path, dashed the belief. Right: the gap, orange without a fix, blue with one.*
 
 <details><summary>The math (optional)</summary>
 
-Drive straight at 0.6 m/s with speed read 3% high and turn rate read 0.03 rad/s off. After 10 s the facing is wrong by `0.03 × 10 = 0.3` rad. The belief is off by 0.015 m after 1 s, 0.26 m after 5 s and 0.97 m after 10 s, because the facing error turns each later metre sideways. With a correction each second it is only 0.012 m off after 10 s. `A*` gives 77 waypoints (21.1 m), shortcuts keep 6 (19.8 m). Without a correction the belief ends 4.7 m off and the rover hits a wall. With a correction each second it stays within 0.11 m, and the goal error is 0.15 m.
+With turning error `w` and speed `v`, the facing is off by `w t` and the sideways drift is about `v w t^2 / 2`. `A*` adds the distance so far to the straight-line distance left and always tries the smallest sum first.
 
 </details>
 
 ## Build It
 
-The rover steers from `est`, its belief. Wheel readings carry a speed error, a steady error in turning and random noise.
-
 ```python
-vm = v * (1 + scale_err) + rng.normal(0, sigma)
-wm = w + w_bias + rng.normal(0, sigma)
+# rover at (0.5, 0.5) facing right -> the posts are at (0, 9) and (9, 0) seen from it
+def sense(pose, L, rng, sigma):
+    return (L - pose[:2]) @ rot(pose[2]) + rng.normal(0, sigma, L.shape)
+
+# the two posts as seen from (2, 3) facing 0.5 rad -> [2, 3, 0.5]
+def pose_fix(L, body):
+    th = np.arctan2(*(L[1] - L[0])[::-1]) - np.arctan2(*(body[1] - body[0])[::-1])   # facing: from the line between them
+    return np.array([*(L[0] - rot(th) @ body[0]), th])                               # position: from the first post
+
+# in drive(), every 0.05 s: what the wheels report, then the new belief
+vm, wm = v * (1 + scale_err) + rng.normal(0, sigma), w + w_bias + rng.normal(0, sigma)
 est = est + dt * np.array([vm * np.cos(est[2]), vm * np.sin(est[2]), wm])
 ```
-
-`pose_fix()` recovers the pose from two landmarks: the direction between them gives the facing, the first gives the position.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -81,6 +99,16 @@ Sources: [Nav2 NavFn](https://docs.nav2.org/rolling/configuration_and_developmen
 
 ## Exercises
 
-1. Hide the landmark posts for the first half of the run.
-2. Correct the position using only the distance to one landmark. What stays unknown?
-3. Make the safety padding 0.6 m wide.
+1. Each second: 0.6 m forward, 0.03 rad too much turn. How far sideways after 20 s?
+2. Shortcuts keep 6 of the route's 77 grid points. Why is that allowed?
+3. In `code/main.py` change `fix_every=1.0` to `fix_every=10.0`. Is the `bad + fix` line still safe?
+
+<details><summary>Answers</summary>
+
+1. 12 m x 0.3 = 3.6 m. Twice the time, four times the drift.
+2. A point is dropped only when the straight line past it touches no wall.
+3. No. The goal error is still small, 0.14 m, but it hits a wall on the way.
+
+Site mission: yes, it still hits. The goal error falls from 4.84 m to 1.70 m.
+
+</details>

@@ -14,7 +14,7 @@ An MDP lists each move's outcomes and chances. Value iteration scores a move by 
 
 - **MDP**: a list of squares, moves, the chances of each outcome, and rewards. The name is just a label.
 - **Value `V(s)`**: how much reward you can expect from a square if you play the best moves afterwards.
-- **Update**: recomputing one square's value from its moves and their outcomes.
+- **Update**: also called a backup, recomputing one square's value from its moves and their outcomes.
 - **Sweep**: one update of every square.
 - **Discount (gamma)**: a number below one that makes later rewards count a little less.
 - **Greedy policy**: at each square, take the move with the best score.
@@ -25,46 +25,78 @@ A rover on a slippery floor sometimes slides into a pit. You want its best move 
 
 ## The Concept
 
-Give every square a value, how good it is to stand there. Update each square from its neighbours again and again. Each sweep makes the largest mistake at most 0.9 times as big. That 0.9 is gamma.
+A dry floor first: tiles A and B, then the goal. Entering the goal pays 1. A tile's value is the reward now plus 0.9 times the next tile's value:
 
-`main.py` also draws arrows beside a row of pits `X`. With no slip they run straight past. With slip 0.2 the first three turn up, the longer way.
+```text
+              A                    B
+start         0                    0
+sweep 1       0 + 0.9 x 0 = 0      1
+sweep 2       0 + 0.9 x 1 = 0.9    1
+sweep 3       0.9                  1   stop
+```
+
+Good news moves back one tile per sweep. The 0.9 is gamma.
+
+Now one move in five slides sideways. `main.py` prints the best move beside a row of pits `X`:
+
+```text
+no slip     slip 0.2
+vvvvv       >>>>v
+>>>>G       ^^^>G
+XXXX^       XXXX^
+```
+
+With slip, three tiles choose the longer, safer way.
 
 ![One update](../assets/diagram-bellman-backup.png)
 
-*An update scores each move by its reward now plus the value of where it may lead, and keeps the best.*
+*Follow the numbers. Yellow: reward now. Purple: add gamma times the next value. Blue: keep the best move. Green: the new value.*
 
 ![Sweep loop](../assets/diagram-value-iteration-loop.png)
 
-*Start with all zeros, update every square, repeat.*
+*Grey: all zeros. Purple: update every tile. Yellow: still changing? Green: pick the best moves.*
 
 ![Value ripple](../assets/fig-value-ripple.png)
 
-*Top: value spreads out from the goal, and the pit pushes paths away. Bottom: the gap to the final answer shrinks quickly.*
+*Top: yellow tiles are worth more, black ones are walls. Bottom: the error (blue) stays under its guaranteed limit (dashed).*
 
 [![Rover and scores](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Arrows show each move's score: blue is good, red is bad. The best turns green; the rover takes it.*
+*Red tile: pit. Blue arrows: good moves. Red: a bad one. The best turns green.*
 
 <details><summary>The math (optional)</summary>
 
-One update sets `V(s) = max_a ( r(s, a) + gamma * sum_s' P(s' | s, a) * V(s') )`. Here `r` is the reward now and `P(s' | s, a)` the chance that move `a` from square `s` lands in square `s'`. The update is also called a backup. Gamma is 0.9 here, so one sweep shrinks the worst-case error by a factor 0.9. Moves slip sideways with chance 0.2; the goal pays 1 and the pit -1. Next to the pit, after the first sweep moving left scores -0.8 (chance 0.8 of the pit's -1) and moving right 0. After 29 sweeps right scores 0.64, up or down 0.43, left -0.68, so the arrow points right. For `0 < gamma < 1`, the kth change is at most `gamma**(k - 1)` times the first, so the sweep count is bounded. Tests check all 256 policies of a tiny grid.
+`V(s) = max_a ( r(s, a) + gamma * sum_s' P(s' | s, a) * V(s') )`: the reward now plus the discounted value of each outcome, weighted by its chance. Each sweep leaves at most `gamma` times the old worst error. Beside the pit, moving left first scores 0.8 x -1 = -0.8.
 
 </details>
 
 ## Build It
 
 ```python
+# two free tiles and a goal, first sweep: moving right scores 0 on A and 1 on B
 def backup(model, V, gamma):
-    return model.r + gamma * model.P @ V      # Q[a, s]
+    return model.r + gamma * model.P @ V          # one score per move and tile
 
-V = backup(model, V, gamma).max(0)            # one sweep
-pi = backup(model, V, gamma).argmax(0)        # greedy policy
+# gridworld(["..G"]), gamma 0.9 -> values [0.9, 1, 0] after 3 sweeps
+def value_iteration(model, gamma, tol=1e-6):
+    V = np.zeros(model.n)
+    hist = [V]
+    while True:
+        V_new = backup(model, V, gamma).max(0)    # best move on every tile
+        hist.append(V_new)
+        done = np.abs(V_new - V).max() < tol      # nothing changed any more?
+        V = V_new
+        if done:
+            return V, hist, len(hist) - 1
+
+# the best move per tile: 0 up, 1 down, 2 left, 3 right -> 3 on both free tiles
+def greedy(model, V, gamma):
+    return backup(model, V, gamma).argmax(0)
 ```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/05-mdps-and-value-iteration -q
-python3 phases/13-learning-for-robots/05-mdps-and-value-iteration/code/figure.py
 python3 phases/13-learning-for-robots/05-mdps-and-value-iteration/code/main.py
 ```
 
@@ -80,6 +112,16 @@ Sources: Sutton and Barto, *Reinforcement Learning: An Introduction*, section 4.
 
 ## Exercises
 
-1. In `code/main.py`, change `(0.0, 0.2)` to `(0.05, 0.1, 0.15, 0.3)`. At which slip does each arrow in the middle row stop pointing right?
-2. Lower gamma to 0.5 and count the sweeps.
-3. In the `cliff` map in `code/main.py`, move a pit (`X`) and see how the arrows change. `#` is a wall.
+1. A is worth 0.9, with gamma 0.9. Value of a free tile before A?
+2. A move enters the goal (1) with chance 0.8, a pit (-1) with 0.2. What does it score?
+3. In `code/main.py` change `(0.0, 0.2)` to `(0.05, 0.1, 0.15, 0.3)`. At which slip does each arrow in the middle row stop pointing right?
+
+<details><summary>Answers</summary>
+
+1. 0.9 x 0.9 = 0.81.
+2. 0.8 - 0.2 = 0.6.
+3. The first at 0.05, the second at 0.1, the third at 0.15 and the fourth at 0.3.
+
+Site mission: down, from 0.298 to 0.134. More slips mean longer drives and more falls.
+
+</details>

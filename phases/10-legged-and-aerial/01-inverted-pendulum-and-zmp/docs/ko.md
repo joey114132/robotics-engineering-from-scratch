@@ -25,56 +25,68 @@
 
 ## 개념
 
-걷는 로봇은 반응할 시간이 짧으므로 어디를 디뎌야 하는지 알려 주는 숫자 하나가 필요합니다.
+무게가 0.9 m 높이에 있는 로봇이 서 있습니다. 발은 발목에서 0.05 m 앞까지 닿습니다. 밀리면 몸이 얼마나 나갈지 계산합니다.
 
-서 있는 몸은 균형 잡은 연필처럼 넘어집니다. 기울수록 더 빨리 넘어집니다. 몸이 멈추게 될 지점을 capture point라고 하고 그곳에 정확히 발을 놓으면 넘어짐이 멈춥니다. 밀린 순간에는 0.4 m/s x 0.30초(넘어지는 시간) = 0.12 m 앞입니다.
+```text
+기우는 시간:   sqrt(0.9 / 9.81) = 0.30 s
+밀침 0.1 m/s:  0.1 x 0.30 = 0.03 m   발 안
+밀침 0.4 m/s:  0.4 x 0.30 = 0.12 m   발 밖
+```
+
+이 지점이 capture point입니다. 발 안에 있으면 발목으로 버팁니다. 발끝을 넘으면 발을 내디뎌야 하고 서둘러야 합니다.
+
+```text
+발끝을 넘은 거리:  0.12 - 0.05 = 0.07 m
+0.30 s 뒤:         0.07 x 2.7  = 0.19 m
+디딜 곳:           0.05 + 0.19 = 0.24 m
+```
 
 ![다리에서 time constant로](../assets/diagram-lipm-flow.png)
 
-*가는 다리 위에서 기우는 추 하나입니다.*
-
-살짝 밀리면 capture point가 발 안에 있어서 발목만으로 버틸 수 있습니다. 세게 밀리면 발끝 너머에 놓이고 그곳으로 내딛는 걸음만 도움이 됩니다.
+*파랑은 무게 하나로 본 몸(one mass at height h)이고 노랑은 발(Foot at p)입니다. 보라는 중력이 몸을 넘어뜨리는 것(Gravity pulls it on)입니다. 초록은 기우는 시간 0.30 s입니다.*
 
 [![두 번의 밀침](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*초록은 capture point가 발 안에 머물고 파랑은 발 밖으로 벗어나 쓰러집니다.*
+*보라색 기둥은 capture point이고 회색 기둥 두 개는 발의 양 끝입니다. 빨간 화살표는 밀침입니다. 초록은 0.1 m/s이고 버팁니다. 파랑은 0.4 m/s이고 넘어집니다.*
 
 ![발목인가 걸음인가](../assets/diagram-capture-decision.png)
 
-*발 안이면 발목이 버티고 밖이면 걸음입니다.*
+*파랑은 capture point를 구하는 것(xi = x + v*Tc)입니다. 회색은 그 점이 발 안에 있는지(inside the foot?) 묻습니다. 초록은 발목으로 버티는 것(ankle)이고 빨강은 발을 내딛는 것(step)입니다.*
 
 ![넘어짐과 회복](../assets/fig-fall-and-recovery.png)
 
-*발목만 쓰면 넘어지고 capture point로 걸음을 내디디면 회복합니다.*
+*주황은 발목만 쓸 때(ankle only)이고 넘어집니다. 초록은 0.1 s에 내디딜 때(step at 0.1 s)이고 멈춥니다. 회색 띠는 발(foot)입니다.*
 
 <details><summary>The math (optional)</summary>
 
-`x`는 몸이 발목보다 앞선 거리, `g`는 중력가속도, `h`는 질점 높이입니다.
-발이 `p`에 있으면 `x'' = (g/h)(x - p)`입니다.
-해는 `exp(t/Tc)`(지수함수)처럼 커지고 time constant는 `Tc = sqrt(h/g)`입니다. 이 시간 동안 기우는 정도가 2.7배로 커지고 `h = 0.9 m`이면 약 0.30초입니다.
-키가 큰 로봇은 `Tc`가 커서 반응할 시간이 더 많습니다.
-ZMP는 `p = x - (h/g) x''`이고 발 안에 있어야 합니다.
-capture point는 `xi = x + v Tc`이고 `xi' = (xi - p)/Tc`를 따르므로 발을 `xi`에 놓으면 `xi`가 멈춥니다.
-길이 10 cm인 발에서는 지면이 미는 점이 발목에서 최대 0.05 m까지만 움직일 수 있습니다.
-`v = 0.4 m/s`이면 `xi = 0.4 * 0.30 = 0.12 m`라서 발목만으로는 버티지 못합니다.
-0.1 m/s이면 `xi = 0.03 m`로 발 안이라서 발목이 버팁니다.
-0.1초 뒤 `xi`가 0.15 m이므로 그곳에 발을 내디디면 몸이 멈춥니다.
+바닥이 미는 점(ZMP)이 `p`이면 몸은 `x'' = (g / h)(x - p)`를 따릅니다. 기운 정도는 `Tc = sqrt(h / g)`마다 2.7배가 됩니다. Capture point는 `x + v Tc`이고 그 위에 발을 놓으면 더 움직이지 않습니다.
 
 </details>
 
 ## 만들기
 
 ```python
-def lipm_state(x0, v0, p, t, h, g=G):
-    tc, a = time_constant(h, g), x0 - p
-    c, s = np.cosh(t / tc), np.sinh(t / tc)
-    return p + a * c + tc * v0 * s, a * s / tc + v0 * c
+# 0.9 m -> 0.30 s,  3.6 m -> 0.61 s
+def time_constant(h, g: float = G):
+    return np.sqrt(h / g)
 
-def capture_point(x, v, h, g=G):
+# body over the ankle, 0.4 m/s, 0.9 m high -> 0.12 m ahead
+def capture_point(x, v, h, g: float = G):
     return x + v * time_constant(h, g)
-```
 
-`simulate()`는 같은 식을 짧은 시간 간격으로 나눠 풀고(RK4) `fall_or_recover()`는 ZMP를 발 안으로 제한하고 필요하면 걸음을 내디딥니다.
+# push 0.4, foot 0.05, step=True -> the foot lands at 0.149 m and the body stops there
+def fall_or_recover(v0, h, half_foot, step, t_step=0.1, T=2.0, dt=1e-3):
+    state = {}
+
+    def foot(t, x, v):
+        xi = capture_point(x, v, h)
+        if step and t >= t_step:
+            state.setdefault("p", xi)                       # the foot lands and stays
+            return state["p"]
+        return float(np.clip(xi, -half_foot, half_foot))    # the ankle: only inside the foot
+
+    return simulate(0.0, v0, foot, h, dt, T)
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -88,10 +100,20 @@ python3 phases/10-legged-and-aerial/01-inverted-pendulum-and-zmp/code/main.py
 
 ## 결과물
 
-`outputs/skill-capture-point-check.md`는 균형 코드에서 ZMP 제한, capture point 검사, 걸음 trigger를 검토합니다.
+`outputs/skill-capture-point-check.md`는 균형 코드의 ZMP 제한, capture point 검사, 걸음 조건을 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. `fall_or_recover(0.4, 0.9, 0.05, step)`에서 밀침 `0.4`를 `0.15`로, 그다음 키를 `0.9`에서 `1.8`로 바꾸세요. 키가 크면 천천히 넘어지지만 더 멀리 가서 발목만으로는 못 버팁니다.
-2. 걸음을 잠깐 늦추고(그 호출에 `t_step=0.3`을 넣으세요) 발이 닿을 자리가 어떻게 바뀌는지 보세요.
-3. 발을 더 길게 만들고(발 길이의 절반인 `0.05`를 `0.1`로) 걸음의 목표 지점이 어떻게 움직이는지 보세요.
+1. 발이 0.05 m 앞까지 닿고 기우는 시간은 0.303 s입니다. 발목이 버틸 수 있는 가장 큰 밀침은 얼마일까요?
+2. 거인 로봇은 무게가 네 배 높은 3.6 m에 있고 발은 똑같이 0.05 m입니다. 0.1 m/s의 밀침을 발목으로 버틸 수 있을까요?
+3. `code/main.py`에서 `0.4, 0.9, 0.05`를 `0.4, 0.9, 0.15`로 바꾸세요. 발이 세 배 깁니다. 이제 발목으로 버틸까요?
+
+<details><summary>정답</summary>
+
+1. 0.05 / 0.303 = 0.165 m/s입니다.
+2. 아닙니다. 기우는 시간이 두 배인 0.61 s가 되어 capture point가 0.06 m 앞이고 0.05를 넘습니다. 더 천천히 넘어지지만 더 멀리 갑니다.
+3. 네. 0.12는 0.15 안에 있고 몸은 0.121 m에서 멈춥니다.
+
+사이트 미션: 네, 내딛지 않아도 0.030 m 앞에서 멈춥니다.
+
+</details>

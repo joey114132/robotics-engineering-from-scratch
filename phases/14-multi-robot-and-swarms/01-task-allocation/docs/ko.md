@@ -14,9 +14,9 @@ task allocation은 모든 자동차와 패드 사이의 거리를 비교해요. 
 
 - **Task allocation**: 어느 로봇이 어느 일을 할지 정하는 일입니다.
 - **Greedy**: 앞을 내다보지 않고 지금 가장 좋아 보이는 것을 고르는 방식입니다.
-- **Assignment**: 로봇과 일을 하나씩 짝짓는 것입니다.
+- **Assignment**: 로봇과 일을 하나씩 짝짓는 것입니다. 일보다 로봇이 많으면 거리가 0인 가짜 일을 더합니다.
 - **Cost matrix `C`**: 로봇마다 일까지 얼마나 먼지 적은 표입니다.
-- **Hungarian method**: 전체 거리가 가장 낮은 배정을 차근차근 찾는 방법입니다.
+- **Hungarian method**: 전체 거리가 가장 낮은 배정을 차근차근 찾는 방법입니다. 테스트는 모든 짝짓기를 해 본 결과나 SciPy와 대조합니다.
 
 ## 문제
 
@@ -24,62 +24,77 @@ task allocation은 모든 자동차와 패드 사이의 거리를 비교해요. 
 
 ## 개념
 
-greedy 로봇은 가장 가까운 빈 일을 가져가서 나중 로봇이 긴 길을 가게 만들 수 있습니다.
-Hungarian 방법은 모든 거리를 함께 보고 앞의 짝을 되돌려서 전체를 가장 작게 만듭니다. 로봇이 일보다 많으면 거리가 0인 가짜 일을 더합니다.
+자동차 다섯 대와 패드 다섯 개가 있습니다. 1번과 2번 자동차는 어느 쪽이든 패드 2와 4로 갑니다. 나머지 세 대가 결과를 가릅니다.
 
-`main.py`는 그림 속 자동차 다섯 대의 결과를 출력합니다. greedy는 5.3 m, 가장 좋은 배정은 3.3 m를 달립니다.
+```text
+미터      패드 1  패드 3  패드 5
+3번 차    0.65    0.69    1.53
+4번 차    0.52    1.43    1.14
+5번 차    2.36    2.22    0.77
+```
+
+greedy는 차례대로 고릅니다. 3번이 패드 1을 가져갑니다. 4번도 패드 1이 가장 가깝지만 이미 찼으므로 패드 5로 갑니다. 5번에게는 패드 3만 남습니다.
+
+```text
+greedy   0.65 + 1.14 + 2.22 = 4.01 m
+최적     0.69 + 0.52 + 0.77 = 1.98 m
+```
+
+3번이 4 cm를 양보하면 나머지가 약 2 m를 아낍니다. Hungarian method는 앞서 지은 짝을 되돌릴 수 있습니다. 1번과 2번까지 더하면 합계는 5.3 m와 3.3 m입니다.
 
 ![greedy 함정](../assets/diagram-greedy-trap.png)
 
-*앞에서 싸게 고른 선택이 뒤의 비싼 선택을 강요합니다. 4번 자동차가 5번 자동차 근처의 하나뿐인 패드를 먼저 차지합니다.*
+*번호를 따라가세요. 파랑은 가장 가까운 빈 패드 고르기(nearest free pad)이고 노랑은 4번이 패드 5를 잡는 것(Car 4 takes pad 5)입니다. 빨강은 5번이 치르는 대가(a far pad)입니다.*
 
 ![최적 배정의 아이디어](../assets/diagram-optimal-idea.png)
 
-*Hungarian 방법은 전체가 더 줄어들지 않을 때까지 짝을 계속 바꿉니다.*
+*번호를 따라가세요. 파랑은 거리 표(Distance table)입니다. 보라는 가격을 조정하고(prices) 짝을 바꾸는 것(Flip matches)입니다. 초록은 가장 작은 합계(minimum)입니다.*
 
 ![배정 지도](../assets/fig-assignment-map.png)
 
-*greedy 배정은 지도를 가로지르고 최적 배정은 가까운 짝을 유지합니다.*
+*로봇(robot, 점) 열 대와 일(task, 네모) 열 개가 있는 다른 바닥입니다. 주황은 greedy이고 파랑은 최적 배정(Optimal)입니다.*
 
 ![비용 차이](../assets/fig-cost-gap.png)
 
-*로봇이 많을수록 greedy 배정이 최적 배정보다 더 쓰는 비용이 커집니다.*
+*파란 점 하나가 무작위 바닥 하나입니다. 주황은 평균(mean)입니다. 1.2이면 greedy가 최적보다 20% 더 멀리 갑니다.*
 
 [![자동차 다섯 대](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파란 쪽(greedy)은 5번 자동차가 바닥을 가로지르고 초록 쪽(Hungarian)은 3, 4, 5번이 패드를 바꿉니다.*
+*호박색은 패드입니다. 파랑은 greedy이고 5번이 바닥을 가로지릅니다. 초록은 최적 배정이고 모두 짧게 갑니다.*
 
 <details><summary>The math (optional)</summary>
 
-`C[i, j]`는 로봇 `i`에서 일 `j`까지의 거리이고 합이 가장 작은 조합을 찾습니다. 1번과 2번 자동차는 어느 쪽이든 같은 패드로 가고 합쳐서 1.29 m를 달립니다. 나머지는 3번부터 5번 자동차가 정합니다(단위는 m).
-
-| 자동차 \ 패드 | 1 | 3 | 5 |
-|---|---|---|---|
-| 3 | 0.65 | 0.69 | 1.53 |
-| 4 | 0.52 | 1.43 | 1.14 |
-| 5 | 2.36 | 2.22 | 0.77 |
-
-greedy 배정은 0.65 + 1.14 + 2.22 = 4.01 m이고 가장 좋은 배정은 0.69 + 0.52 + 0.77 = 1.98 m입니다. 1번과 2번을 더하면 5.3 m 대 3.3 m입니다.
-greedy 배정은 로봇 N = 4에서 최적의 약 1.12배, N = 32에서 약 1.28배입니다. `hungarian()`은 행과 열의 가격을 유지하고 짝을 바꾸면서 모든 로봇이 짝을 찾을 때까지 계산합니다.
-로봇 6대와 일 4개라면 비용이 0인 가짜 일로 표를 채웁니다.
-로봇 30대에서 brute force는 30!가지 순서를 돌아야 합니다.
+`hungarian()`은 로봇마다 가격 `u`를, 일마다 가격 `v`를 매깁니다. 거리가 `u + v`와 같은 짝만 맺을 수 있습니다. 모두 짝이 생길 때까지 가격을 옮깁니다. 약 `n**3`단계가 걸립니다. 모든 짝을 다 해 보면 `n!`번입니다.
 
 </details>
 
 ## 만들기
 
-`greedy()`는 로봇마다 남은 일 중 가장 싼 것을 고릅니다. `hungarian()`은 로봇과 작업마다 가격을 하나씩 둡니다(로봇은 `u`, 작업은 `v`). 한 쌍의 reduced cost는 거리에서 두 가격을 뺀 값이고 0이 된 쌍부터 짝지을 수 있습니다.
-
 ```python
-cur = C[i0 - 1, j - 1] - u[i0] - v[j]   # reduced cost of edge (robot i0, task j)
-```
+# a robot at (0, 0) and a job at (3, 4) -> distance 5
+def cost_matrix(robots, tasks) -> np.ndarray:
+    return np.linalg.norm(np.asarray(robots)[:, None] - np.asarray(tasks)[None], axis=2)
 
-테스트는 brute force(모든 짝짓기를 다 해 보기)와 SciPy와 비교합니다.
+# distances [[1, 2], [2, 9]], pairs [1, 0] -> 2 + 2 = 4
+def total(C, assign) -> float:
+    return float(sum(C[i, j] for i, j in enumerate(assign)))
+
+# distances [[1, 2], [2, 9]] -> [0, 1]: robot 0 takes job 0, robot 1 is left with job 1
+def greedy(C) -> list:
+    free, out = set(range(len(C))), []
+    for row in C:
+        j = min(free, key=lambda k: row[k])   # nearest job still free
+        free.remove(j)
+        out.append(j)                         # never changed again
+    return out
+
+# hungarian(C) on the same distances -> [1, 0]. Its key line compares a distance with two prices:
+cur = C[i0 - 1, j - 1] - u[i0] - v[j]         # 0 means this pair is ready to match
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/14-multi-robot-and-swarms/01-task-allocation -q
-python3 phases/14-multi-robot-and-swarms/01-task-allocation/code/figure.py
 python3 phases/14-multi-robot-and-swarms/01-task-allocation/code/main.py
 ```
 
@@ -91,10 +106,20 @@ python3 phases/14-multi-robot-and-swarms/01-task-allocation/code/main.py
 
 ## 결과물
 
-`outputs/skill-task-allocation.md`는 배정 방법을 고릅니다.
+`outputs/skill-task-allocation.md`는 배정 방법을 고르는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 일이 로봇보다 많으면 어떤 일까지든 거리가 0인 가짜 로봇을 더해 보세요.
-2. 직선 거리 대신 격자 경로를 따라 거리를 재세요.
-3. greedy 배정이 로봇과 패드의 짝 중 가장 싼 하나부터 고르게 바꾸세요.
+1. A 자동차는 패드 1까지 1 m, 패드 2까지 2 m입니다. B 자동차는 2 m와 9 m입니다. A가 먼저 고르는 greedy의 합계와 최적 합계는 얼마일까요?
+2. 자동차 4대가 패드 4개를 나누어 갖는 방법은 몇 가지일까요?
+3. `code/main.py`에서 `default_rng(0)`을 `default_rng(1)`로 바꾸세요. 새 무작위 바닥이 나옵니다. greedy는 얼마나 더 멀리 갈까요?
+
+<details><summary>정답</summary>
+
+1. greedy는 1 + 9 = 10 m이고 최적은 2 + 2 = 4 m입니다.
+2. 4 x 3 x 2 x 1 = 24가지입니다.
+3. 1.61과 1.51이므로 약 6% 더 갑니다. 처음 바닥에서는 1%였습니다. 격차는 바닥에 따라 다릅니다.
+
+사이트 미션: 커집니다. 2.25와 2.23에서 8.19와 6.14가 됩니다.
+
+</details>

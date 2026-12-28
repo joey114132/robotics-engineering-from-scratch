@@ -31,7 +31,7 @@ def responses():
             ax.axvline(a, color=BLUE, lw=1.2)
         ax.set_title(f"{f}" + (f" (alarm {a:.2f} s)" if a is not None else " (no alarm)"), fontsize=11)
         ax.grid(alpha=0.3)
-    axs[0, 0].legend(loc="lower right", fontsize=9)
+    axs[1, 0].legend(loc="lower right", fontsize=9)
     for ax in axs[1]:
         ax.set_xlabel("time (s)")
     for ax in axs[:, 0]:

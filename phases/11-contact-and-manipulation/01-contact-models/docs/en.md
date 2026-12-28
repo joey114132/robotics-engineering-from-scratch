@@ -25,47 +25,72 @@ Picture a robot hand holding a part. Tilt the wrist a few degrees and the part s
 
 ## The Concept
 
-A gripper drops a part when friction runs out, so you need to know the angle where that happens.
+A 1 kg block sits on a ramp. Friction can hold at most 0.5 times the force that presses it on:
 
-To decide, compare `tan` of the tilt with `mu`. With `mu = 0.5`, a 25 degree ramp gives 0.47 and holds. A 35 degree ramp gives 0.70 and slides. The switch is near 26.6 degrees. The block's weight does not matter.
+```text
+              25 degrees    35 degrees
+presses on    8.9 N         8.0 N
+pulls down    4.1 N         5.6 N
+limit x 0.5   4.4 N         4.0 N
+              holds         slides
+```
 
-![Penalty contact has two layers: spring force and friction cap](../assets/diagram-penalty-layers.png)
-
-*A simulated block sinks a tiny bit. The deeper it sinks, the harder friction can hold.*
+The shortcut is the tangent of the angle, pull divided by press: 0.47 and 0.70. Below 0.5 it holds. The switch is at 26.6 degrees.
 
 [![Tilting plank](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*The block holds until the plank passes the marker, then slides.*
+*Blue: the plank, rising. Amber: the block. The pale plank marks 26.6 degrees; past it the block slides.*
 
 ![Stick or slip](../assets/diagram-stick-slip.png)
 
-*Does the friction needed fit inside the cone?*
+*Blue: the friction needed. Grey: is it within the limit? Green: stays. Red: slides.*
+
+A simulator lets the block sink in a little, about 0.9 mm here. A stiff spring pushes it out; a sideways spring holds it, up to the limit.
+
+![Penalty contact has two layers: spring force and friction cap](../assets/diagram-penalty-layers.png)
+
+*Blue: sinks in. Purple: the push out. Red: the limit. Yellow: the sideways spring. Green: the friction.*
 
 ![Friction cone: sticking inside, sliding on its edge](../assets/fig-stick-slip.png)
 
-*Sticking blocks stay inside the cone. The sliding block rides its edge.*
-
-
+*Left: grey is the allowed friction. Blue blocks stick inside, the orange one slides on the edge. Right: sliding starts at 0.5.*
 
 <details><summary>The math (optional)</summary>
 
-With tilt `theta`, mass `m` and gravity `g`, gravity presses the block into the plane with `fn = m g cos(theta)` and pulls it down the slope with `m g sin(theta)`. Staying put needs friction `ft = m g sin(theta)`, so `ft / fn = tan(theta)`; the friction cone allows up to `mu`. With `mu = 0.5` the block slides beyond about 26.6 degrees: a 25 degree ramp needs 0.47 and holds, a 35 degree ramp needs 0.70 and slides with acceleration `g (sin(theta) - mu cos(theta))`, about 1.6 m/s². Mass cancels, so doubling it changes nothing.
+On a ramp `fn = m g cos(theta)` and the friction needed is `m g sin(theta)`, so the block holds while `tan(theta) <= mu`. Beyond that it speeds up by `g (sin(theta) - mu cos(theta))`, 1.6 m/s^2 at 35 degrees. The mass cancels.
 
 </details>
 
 ## Build It
 
-A spring and a shock absorber push back on penetration. Friction is a sideways spring, cut off at `mu` times the normal force. The anchor, its far end, moves only once the cap is reached.
-
 ```python
-fn = max(K * pen - C * nv, 0.0)
-ft = -KT * (s - anchor) - CT * v
-if abs(ft) > mu * fn:
-    ft = np.sign(ft) * mu * fn
-    anchor = s + ft / KT
-```
+# mu 0.5 -> 0.464 rad, which is 26.6 degrees
+def critical_angle(mu: float) -> float:
+    return float(np.arctan(mu))
 
-Assumptions: point block, one contact, flat slope, fixed springs.
+# 25 degrees, mu 0.5 -> stays, fn 8.9 N, friction -4.1 N. 35 degrees -> 3.2 m/s after 2 s
+def simulate(theta: float, mu: float, T: float = 2.0) -> dict:
+    s = v = n = nv = anchor = 0.0                                 # s down the slope, n above it
+    out = {k: np.zeros(int(T / DT)) for k in ("t", "s", "v", "fn", "ft")}
+    for i in range(out["t"].size):
+        pen = max(-n, 0.0)                                        # how deep the block sinks
+        fn = max(K * pen - C * nv, 0.0) if pen > 0 else 0.0       # stiff spring pushes it out
+        ft = 0.0
+        if pen > 0:
+            ft = -KT * (s - anchor) - CT * v                      # sideways spring holds it
+            cap = mu * fn
+            if abs(ft) > cap:                                     # too much: it slips
+                ft = np.sign(ft) * cap
+                anchor = s + ft / KT
+        else:
+            anchor = s
+        v += (G * np.sin(theta) + ft / M) * DT
+        nv += (-G * np.cos(theta) + fn / M) * DT
+        s, n = s + v * DT, n + nv * DT
+        for k, x in zip(out, (i * DT, s, v, fn, ft)):
+            out[k][i] = x
+    return out
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -85,6 +110,16 @@ Sources: MuJoCo documentation, Computation chapter (opened 2026-11-09).
 
 ## Exercises
 
-1. Tilt the plank (`range(24, 30)`) until it slides.
-2. Make the surface more or less grippy and watch the angle move.
-3. Push uphill at 25 degrees: change `ft` to `(ft - 5.0)` in `v +=`; raise 5.0.
+1. The block weighs twice as much. Does it now slide at 25 degrees?
+2. The surface has `mu` = 0.3. The tangent of 20 degrees is 0.36. Does the block hold?
+3. In `code/main.py` change `(15, 25, 28, 35)` to `(26, 27)`. What happens at each angle?
+
+<details><summary>Answers</summary>
+
+1. No. Press, pull and limit all double: 8.3 N is still below 8.9 N.
+2. No, 0.36 is more than 0.3. It slides.
+3. 26 is stuck, 27 slides at 0.17 m/s after 2 s. The switch, 26.6, lies between them.
+
+Site mission: 25, 28 and 35 slide, 15 holds. The switch is now at 16.7 degrees.
+
+</details>

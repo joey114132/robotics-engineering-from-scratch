@@ -14,7 +14,7 @@ def model():
     a = d.box("Body: one mass\nat height h", 0, 0, "blue")
     b = d.box("Foot at p,\nleg has no mass", 0, 1, "yellow")
     c = d.box("Gravity pulls it on:\nx'' = (g/h)(x - p)", 1, 0.5, "purple")
-    e = d.box("Fall speed Tc =\nsqrt(h/g) = 0.30 s", 2, 0.5, "green")
+    e = d.box("Fall time Tc =\nsqrt(h/g) = 0.30 s", 2, 0.5, "green")
     d.arrow(a, c)
     d.arrow(b, c)
     d.arrow(c, e, label="solve it")

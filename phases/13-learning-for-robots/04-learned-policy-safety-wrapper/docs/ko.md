@@ -16,7 +16,7 @@
 - **Tick**: 제어 한 단계, 곧 보고 정하고 명령하는 한 바퀴입니다.
 - **Clip**: 값을 범위 안으로 잘라 넣는 것입니다.
 - **Rate limit**: tick 한 번에 명령이 바뀔 수 있는 크기의 상한입니다.
-- **Fallback**: 화면이 너무 오래됐을 때 쓰는 안전한 명령입니다. 여기서는 정지입니다.
+- **Fallback**: 화면이 너무 오래됐거나 출력이 NaN일 때 쓰는 안전한 명령입니다. 여기서는 정지입니다.
 - **Fuzzing**: 코드가 깨지는지 보려고 무작위 입력을 마구 던지는 시험입니다.
 
 ## 문제
@@ -25,64 +25,96 @@
 
 ## 개념
 
-학습된 모델은 예상 밖의 일을 하므로 사람을 다치게 할 수 있는 로봇에는 절대 예상 밖의 일을 하지 않는 안전 장치가 필요합니다. wrapper는 평범한 코드입니다.
-화면이 얼마나 오래됐는지 보고 명령을 안전한 범위로 자르고 명령이 바뀌는 속도를 제한합니다. 평범하기 때문에 세게 시험할 수 있습니다.
+20번째 tick에서 목표로 잘 가던 policy가 반대 방향으로 8.0을 외칩니다. wrapper는 계산을 두 번 합니다.
+
+```text
+마지막 명령                   -0.48
+policy의 외침                  8.0
+-1과 1 사이로 자르기           1.0
+마지막에서 0.2까지만          -0.28
+```
+
+외침은 0.05초짜리 tick 8번 동안 이어집니다. wrapper가 없으면 자동차가 8.0 x 8 x 0.05 = 3.2 m 뒤로 날아갑니다. 있으면 그 8 tick 동안 0.16 m만 밀립니다.
+
+wrapper는 평범한 코드입니다. 같은 입력에는 언제나 같은 출력이 나오므로 마음껏 시험할 수 있습니다.
 
 ![wrapper 파이프라인](../assets/diagram-wrapper-pipeline.png)
 
-*화면이 얼마나 오래됐는지 확인하고 신선한 화면에서만 policy를 돌린 뒤 명령을 자르고 느리게 만듭니다.*
+*번호를 따라가세요. 노랑은 카메라 화면(Camera frame)이고 보라는 wrapper의 검사(Fresh enough?, Clip and cap)입니다. 빨강은 학습된 policy(Learned policy)이고 초록은 안전한 명령(Motor command)입니다.*
 
 ![프레임이 낡을수록 실행, 마지막 명령 유지, 정지로 내려가는 사다리](../assets/diagram-wrapper-ladder.png)
 
-*조금 오래된 화면에는 마지막 명령을 되풀이하고 아주 오래된 화면에는 정지까지 서서히 내려갑니다.*
+*초록은 새 화면(fresh)이고 policy를 씁니다. 노랑은 조금 늦은 화면(late)이고 마지막 명령을 되풀이합니다(Hold). 빨강은 너무 늦은 화면(over 10 ticks)이고 천천히 멈춥니다(Ramp down).*
 
 ![wrapper가 있을 때와 없을 때 반전된 명령 묶음의 영향](../assets/fig-wrapper-containment.png)
 
-*wrapper가 없으면 명령이 반대로 뒤집힌 burst가 자동차를 출발점 뒤로 멀리 던집니다. wrapper가 있으면 거의 움직이지 않습니다.*
+*주황은 wrapper가 없을 때이고 파랑은 있을 때입니다. 위는 명령(command)이고 회색 띠가 한계입니다. 아래는 위치(position)입니다. 오른쪽은 규칙마다 끼어든 횟수(interventions)입니다.*
 
 [![화살표가 달린 자동차들](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*주황색 화살표는 모터가 받는 명령입니다. 파랑 자동차는 엉뚱한 값을 그대로 받아 뒤로 튕겨 나가고 초록 자동차의 화살표는 작게 머뭅니다.*
+*호박색 화살표는 모터가 받는 명령입니다. 파랑 자동차는 외침을 그대로 받아 빨간 구역까지 밀려납니다. 초록 자동차에는 wrapper가 있습니다.*
 
 <details><summary>The math (optional)</summary>
 
-tick 한 번은 0.05초입니다. 10 tick 마감 시한을 넘기면 fallback으로 서서히 내립니다. 점이 x = 1에서 0으로 가야 하는데 부호가 뒤집힌 burst가 x를 약 3.3까지 던집니다.
-wrapper가 있으면 x는 1을 넘지 않고 개입 45건이 기록됩니다. tick 20에 그때까지 -0.48로 목표 쪽을 향하던 policy가 부호가 뒤집힌 8.0을 8 tick 동안 냅니다.
-wrapper는 이 값을 1.0으로 clip하고 명령이 tick마다 0.2씩만 오르게 해서 -0.28, -0.08, 0.12가 됩니다.
-wrapper가 있는 자동차는 x = 0.22에서 0.38까지만 움직이고 없으면 0.12에서 3.32까지 날아갑니다.
+한계가 `lo`와 `hi`이고 변화 상한이 `s`일 때 출력은 `clip(clip(raw, lo, hi), last - s, last + s)`입니다. 마지막 출력이 한계 안에 있었다면 `raw`가 무엇이든 새 출력도 한계 안에 있습니다.
 
 </details>
 
 ## 만들기
 
-`act()`는 오래된 화면을 거부하고 policy를 호출합니다. 그다음 NaN이나 무한대를 다른 값으로 바꾸고 명령을 clip한 뒤 변화량을 제한합니다.
-
 ```python
-raw = policy(obs)
-target = fallback if not np.isfinite(raw) else float(np.clip(raw, lo, hi))
-out = float(np.clip(target, last_out - max_step, last_out + max_step))
+# last command -0.48, policy says 8.0 -> returns -0.28 and logs "clip"
+def act(self, t, obs, stamp, policy):
+    raw, kind = None, None
+    if obs is not None and t - stamp <= self.max_age:           # fresh picture: ask the policy
+        self.last_good = t
+        raw = policy(obs)
+        if not np.isfinite(raw):                                # NaN or infinity
+            target, kind = self.fallback, "nonfinite"
+        else:
+            target = float(np.clip(raw, self.lo, self.hi))      # 8.0 -> 1.0
+            kind = "clip" if target != raw else None
+    elif t - self.last_good > self.deadline:                    # no picture for more than 10 ticks
+        target, kind = self.fallback, "fallback"
+    else:
+        target, kind = self.last_out, "hold"                    # a short gap: repeat the last command
+    out = float(np.clip(target, self.last_out - self.max_step, self.last_out + self.max_step))   # 1.0 -> -0.28
+    if out != target and kind is None:
+        kind = "rate"
+    if kind:
+        self.log.append(dict(t=t, kind=kind, raw=raw, out=out))
+    self.last_out = out
+    return out
 ```
-
-fuzz 테스트는 NaN을 포함한 무작위 명령 2000개를 보내고 두 제한이 지켜지는지 확인합니다.
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/04-learned-policy-safety-wrapper -q
-python3 phases/13-learning-for-robots/04-learned-policy-safety-wrapper/code/figure.py
+python3 phases/13-learning-for-robots/04-learned-policy-safety-wrapper/code/main.py
 ```
 
 ## 실제 도구로 보기
 
-실제 제어기에는 이미 limiter가 들어 있습니다. ROS 2(로봇 소프트웨어 프레임워크)의 `joint_limits`가 그 예입니다. 
+실제 제어기에는 이미 limiter가 들어 있습니다. ROS 2(로봇 소프트웨어 프레임워크)의 `joint_limits`가 그 예입니다.
 
 출처: ROS Index, `joint_limits`(index.ros.org/p/joint_limits). 2026년 11월 9일에 열어 확인했습니다.
 
 ## 결과물
 
-`outputs/skill-policy-safety-wrapper.md`는 policy와 모터 사이의 층을 검토합니다.
+`outputs/skill-policy-safety-wrapper.md`는 policy와 모터 사이의 층을 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 자동차가 빠를수록 제한이 작아지게 하고 fuzz하세요.
-2. fallback이 0으로 내려가는 tick 수를 바꿔 보세요.
-3. 기록된 policy 로그를 `Wrapper.act`에 다시 넣으세요.
+1. 명령은 -1에서 1 사이이고 한 번에 0.2까지만 바뀝니다. 마지막 명령이 0.5였고 policy가 -3을 말합니다. 모터에는 무엇이 갈까요?
+2. fallback은 tick마다 명령을 0.2씩 줄입니다. 1.0에서 시작하면 몇 tick 뒤에 0이 될까요?
+3. `code/main.py`에서 `deadline=10)`을 `deadline=5)`로 바꾸세요. 카메라는 15 tick 동안 꺼져 있습니다. `hold`와 `fallback` 횟수는 어떻게 바뀔까요?
+
+<details><summary>정답</summary>
+
+1. 자르면 -1이지만 0.2만 바뀔 수 있으므로 0.3입니다.
+2. 1.0 / 0.2 = 5 tick입니다.
+3. 10과 5에서 5와 10으로 바뀝니다. 낡은 명령을 더 일찍 버립니다.
+
+사이트 미션: 늘어납니다. 9에서 11이 됩니다. `clip`도 20에서 28로 늘어납니다. 한계가 빡빡할수록 더 자주 끼어듭니다.
+
+</details>

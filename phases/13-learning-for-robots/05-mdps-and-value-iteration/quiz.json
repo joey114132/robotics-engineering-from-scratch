@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "Your rover plans on a slippery floor with a pit. What does V(s) mean for a square s in the MDP?",
-  "options": [
-   "The number of moves it needs to reach the goal from s",
-   "The reward you can expect from s if you play the best moves",
-   "The reward of the next move alone, averaged over the slips"
-  ],
-  "answer": 1,
-  "explanation": "V(s) is the reward you can expect from square s onward if you play the best moves. It is averaged over the slips, and later rewards are discounted by gamma."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "You write one backup of V(s) for your slippery-floor rover. What does it compute for a square?",
-  "options": [
-   "Reward now plus gamma times the next square's value, for the best move",
-   "Reward now plus the next square's value with no discount, for the best move",
-   "Reward now plus gamma times the next square's value, averaged over all moves"
-  ],
-  "answer": 0,
-  "explanation": "The backup scores each move by its reward now plus gamma times the next square's value, then keeps the best one. Taking the best move, not the average, makes it the best value."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "Your rover's value iteration runs with gamma = 0.9. After one sweep, the worst-case error is guaranteed to be at most how many times its old size?",
-  "options": [
-   "0.81 times, gamma squared",
-   "0.1 times, one minus gamma",
-   "0.9 times, equal to gamma"
-  ],
-  "answer": 2,
-  "explanation": "In one update the next square's value is multiplied by gamma, so an error in it shrinks by gamma. With gamma = 0.9, one sweep leaves at most 0.9 times the old worst-case error."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "Why does value iteration get as close as you like after a limited number of sweeps?",
-  "options": [
-   "Each sweep fixes one more square, so squares set the count",
-   "The greedy policy stops changing, so V is frozen from then on",
-   "Changes start at most 1 and shrink by gamma or less each sweep"
-  ],
-  "answer": 2,
-  "explanation": "Each sweep shrinks the change by gamma or less, and gamma is below one, so the changes drop below any small target after enough sweeps."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "A pit sits beside your rover's short route and moves slip sideways. What does the greedy policy do at the start?",
-  "options": [
-   "May pick a longer route that steers clear of the pit",
-   "Takes the short route, because fewer steps always win",
-   "Picks any route, since slips make them all equal"
-  ],
-  "answer": 0,
-  "explanation": "Sliding into the pit pays -1, so its chance adds a loss to the short route's score. If that loss is bigger than the small discount a longer route pays, the longer route wins."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "You want value iteration for a new rover task. When can you not use it?",
-  "options": [
-   "When moves slip, so the outcomes are left to chance",
-   "When several squares carry a negative reward",
-   "When you do not know the move chances and rewards"
-  ],
-  "answer": 2,
-  "explanation": "Each sweep needs the chance of every outcome and every reward. Without them you have to learn from tries instead, as in policy gradients."
- }
+  {"id": 1, "stage": "pre", "question": "Your rover plans on a slippery floor with a pit. What does V(s) mean for a square s in the MDP?", "options": ["The number of moves it needs to reach the goal from s", "The reward you can expect from s if you play the best moves", "The reward of the next move alone, averaged over the slips"], "answer": 1, "explanation": "V(s) is the reward you can expect from square s onward if you play the best moves. It is averaged over the slips, and later rewards are discounted by gamma."},
+  {"id": 2, "stage": "check", "question": "You write one backup of V(s) for your slippery-floor rover. What does it compute for a square?", "options": ["Reward now plus gamma times the next square's value, for the best move", "Reward now plus the next square's value with no discount, for the best move", "Reward now plus gamma times the next square's value, averaged over all moves"], "answer": 0, "explanation": "The backup scores each move by its reward now plus gamma times the next square's value, then keeps the best one. Taking the best move, not the average, makes it the best value."},
+  {"id": 3, "stage": "check", "question": "Your rover's value iteration runs with gamma = 0.9. After one sweep, the worst-case error is guaranteed to be at most how many times its old size?", "options": ["0.81 times, gamma squared", "0.1 times, one minus gamma", "0.9 times, equal to gamma"], "answer": 2, "explanation": "In one update the next square's value is multiplied by gamma, so an error in it shrinks by gamma. With gamma = 0.9, one sweep leaves at most 0.9 times the old worst-case error."},
+  {"id": 4, "stage": "check", "question": "Why does value iteration get as close as you like after a limited number of sweeps?", "options": ["Each sweep fixes one more square, so squares set the count", "Changes start at most 1 and shrink by gamma or less each sweep", "The greedy policy stops changing, so V is frozen from then on"], "answer": 1, "explanation": "Each sweep shrinks the change by gamma or less, and gamma is below one, so the changes drop below any small target after enough sweeps."},
+  {"id": 5, "stage": "post", "question": "A pit sits beside your rover's short route and moves slip sideways. What does the greedy policy do at the start?", "options": ["May pick a longer route that steers clear of the pit", "Takes the short route, because fewer steps always win", "Picks any route, since slips make them all equal"], "answer": 0, "explanation": "Sliding into the pit pays -1, so its chance adds a loss to the short route's score. If that loss is bigger than the small discount a longer route pays, the longer route wins."},
+  {"id": 6, "stage": "post", "question": "You want value iteration for a new rover task. When can you not use it?", "options": ["When moves slip, so the outcomes are left to chance", "When several squares carry a negative reward", "When you do not know the move chances and rewards"], "answer": 2, "explanation": "Each sweep needs the chance of every outcome and every reward. Without them you have to learn from tries instead, as in policy gradients."}
 ]

@@ -25,62 +25,87 @@ force control은 누르는 힘을 재고 약하면 더 들어가고 강하면 �
 
 [![팔 세 대](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*같은 깊이로 스펀지 세 개를 누르면 힘이 크게 다릅니다.*
+*왼쪽부터 부드러운(옅은 색), 짐작한(호박색), 뻣뻣한(짙은 색) 스펀지를 같은 깊이로 누릅니다. 빨강은 힘입니다.*
 
 ## 개념
 
-force control은 누르는 힘을 직접 재서 짐작을 건너뜁니다. 힘은 강성에 눌린 깊이를 곱한 값입니다. 5000 N/m x 0.002 m = 10 N입니다.
+로봇은 10 N을 원합니다. 5000 N/m라고 짐작하고 2 mm 깊이로 누릅니다. 그런데 스펀지 윗면이 짐작보다 0.4 mm 낮습니다.
 
-step마다 이렇게 됩니다.
 ```text
-힘 차이 = 힘 차이 * (1 - ke * ki * dt)
-약 1 / (ke * ki)초 만에 자리를 잡는다
-뻣뻣한 표면 = 큰 ke = 더 빠르다
-ke * ki * dt 가 2를 넘으면 step마다 더 크게 흔들린다
+실제로 눌린 깊이: 2.0 - 0.4 = 1.6 mm
+
+무름      1000 N/m x 0.0016 m =  1.6 N
+짐작대로  5000 N/m x 0.0016 m =  8 N
+뻣뻣함   25000 N/m x 0.0016 m = 40 N
 ```
 
 ![위치 제어의 실패](../assets/diagram-position-miss.png)
 
-*명령은 짐작한 강성에서만 맞습니다.*
+*파랑은 원하는 힘(Want 10 N)이고 회색은 짐작(Assume)입니다. 보라는 그래서 누르는 깊이(Push 2 mm deep)입니다. 노랑은 실제 스펀지(Real sponge)이고 빨강은 실제 힘(Real force)입니다.*
+
+힘 제어는 힘을 직접 잽니다. 모자란 힘 1 N마다 0.01 m/s로 움직입니다. 5000 N/m 스펀지에서 0.5 N이 모자랄 때를 계산합니다.
+
+```text
+속도:  0.01 x 0.5        = 0.005 m/s
+1 ms 동안 더 들어감        0.005 mm
+힘:    5000 x 0.000005   = 0.025 N 늘어남
+이제 모자란 힘: 0.5 - 0.025 = 0.475 N
+```
+
+1 ms마다 차이의 5%가 줄어들어 10 N에 이릅니다.
 
 ![강성에 따른 힘](../assets/fig-force-vs-stiffness.png)
 
-*force control은 모든 표면에서 목표에 도달합니다.*
+*주황은 위치 제어(position)이고 스펀지마다 힘이 다릅니다. 파랑은 힘 제어(force)이고 언제나 10 N입니다. 오른쪽 가로축은 스펀지의 뻣뻣함(stiffness)입니다.*
 
-실제 작업은 둘 다 필요합니다. 이것이 hybrid control입니다.
+닦는 도구에는 둘 다 필요합니다. 책상을 따라서는 위치가, 책상 쪽으로는 힘이 필요합니다.
 
 ![selection 행렬이 축마다 제어 법칙 하나를 고르는 그림](../assets/diagram-hybrid-selection.png)
 
-*x 방향은 위치, y 방향은 힘입니다.*
+*파랑은 고르는 스위치(Selection)입니다. 초록은 x가 위치를 따르는 것(position law)이고 빨강은 y가 힘을 따르는 것(force law)입니다. 보라는 둘을 합친 도구의 속도(Tool velocity)입니다.*
 
 ![범프 표면](../assets/fig-hybrid-bumpy.png)
 
-*하이브리드 제어는 범프 위에서 힘의 변동을 줄입니다.*
+*회색은 울퉁불퉁한 면(surface)입니다. 주황은 위치만 쓴 것(position only)이고 힘이 0에서 20 N까지 흔들립니다. 파랑은 hybrid이고 7.3에서 12.7 N 사이입니다.*
 
 <details><summary>The math (optional)</summary>
 
-로봇이 10 N으로 누르려고 5000 N/m로 가정하고 2 mm만큼 누르라고 명령하지만 스펀지 윗면이 0.4 mm 낮아서 1.6 mm만 눌립니다.
-그러면 강성이 1000 N/m인 스펀지는 1.6 N, 5000 N/m는 8 N, 25000 N/m는 40 N의 힘이 나옵니다.
-힘 루프는 도구 끝을 속도 `v = ki * (fd - f)`로 움직입니다.
-`fd`는 원하는 힘이고 `f`는 잰 힘입니다.
-spring 표면 `f = ke * x`에서는 차이가 `1 / (ke * ki)`초마다 약 3분의 2씩 줄어듭니다.
-한 스텝(`dt`)마다 차이에 `1 - ke * ki * dt`가 곱해집니다. `ke * ki * dt < 1`이면 차이가 꾸준히 줄어서 더 뻣뻣한 표면일수록 더 빨리 안정됩니다. 1과 2 사이에서는 스텝마다 부호가 뒤집히고 더 느리게 안정되며 2를 넘으면 흔들립니다.
-선택 행렬 `S`는 각 축에 제어 법칙을 하나씩 정해 줍니다. 코드는 그 대각 성분만 `S = [0, 1]`로 저장하며 x는 위치, y는 힘 제어입니다.
+도구의 속도는 `v = ki (fd - f)`입니다. 한 번 움직일 때마다 차이에 `1 - ke ki dt`가 곱해지고 여기서는 0.95입니다. `ke ki dt`가 2를 넘으면 차이가 커지고 도구가 떨립니다.
 
 </details>
 
 ## 만들기
 
-축마다 자기 규칙을 씁니다.
-
 ```python
-v = (1 - S) * v_pos + S * v_frc
-p = p + np.clip(v, -lim, lim) * dt
+# "position" on 1000 N/m -> 1.6 N,  "force" on 1000 N/m -> 10 N
+def probe(mode, ke, fd=FD, xs=XS, dt=1e-3, T=3.0, vmax=VMAX):
+    x, n = 0.09, int(T / dt)
+    out = {"t": np.arange(n) * dt, "x": np.zeros(n), "f": np.zeros(n)}
+    for i in range(n):
+        f = ke * max(x - xs, 0.0)                    # what the sensor reads
+        if mode == "position":
+            v = KP * (X_EST + fd / K_EST - x)        # go to the guessed depth
+        else:
+            v = KI * (fd - f)                        # too weak: deeper, too strong: back
+        out["x"][i], out["f"][i] = x, f
+        x += np.clip(v, -vmax, vmax) * dt
+    return out
+
+# S = [0, 1]: x follows a position, y follows a force -> 7.3 to 12.7 N on the bumps
+def tool(S, ke, fd=FD, dt=1e-3):
+    S, p, n = np.asarray(S, float), np.array([0.0, 0.099]), int(T_TOOL / dt)
+    out = {k: np.zeros(n) for k in ("t", "x", "y", "f")}
+    for i in range(n):
+        t = i * dt
+        f = ke * max(p[1] - (Y0 + BUMP * np.sin(2 * np.pi * p[0] / LAM)), 0.0)
+        v_pos = KP * (np.array([VX * t, Y0 + fd / K_EST]) - p)
+        v_frc = np.array([0.0, KI * (fd - f)])
+        lim = np.array([1.0, VMAX if S[1] else 1.0])
+        for k, val in zip(out, (t, p[0], p[1], f)):
+            out[k][i] = val
+        p = p + np.clip((1 - S) * v_pos + S * v_frc, -lim, lim) * dt    # each axis takes one of the two
+    return out
 ```
-
-가정은 도구가 명령대로 정확히 움직이고 스펀지가 spring처럼 작용하며 힘 측정에 잡음이 없다는 것입니다.
-
-`main.py`는 울퉁불퉁한 표면도 지나갑니다. 0.5초 뒤부터 위치 제어만 쓰면 힘이 0에서 20 N까지 출렁입니다. hybrid는 7.3에서 12.7 N 사이에 머뭅니다.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -96,13 +121,20 @@ python3 phases/11-contact-and-manipulation/02-force-and-hybrid-control/code/main
 
 ## 결과물
 
-`outputs/skill-force-control-check.md`는 접촉 작업에서 강성에 민감한 명령과 높은 gain을 점검합니다.
+`outputs/skill-force-control-check.md`는 접촉 작업에서 뻣뻣함에 따라 힘이 달라지는 명령과 너무 높은 gain을 찾는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. `X_EST`를 실제 표면 위치인 `0.1004`로 두세요(출력의 `5000.0` 행에서는 `K_EST`가 이미 맞습니다). 위치 제어도 10 N에 닿지만 그 표면에서만 그렇습니다.
-2. 힘을 흔들어 보세요. `code/main.py`에서 `KI`를 `0.5`로, `VMAX`를 `1.0`으로 바꾸고 `print(probe("force", 5e3)["f"][-5:])`를 마지막에 들여 써서 추가하세요.
-3. `probe`의 `v = KI * (fd - f)` 줄을 아래 줄로 바꿔 힘을 20 ms 늦게 읽으세요. 2번의 print 줄은 두고 `VMAX`는 `0.01`로 한 뒤 `KI`에 0.01과 0.02를 넣어 보세요.
-   ```python
-   v = KI * (fd - out["f"][max(i - 20, 0)])
-   ```
+1. 2000 N/m 스펀지가 3 mm 눌렸습니다. 힘은 얼마일까요?
+2. 25000 N/m에서 0.5 N이 모자라고 힘 제어는 1 ms 동안 0.000005 m 더 들어갑니다. 그 뒤에는 얼마가 모자랄까요?
+3. `code/main.py`에서 `0.100, 0.1004`를 `0.1004, 0.1004`로 바꾸세요. 로봇이 스펀지의 시작을 정확히 압니다. 위치 제어의 힘은 얼마가 될까요?
+
+<details><summary>정답</summary>
+
+1. 2000 x 0.003 = 6 N입니다.
+2. 25000 x 0.000005 = 0.125 N 늘어나므로 0.375 N입니다. 뻣뻣할수록 빠릅니다.
+3. 2, 10, 50 N입니다. 짐작한 뻣뻣함에서만 맞습니다.
+
+사이트 미션: 10000 x 0.0016 = 16이므로 16 N입니다. 힘 제어는 여전히 10 N입니다.
+
+</details>

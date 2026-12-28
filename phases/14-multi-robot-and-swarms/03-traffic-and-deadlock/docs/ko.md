@@ -22,53 +22,84 @@
 
 ## 개념
 
-여러 로봇이 같은 바닥을 쓰므로 정체 하나가 무리 전체를 멈출 수 있습니다. 각 로봇에서 그 로봇이 기다리는 로봇으로 화살표를 그립니다. 화살표의 고리가 deadlock입니다.
+자동차 네 대가 교차로의 네 칸에 서 있습니다. 누가 누구를 기다릴까요?
 
-해결책은 경로 전체가 비어 있을 때만 들어가서 그 전체를 잡는 것입니다.
+```text
+차    서 있는 칸   필요한 칸   쥐고 있는 차
+0     (0,0)        (1,0)       1번
+1     (1,0)        (1,1)       2번
+2     (1,1)        (0,1)       3번
+3     (0,1)        (0,0)       0번
+```
 
-기다리는 로봇은 아무것도 쥐고 있지 않으니 아무도 그 로봇을 기다리지 않습니다. 그래서 고리가 생길 수 없습니다. 대가는 잡아 둔 경로가 다른 로봇을 막는 것입니다.
+마지막 열을 따라가면 0, 1, 2, 3을 지나 다시 0입니다. 기다림이 고리가 되면 deadlock입니다.
+
+고치는 방법은 경로 전체가 비었을 때만 들어가고 한꺼번에 모두 잡는 것입니다.
+
+```text
+tick 1   0번이 3칸을 잡고 들어감
+tick 2   3번이 2칸을 잡고 들어감
+tick 4   1번이 2칸을 잡고 들어감
+tick 6   2번이 2칸을 잡고 들어감
+tick 7   네 대 모두 끝남
+```
+
+밖에서 기다리는 차는 아무 칸도 쥐지 않습니다. 그래서 아무도 그 차를 기다리지 않고 고리가 생기지 않습니다. 대신 잡아 둔 칸이 다른 차를 막습니다.
 
 ![wait-for 고리](../assets/diagram-wait-cycle.png)
 
-*화살표는 "그 칸에 서 있는 자동차를 기다린다"는 뜻입니다. 고리가 교착입니다.*
+*빨간 상자마다 갇힌 자동차와 쥐고 있는 칸(holds)이 있습니다. 화살표는 기다린다(waits for)는 뜻입니다.*
 
 ![경로 전체를 예약하거나 밖에서 기다리는 reservation](../assets/diagram-reservation.png)
 
-*로봇은 경로 전체가 비어 있을 때에만 들어와서 그 경로를 쥡니다. 바깥에서 기다리는 로봇은 아무것도 쥐지 않습니다.*
+*파랑은 들어가려는 차(Car wants to enter)이고 보라는 경로 전체가 비었는지 묻는 것(Is every cell on its route free?)입니다. 초록은 비었으므로(yes) 잡고 가는 것(Reserve all cells)이고 노랑은 아니므로(no) 밖에서 기다리는 것(Wait outside)입니다.*
 
 ![로봇 수에 따라 reservation 유무별로 끝낸 작업 수](../assets/fig-throughput.png)
 
-*왼쪽은 "비면 이동" 규칙에서는 무리가 멈추고 예약에서는 모든 작업이 끝나는 모습입니다. 오른쪽은 로봇이 늘면 예약이 더는 나아지지 않는 모습입니다.*
+*주황은 다음 칸이 비면 가는 규칙(move if free)이고 파랑은 경로 전체를 잡는 규칙(reserve)입니다. 왼쪽에서 주황은 멈추고 파랑은 작업(jobs) 40개를 모두 끝냅니다. 오른쪽에서 로봇이 6대를 넘으면 파랑도 더 늘지 않습니다.*
 
 [![예약한 칸](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*경로 전체가 비지 않으면 빨간 막대가 기다리는 자동차를 막습니다. 주황색은 잡아 둔 칸입니다.*
+*호박색은 잡아 둔 칸입니다. 빨간 막대는 경로가 비지 않은 차를 세웁니다.*
 
 <details><summary>The math (optional)</summary>
 
-교착에는 네 조건이 동시에 필요합니다. 한 칸에 로봇 하나, hold-and-wait, no pushing(누구도 밀려날 수 없음), circular wait(기다림이 고리를 이룸)입니다. 예약은 hold-and-wait를 없앱니다.
-클립에서 자동차 네 대는 2 x 2 격자에서 출발하고 각자 다음 자동차가 선 칸이 필요합니다.
-0번은 (0,0), (1,0), (1,1)로, 1번은 (1,0), (1,1)로, 2번은 (1,1), (0,1)로, 3번은 (0,1), (0,0)으로 달립니다.
-`naive`에서는 tick 1에 네 대가 모두 들어가고 `find_cycle()`은 `[0, 1, 2, 3]`을 돌려줍니다. `reserve`에서는 0번이 세 칸을 먼저 잡고 네 대가 tick 7까지 모두 끝냅니다.
-왼쪽 그림은 로봇 8대와 작업 40개를 30가지 배치로 평균한 값이고 "비면 이동"은 약 3.5개에서 멈추고 예약은 40개를 모두 끝냅니다. 오른쪽은 예약이 tick 30까지 31개 근처에서 평평해지는 모습입니다.
+deadlock은 네 가지가 함께 있어야 생깁니다. 한 칸에 로봇 하나, 쥔 채로 기다리기, 밀어내지 않기, 기다림의 고리입니다. 하나라도 깨면 생기지 않습니다. 경로 전체를 잡는 규칙은 둘째를 깹니다.
 
 </details>
 
 ## 만들기
 
-`Sim.wait_for()`는 로봇마다 누구를 기다리는지 찾고 `find_cycle()`은 화살표를 따라갑니다. `reserve` 정책은 경로 전체가 비어 있을 때에만 로봇을 들여보냅니다.
-
 ```python
-need = p if self.policy == "reserve" else p[:1]
-if len(self.at) < self.K and all(n not in self.occ and n not in self.res for n in need):
-```
+# {0: 1, 1: 2, 2: 3, 3: 0} -> [0, 1, 2, 3], a loop
+# {0: 1, 1: 2} -> None, a chain that ends
+def find_cycle(g: dict):
+    for start in g:
+        seen, r = [], start
+        while r in g and r not in seen:
+            seen.append(r)
+            r = g[r]                      # go to the robot it waits for
+        if r in seen:                     # back at a robot we already met
+            return seen[seen.index(r):]
+    return None
 
-테스트는 고리를 찾아내는지, 그리고 임의 작업 40개에서 예약이 고리를 남기지 않는지 확인합니다.
+# four cars in the crossing -> {0: 1, 1: 2, 2: 3, 3: 0}
+def wait_for(self) -> dict:
+    g = {}
+    for r, i in self.at.items():
+        p = self.paths[r]
+        if i + 1 < len(p) and p[i + 1] in self.occ:
+            g[r] = self.occ[p[i + 1]]     # who stands on the square it needs
+    return g
+
+# car 0 -> all 3 squares with "reserve", only the first one with "naive"
+need = p if self.policy == "reserve" else p[:1]
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/14-multi-robot-and-swarms/03-traffic-and-deadlock -q
-python3 phases/14-multi-robot-and-swarms/03-traffic-and-deadlock/code/figure.py
+python3 phases/14-multi-robot-and-swarms/03-traffic-and-deadlock/code/main.py
 ```
 
 ## 실제 도구로 보기
@@ -77,10 +108,20 @@ python3 phases/14-multi-robot-and-swarms/03-traffic-and-deadlock/code/figure.py
 
 ## 결과물
 
-`outputs/skill-traffic-deadlock.md`는 로봇 무리의 교통 규칙을 검토합니다.
+`outputs/skill-traffic-deadlock.md`는 로봇 무리의 교통 규칙을 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 예약 대신 "고리를 찾으면 한 칸 물러난다"로 바꾸세요.
-2. 모든 칸에 번호를 매기세요. 자동차는 번호가 커지는 순서로만 칸을 잡을 수 있습니다. 고리가 생길 수 있나요?
-3. 격자를 6 x 6으로 키우세요. 예약은 언제 더는 도움이 안 되나요?
+1. A는 B를, B는 C를 기다리고 C는 아무도 기다리지 않습니다. deadlock일까요?
+2. 모든 칸에 번호를 붙입니다. 자동차는 번호가 커지는 순서로만 칸을 잡을 수 있습니다. 고리가 생길까요?
+3. `code/main.py`에서 `4, "naive")`를 `3, "naive")`로 바꾸세요. 안에 최대 3대만 들어갑니다. 무엇이 출력되고 왜 그럴까요?
+
+<details><summary>정답</summary>
+
+1. 아닙니다. C가 움직이고 B, A가 차례로 움직입니다.
+2. 생기지 않습니다. 고리 안의 차는 모두 자기 칸보다 큰 번호를 기다립니다. 한 바퀴 돌면 번호가 끝없이 커져야 합니다.
+3. `cycle: None`입니다. 3번이 밖에 있어서 그 칸이 비고 2번이 갈 수 있습니다.
+
+사이트 미션: `cycle: None`입니다. 0번만 들어갔습니다.
+
+</details>

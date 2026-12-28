@@ -22,49 +22,84 @@ Four robots enter a small crossing. Each stops on a square because the next one 
 
 ## The Concept
 
-Many robots share one floor, so a single jam can stop the whole fleet. Draw an arrow from each robot to the robot it waits for. A loop of arrows is a deadlock.
+Four cars stand on the four squares of a crossing. Who waits for whom?
 
-The fix is to enter only when the whole route is free and then claim all of it.
+```text
+car   stands on   needs    held by
+0     (0,0)       (1,0)    car 1
+1     (1,0)       (1,1)    car 2
+2     (1,1)       (0,1)    car 3
+3     (0,1)       (0,0)    car 0
+```
 
-A waiting robot holds nothing, so nobody waits on it and no loop can form. The price: claimed routes block other robots.
+Follow the last column: 0, 1, 2, 3 and back to 0. A loop of waiting is a deadlock.
+
+The fix: enter only when the whole route is free, and claim all of it at once.
+
+```text
+tick 1   car 0 claims its 3 squares, goes in
+tick 2   car 3 claims its 2, goes in
+tick 4   car 1 claims its 2, goes in
+tick 6   car 2 claims its 2, goes in
+tick 7   all four are done
+```
+
+A car waiting outside holds nothing, so nobody waits for it and no loop can form. The price: claimed squares keep others out.
 
 ![Wait-for loop](../assets/diagram-wait-cycle.png)
 
-*An arrow means "waits for the car standing there". A loop is a deadlock.*
+*Each red box is a stuck car and the square it holds. An arrow means "waits for".*
 
 ![Reservation: take the whole route or wait outside](../assets/diagram-reservation.png)
 
-*A robot enters only if its whole route is free. A robot waiting outside holds nothing.*
+*Blue: a car wants in. Purple: is its whole route free? Green: yes, claim it and go. Yellow: no, wait outside.*
 
 ![Jobs finished with and without reservation as robots increase](../assets/fig-throughput.png)
 
-*Left: with "move if free" the fleet freezes, with reservation all jobs finish. Right: reservation stops improving as robots are added.*
+*Orange: move if the next square is free. Blue: claim the whole route. Left: orange freezes, blue finishes all 40 jobs. Right: beyond 6 robots blue gains nothing.*
 
 [![Reserved cells](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*A red bar stops a car whose whole route is not free. Amber marks claimed squares.*
+*Amber: claimed squares. A red bar stops a car whose route is not free.*
 
 <details><summary>The math (optional)</summary>
 
-Deadlock needs four things at once: one robot per cell, hold-and-wait, no pushing and circular wait. Reservation removes hold-and-wait. In the clip, four cars start on a 2 x 2 grid, each needing the next car's cell: car 0 drives (0,0), (1,0), (1,1), car 1 (1,0), (1,1), car 2 (1,1), (0,1), car 3 (0,1), (0,0). With `naive` all four enter at tick 1 and `find_cycle()` returns `[0, 1, 2, 3]`. With `reserve` car 0 takes its three cells first and all four finish by tick 7. Left plot: 8 robots, 40 jobs, mean of 30 layouts: "move if free" freezes near 3.5 jobs while reservation finishes all 40. Right: reservation levels off near 31 jobs by tick 30.
+A deadlock needs four things at once: one robot per square, holding while waiting, no pushing out, and a loop of waiting. Break any one and it cannot happen. Claiming whole routes breaks the second.
 
 </details>
 
 ## Build It
 
-`Sim.wait_for()` finds who each robot waits for, and `find_cycle()` follows the arrows. `reserve` lets a robot in only if its whole route is free.
-
 ```python
-need = p if self.policy == "reserve" else p[:1]
-if len(self.at) < self.K and all(n not in self.occ and n not in self.res for n in need):
-```
+# {0: 1, 1: 2, 2: 3, 3: 0} -> [0, 1, 2, 3], a loop
+# {0: 1, 1: 2} -> None, a chain that ends
+def find_cycle(g: dict):
+    for start in g:
+        seen, r = [], start
+        while r in g and r not in seen:
+            seen.append(r)
+            r = g[r]                      # go to the robot it waits for
+        if r in seen:                     # back at a robot we already met
+            return seen[seen.index(r):]
+    return None
 
-Tests check the loop is found, and that reservation never leaves a loop on 40 random jobs.
+# four cars in the crossing -> {0: 1, 1: 2, 2: 3, 3: 0}
+def wait_for(self) -> dict:
+    g = {}
+    for r, i in self.at.items():
+        p = self.paths[r]
+        if i + 1 < len(p) and p[i + 1] in self.occ:
+            g[r] = self.occ[p[i + 1]]     # who stands on the square it needs
+    return g
+
+# car 0 -> all 3 squares with "reserve", only the first one with "naive"
+need = p if self.policy == "reserve" else p[:1]
+```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/14-multi-robot-and-swarms/03-traffic-and-deadlock -q
-python3 phases/14-multi-robot-and-swarms/03-traffic-and-deadlock/code/figure.py
+python3 phases/14-multi-robot-and-swarms/03-traffic-and-deadlock/code/main.py
 ```
 
 ## Use It
@@ -77,6 +112,16 @@ Cross-check `find_cycle` (a cycle is the loop of arrows) against a ready-made cy
 
 ## Exercises
 
-1. Replace reservation with "back up one cell when a loop is found".
-2. Number every square. Cars may only take squares in rising number order. Can a loop form?
-3. Use a 6 x 6 grid. When does reservation stop helping?
+1. A waits for B, B waits for C, C waits for nobody. Is this a deadlock?
+2. Number every square. Cars may only take squares in rising order. Can a loop form?
+3. In `code/main.py` change `4, "naive")` to `3, "naive")`, so at most 3 cars may be inside. What does it print, and why?
+
+<details><summary>Answers</summary>
+
+1. No. C moves, then B, then A.
+2. No. Each car in a loop would wait for a higher number than it holds. Going around, the numbers would rise forever.
+3. `cycle: None`. Car 3 stays outside, so its square is free and car 2 can move on.
+
+Site mission: `cycle: None`. Only car 0 went in.
+
+</details>

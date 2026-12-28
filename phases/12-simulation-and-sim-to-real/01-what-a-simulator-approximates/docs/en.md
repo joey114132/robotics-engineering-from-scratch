@@ -24,43 +24,69 @@ You test an arm in simulation and it looks perfect. On the real robot the same c
 
 ## The Concept
 
-A simulator is where you test robot code safely, so you need to know how far to trust it. Here the "real arm" is also a program: the one with nothing left out. We give a real arm and a simulated copy the same commands, then delete one real effect at a time from the copy and see how far it drifts.
+Our "real arm" is also a program, the one with nothing left out. We send it and a copy the same commands and compare their angles. One number sums up the gap:
+
+```text
+gaps:     0.3   -0.4 rad
+squared:  0.09   0.16
+average:  0.125
+root:     0.35 rad       this is the RMS error
+```
+
+Now leave one effect at a time out of the copy. On a 0.4 m arm the fingertip is off by the gap times 0.4 m:
+
+```text
+left out      gap         at the fingertip
+friction      0.545 rad   22 cm
+motor lag     0.042 rad   1.7 cm
+sensor delay  0.029 rad   1.2 cm
+```
+
+Friction costs 13 times more than the lag, so model it first.
 
 ![Real vs sim](../assets/diagram-real-vs-sim.png)
 
-*The real command goes through a slow motor, a rubbing joint and a late sensor. The simple simulator skips all three.*
+*Red: the slow motor and the late sensor. Yellow: the arm with its friction. Grey, dashed: the simple copy that skips them.*
 
 ![Replay commands on real and simulated arms, rank the gaps](../assets/diagram-replay-rank.png)
 
-*Both get the same commands and neither corrects itself from a sensor, so nothing hides a gap.*
+*Blue: one list of commands. Yellow and grey: both arms run it. Red: the gap. Green: rank the gaps.*
 
 ![Real and simulated trajectories drift apart without friction](../assets/fig-divergence.png)
 
-*Without friction the copy drifts far. Missing lag or delay barely matters.*
-
-Friction matters far more than the delays, so model it first.
+*Top: the real arm (blue) and a copy without all three (orange). Below, orange: no friction, green: no lag, dark grey: no delay.*
 
 [![Three arms](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue is the real arm. Each ghost misses one effect: friction, motor lag, sensor delay. Only the ghost with no friction drifts.*
+*Blue: the real arm, three times. Dark ghosts: copies without friction, lag and delay, from left to right. Only the left one drifts.*
 
 <details><summary>The math (optional)</summary>
 
-The model is `J*w' = tm - b*w - c*tanh(w/eps) - k*sin(q)` and `Tm*tm' = u - tm`, stepped with RK4, which samples four rates per step. Here `tm` is the actual motor torque, `u` the commanded torque and `eps` softens the friction flip at zero speed. `J` is how hard the arm is to speed up, `b` a drag that grows with speed, `c` a constant rub, `k = m*g*l` gravity's pull and `Tm` the motor lag. RMS error is 0.545 rad without friction, 0.042 rad without lag and 0.029 rad without delay (1 rad is about 57 degrees). On a 0.4 m arm 0.545 rad is a fingertip 22 cm off, while lag and delay cost 1 to 2 cm, so friction costs 13 times more than lag. A joint with no friction, no lag and no command keeps its energy to 1e-6 (relative).
+The arm follows `J w' = tm - b w - c tanh(w / eps) - k sin(q)`: motor push minus drag, rub and gravity. The motor follows the command `u` by `Tm tm' = u - tm`. The commands never look at a sensor (open-loop), since corrections would hide the gap.
 
 </details>
 
 ## Build It
 
-The model is a swinging arm with friction, a slow motor and a late sensor.
-
 ```python
-def measured(p, u_fn, T):
+# x = angle, speed, motor torque; returns how fast each one changes
+def rhs(x, u, p):
+    q, w, tm = x
+    dw = (tm - p["b"] * w - p["c"] * math.tanh(w / EPS) - p["k"] * math.sin(q)) / p["J"]
+    return (w, dw, (u - tm) / p["Tm"] if p["Tm"] > 0 else 0.0)
+
+# sensor delay 0.02 s -> the same angles, 20 samples later
+def measured(p, u_fn, T) -> np.ndarray:
     q, n = simulate(p, u_fn, T)[:, 0], round(p["delay"] / DT)
     return np.concatenate([np.full(n, q[0]), q[: len(q) - n]]) if n else q
-```
 
-`effect_costs()` removes one effect at a time and returns the error.
+# friction 0.545, motor lag 0.042, sensor delay 0.029, all three 0.543
+def effect_costs(real, u_fn, T) -> dict:
+    ref = measured(real, u_fn, T)
+    off = {"friction": dict(b=0.0, c=0.0), "motor lag": dict(Tm=0.0), "sensor delay": dict(delay=0.0)}
+    off["all three"] = {k: v for d in list(off.values()) for k, v in d.items()}
+    return {n: float(np.sqrt(np.mean((measured({**real, **o}, u_fn, T) - ref) ** 2))) for n, o in off.items()}
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -80,6 +106,16 @@ Sources: MuJoCo XML reference, `joint/frictionloss`, `actuator/dyntype`, `actuat
 
 ## Exercises
 
-1. Halve the friction. Is it still the biggest cost?
-2. Make the commands ten times faster. Does delay matter more now?
-3. Remove all three effects at once. Is the combined cost the sum of the single costs?
+1. Three gaps are 0.1, -0.1 and 0.5 rad. What is the RMS error?
+2. Without the motor lag the gap is 0.042 rad. How far off is the fingertip of a 1 m arm?
+3. In `code/main.py` change `delay=0.02` to `delay=0.1`, a much later sensor. Does friction still cost the most?
+
+<details><summary>Answers</summary>
+
+1. (0.01 + 0.01 + 0.25) / 3 = 0.09, and its root is 0.3 rad. The one big gap dominates.
+2. 0.042 x 1 = 0.042 m, 4.2 cm.
+3. Yes, 0.533 rad. But the delay now costs 0.142 instead of 0.029, more than the lag.
+
+Site mission: yes. Friction still costs 0.467 rad, against 0.045 and 0.030.
+
+</details>

@@ -24,37 +24,57 @@ Picture a robot driving around a square. Wheel counts say it ended 1.4 m from th
 
 ## The Concept
 
-A robot that returns to a known place can fix its whole map at once, not one point.
+A rover drives forward twice and back once, on a line. It ends where it began, but its wheels say:
 
-Think of the trip as a chain of positions joined by springs. Each spring is a measured move. Recognising the start adds one more spring from the end back to the beginning.
+```text
+moves:   +1.1   +1.1   -2.0
+stops:    1.1    2.2    0.2   0.2 m off
+```
+
+Recognising the start adds a fourth spring: the last stop should be at 0. Compare two repairs by the squared stretches:
+
+```text
+move only the last stop:
+  one spring takes 0.2:    0.2^2      = 0.04
+share it among all four:
+  0.2 / 4 = 0.05 each:     4 x 0.05^2 = 0.01
+  stops:  1.05   2.10   0.05
+```
+
+Sharing wins, and it also moves the old stops.
 
 ![Poses are unknowns joined by springs, plus one loop spring](../assets/diagram-posegraph-springs.png)
 
-*Moves are springs. The loop adds one more.*
-
-All positions then shift together to stretch every spring as little as possible. The correction spreads along the whole trip.
+*Grey: the start, held. Blue: free poses. Arrows: springs.*
 
 [![False loop closure bends the map; true one closes it](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue, a false match, bends the map. Green, a true match, closes the square.*
+*Amber: the added spring. Green: a true match closes the square. Blue: a false match bends it.*
 
 ![Odometry drifts, a closure edge is added, all poses re-solve](../assets/diagram-posegraph-pipeline.png)
 
-*Add one spring, then shift all poses at once.*
+*Red: drift. Yellow: the start is recognised. Purple: add a spring, solve. Green: closed.*
 
 ![Before and after](../assets/fig-posegraph-loop.png)
 
-*Drift opens the loop. Solving closes it.*
+*Grey: the true square. Orange: wheels only, 1.42 m off at the end. Green: after closing.*
 
 <details><summary>The math (optional)</summary>
 
-A pose is `(x, y, heading)`. An edge from pose `i` to `j` carries a measurement `z`; its residual (how stretched the spring is) is `between(x_i, x_j) - z`, with the heading difference wrapped into one turn. Each residual is divided by its noise, so trusted springs are stiffer, and the cost is the sum of squared residuals. Gauss-Newton repeats the step that most reduces it. Sliding or turning the whole map changes no residual, so pose 0 is held fixed. Poses sit one per metre, 0 to 20; 5, 10, 15, 20 are corners. Odometry ends 1.42 m away with rms error 0.70 m. A true closure moves poses 5, 10, 15 and 20 by 0.20, 0.59, 1.03 and 1.41 m, and rms error falls to 0.09 m. A false closure raises it to 1.88 m and ends 3.6 m from the start.
+Each stretch is `between(x_i, x_j) - z`, times a weight: a trusted spring is stiffer. Gauss-Newton treats the stretches as straight-line changes, solves that easier problem, moves there and repeats. Moving the whole map stretches nothing, so pose 0 is held.
 
 </details>
 
 ## Build It
 
 ```python
+# a = (1, 0) facing up, b = (1, 2) facing up -> (2, 0, 0): b is 2 m straight ahead of a
+def between(a, b):
+    c, s = np.cos(a[2]), np.sin(a[2])
+    dx, dy = b[:2] - a[:2]
+    return np.array([c * dx + s * dy, -s * dx + c * dy, wrap(b[2] - a[2])])
+
+# poses 1.0 m apart, measured 1.1 m, weight 1 -> stretch -0.1
 def residuals(X, edges):
     out = []
     for i, j, z, w in edges:
@@ -63,11 +83,18 @@ def residuals(X, edges):
         out.append(w * e)
     return np.concatenate(out)
 
-J = jacobian(X, edges, free=range(1, len(X)))   # numeric, pose 0 held fixed
-dx = np.linalg.lstsq(J, -residuals(X, edges), rcond=None)[0]
+# the line trip above -> stops 0, 1.05, 2.10, 0.05
+def solve(X0, edges, iters=15):
+    X, free = X0.copy(), range(1, len(X0))          # pose 0 stays where it is
+    costs = [float(residuals(X, edges) @ residuals(X, edges))]
+    for _ in range(iters):
+        J, r = jacobian(X, edges, free), residuals(X, edges)
+        dx = np.linalg.lstsq(J, -r, rcond=None)[0].reshape(-1, 3)
+        X[1:] += dx                                 # all other poses move together
+        X[:, 2] = wrap(X[:, 2])
+        costs.append(float(residuals(X, edges) @ residuals(X, edges)))
+    return X, np.array(costs)
 ```
-
-Tests check that the total stretch never rises, the first pose stays put (the fixed anchor) and a wrong closure hurts.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -87,6 +114,16 @@ Sources: Kümmerle et al., g2o: A General Framework for Graph Optimization (ICRA
 
 ## Exercises
 
-1. Remove the heading error and see whether the closure still helps.
-2. Weaken the loop in `world()`: `0.3 * w_loop`, then `0.03 * w_loop`; watch error.
-3. Add a second closure halfway round the square.
+1. Four moves on a line end 0.5 m from the start. A loop spring joins them. How much does each spring take?
+2. Three perfect moves end at 1 m, but a false match says that is the start. What happens to each move?
+3. In `code/main.py` change `side=5` to `side=10`. Does closing the longer loop still help?
+
+<details><summary>Answers</summary>
+
+1. 0.5 / 5 = 0.1 m, because there are five springs.
+2. Each is bent by 1 / 4 = 0.25 m, though all were right.
+3. Yes. The wheels end 5.97 m off, and the rms error falls from 3.08 to 0.07 m.
+
+Site mission: yes, 0.13 m. Before closing it was 1.35 m.
+
+</details>

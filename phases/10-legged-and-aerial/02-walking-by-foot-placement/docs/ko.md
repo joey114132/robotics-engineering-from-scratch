@@ -14,7 +14,7 @@
 - **Stance**: 한 발이 땅에 닿아 있는 시간입니다.
 - **Touchdown**: 공중에 있던 발이 땅에 닿는 순간입니다.
 - **Deadbeat**: 한 걸음 만에 목표 속도에 이르고 그대로 유지하는 규칙입니다.
-- **Time constant (`Tc`)**: 몸이 얼마나 빨리 기우는지입니다. 01 레슨과 같은 값입니다.
+- **Time constant (`Tc`)**: 몸이 얼마나 빨리 기우는지입니다. 10/01과 같은 값입니다.
 
 ## 문제
 
@@ -22,53 +22,70 @@
 
 ## 개념
 
-이 모델에서 걷는 로봇에는 브레이크가 없고 발뿐이라서 발이 어디에 닿는지가 곧 속도를 올리고 내리는 방법입니다.
+이 로봇은 한 발로 0.4초씩 섭니다. 10/01의 넘어지는 규칙을 이 키에 맞추면 간단한 계산이 됩니다.
 
-로봇은 걸음이 끝날 때마다 몸의 위치와 속도를 보고 다음 걸음이 정확히 목표 속도로 끝나도록 다음 발 자리를 고릅니다. 이것이 deadbeat입니다.
+```text
+끝날 때 속도 = 2.0 x 지금 속도
+             - 5.7 x (발이 몸보다 앞선 거리)
+```
+
+지금 0.6 m/s로 걷습니다. 발을 세 자리에 놓고 두 걸음씩 가 봅니다.
+
+```text
+발이 앞선 거리  한 걸음 뒤          두 걸음 뒤
+0.105 m         1.2 - 0.60 = 0.60   0.60
+0.08 m          1.2 - 0.456 = 0.744 1.03
+0.13 m          1.2 - 0.74 = 0.46   0.18
+```
+
+너무 가까우면 걸음마다 더 빨라집니다. 너무 멀면 느려지다가 뒤로 갑니다. 그래서 로봇은 걸음마다 자기 상태를 재고 다음 발 자리를 새로 계산합니다.
 
 ![foot placement 한 step을 읽기, 풀기, 딛기, 넘어가기 순서로 보여 주는 루프](../assets/diagram-foot-placement-loop.png)
 
-*걸음마다 읽고 다음 발을 고릅니다.*
-
-걸음이 너무 길면 속도가 요동치다가 방향이 뒤바뀌기도 합니다.
-
-조금 짧은 걸음을 똑같이 반복하면 속도가 폭주합니다. 매번 다시 재되 규칙보다 5% 짧게 걸으면 폭주하지 않고 0.6이 아니라 0.67 m/s에서 안정됩니다. 40% 짧으면 다시 폭주합니다.
+*번호를 따라가세요. 파랑은 위치와 속도를 읽는 것(read x and v)이고 보라는 발 자리를 구하는 것(Solve for the foot)입니다. 노랑은 그 자리에 딛는 것(Swing foot lands)이고 초록은 몸이 발 위를 넘어가는 것(Body rolls over)입니다.*
 
 [![보행자 둘](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*파란 보행자는 걸음이 너무 길어 거의 나아가지 못하고 초록 보행자는 꾸준히 걷습니다.*
+*초록은 알맞은 걸음이고 파랑은 1.5배 긴 걸음입니다. 호박색은 발이 닿는 자리입니다.*
 
 ![step이 너무 짧으면 속도가 치솟고 너무 길면 속도가 흔들리는 모습](../assets/diagram-step-length-outcomes.png)
 
-*너무 짧으면 속도가 걷잡을 수 없이 커지고 너무 길면 속도가 요동칩니다.*
+*빨강은 너무 짧은 걸음(too short)이고 속도가 치솟습니다. 초록은 알맞은 걸음(deadbeat)입니다. 노랑은 너무 긴 걸음(too long)이고 속도가 흔들리다가 뒤로 갑니다(reverses).*
 
 ![걸음에 따른 속도](../assets/fig-com-over-steps.png)
 
-*알맞은 걸음이면 두 번째 걸음부터 속도가 안정됩니다.*
+*파랑은 알맞은 걸음(deadbeat step)이고 주황은 40% 짧은 걸음(steps 40% too short)입니다. 네모는 발이고 점선은 목표 속도(target)입니다.*
 
 <details><summary>The math (optional)</summary>
 
-stance는 `T` 동안 이어지고 다음 발은 `p`에 놓입니다.
-touchdown에 몸이 그 발보다 얼마나 앞에 있는지를 `u = x - p`라고 씁니다.
-01 레슨의 모델로 stance 끝의 속도를 구하면 `v' = (u/Tc) sinh(T/Tc) + v cosh(T/Tc)`입니다. `sinh`와 `cosh`는 `exp(t/Tc)`로 만든 곡선이고 넘어지는 몸의 움직임을 나타냅니다.
-`v' = v_target`으로 두고 `u`를 풀면 발은 `p = x - u`입니다.
-0.3 m/s에서 출발하고 목표는 0.6 m/s입니다.
-deadbeat로 걸으면 걸음마다 끝의 속도(m/s)는 0.31, 0.60, 0.60입니다(첫 발은 미리 놓아 둔 것입니다). 걸음을 1.5배 길게 하면 0.31, 0.42, 0.22, 0.67, -0.34입니다.
-걸음을 0.6배로 줄이면 여섯 번째 걸음에서 속도가 5 m/s에 이릅니다.
-일정한 속도로 걸을 때 deadbeat 걸음 길이는 `2 Tc v tanh(T/2Tc)`이고 `T = 0.4 s`, `h = 0.9 m`, `v = 0.6 m/s`이면 0.21 m입니다.
+몸이 발보다 `u`만큼 앞에 있으면 `T` 뒤의 속도는 `(u / Tc) sinh(T / Tc) + v cosh(T / Tc)`입니다. 여기서 `cosh`는 2.0이고 `sinh / Tc`는 5.7입니다. 이 값을 목표 속도로 놓고 `u`를 풀면 발 자리는 `x - u`입니다.
 
 </details>
 
 ## 만들기
 
 ```python
+# body at 0, speed 0.6, target 0.6 -> foot 0.105 m ahead
 def next_foot(x, v, v_target, T, h):
     tc = time_constant(h)
-    u = (v_target - v * np.cosh(T / tc)) * tc / np.sinh(T / tc)
+    u = (v_target - v * np.cosh(T / tc)) * tc / np.sinh(T / tc)     # how far the body is ahead of the foot
     return x - u
-```
 
-`walk()`는 걸음을 이어 붙이고 `step_scale`은 걸음 길이에 곱해지는 값이라 일부러 망가뜨려 볼 수 있습니다.
+# x0=-0.05, v0=0.3, target 0.6: speeds 0.31, 0.60, 0.60, 0.60 (the first foot was already down)
+def walk(n_steps, T, h, v_target, step_scale=1.0, x0=0.0, v0=0.0, p0=0.0, samples=20):
+    foot, x, v = p0, x0, v0
+    feet, t_all, x_all, v_end, x_end = [p0], [], [], [], []
+    for k in range(n_steps):
+        for t in np.linspace(0, T, samples, endpoint=False):        # points for the picture
+            t_all.append(k * T + t)
+            x_all.append(lipm_state(x, v, foot, t, h)[0])
+        x, v = lipm_state(x, v, foot, T, h)                         # the body at the end of the step
+        v_end.append(v)
+        x_end.append(x)
+        foot = foot + step_scale * (next_foot(x, v, v_target, T, h) - foot)
+        feet.append(foot)
+    return dict(t=np.array(t_all), x=np.array(x_all), feet=np.array(feet), v_end=np.array(v_end), x_end=np.array(x_end))
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -82,13 +99,20 @@ python3 phases/10-legged-and-aerial/02-walking-by-foot-placement/code/main.py
 
 ## 결과물
 
-`outputs/skill-foot-placement-check.md`는 발 위치 규칙의 deadbeat 일관성과 도달 범위 제한을 검토합니다.
+`outputs/skill-foot-placement-check.md`는 발 자리를 정하는 규칙이 한 걸음 만에 목표에 닿는지, 다리가 닿는 거리를 넘지 않는지 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 걸음을 길게도 짧게도 해 보고 속도를 보세요.
-2. `walk()`의 `foot` 줄을 아래로 바꿔 걸음을 0.3 m로 제한하세요. 목표 속도 `0.6`을 0.7과 0.8로 바꿔 유지되는지 보세요.
-   ```python
-   foot = foot + min(step_scale * (next_foot(x, v, v_target, T, h) - foot), 0.3)
-   ```
-3. `next_foot`에 `x` 대신 `x + 0.01`(1 cm 틀림)을 넣고 속도가 얼마나 벗어나는지 보세요.
+1. 끝날 때 속도 = 2.0 x 지금 속도 - 5.7 x (발이 앞선 거리)입니다. 로봇이 0.3 m/s로 가고 있고 0.6 m/s를 원합니다. 발을 어디에 놓을까요?
+2. 같은 규칙입니다. 0.5 m/s로 가고 있고 그대로 유지하려고 합니다. 발은 얼마나 앞에 놓을까요?
+3. `code/main.py`에서 `0.9, 0.6,`을 `0.9, 0.9,`로 바꾸세요. 목표가 0.9 m/s가 됩니다. 첫 줄에서 일정해진 걸음의 길이는 얼마일까요?
+
+<details><summary>정답</summary>
+
+1. 2.0 x 0.3이 이미 0.6이므로 몸 바로 아래입니다.
+2. 1.0 - 0.5 = 0.5이고 0.5 / 5.7 = 0.088 m입니다.
+3. 0.21 m가 아니라 0.32 m입니다. 속도가 1.5배이면 걸음도 1.5배입니다.
+
+사이트 미션: 아닙니다. 속도는 조금 빠른 0.67 m/s에서 멈춥니다. 로봇이 걸음마다 다시 재기 때문입니다.
+
+</details>

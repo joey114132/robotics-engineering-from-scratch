@@ -15,7 +15,7 @@
 | **Agreement speed (`lambda2`)** | 이웃 표에서 읽어 낸 수 하나로, 로봇들이 얼마나 빨리 합의하는지를 정합니다. | [14-02](phases/14-multi-robot-and-swarms/02-consensus/docs/ko.md) |
 | **Angle** | 각도입니다. 처음 방향에서 얼마나 돌았는지를 말합니다. | [00-03](phases/00-start-here/03-angles-and-radians/docs/ko.md) |
 | **Array shape** | 배열의 모양입니다. 숫자 격자에 행과 열이 몇 개인지를 말합니다. x, y, z가 있는 점 다섯 개는 5행 3열입니다. | [00-07](phases/00-start-here/07-python-env-and-numpy/docs/ko.md) |
-| **Assignment** | 로봇과 일을 하나씩 짝짓는 것입니다. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/ko.md) |
+| **Assignment** | 로봇과 일을 하나씩 짝짓는 것입니다. 일보다 로봇이 많으면 거리가 0인 가짜 일을 더합니다. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/ko.md) |
 | **At sign (`@`)** | 표와 점을 곱하는 기호입니다. 숫자 표를 다루는 Python 도구인 numpy에서 씁니다. | [00-05](phases/00-start-here/05-turning-a-point/docs/ko.md) |
 | **Attitude** | 드론이 공간에서 기울어진 모습입니다. | [10-04](phases/10-legged-and-aerial/04-cascaded-attitude-control/docs/ko.md) |
 | **Axis-angle** | 축과 각입니다. 회전을 어느 선(축) 둘레로 얼마나 도는지로 적는 방법입니다. | [01-03](phases/01-math-foundations/03-axis-angle-and-quaternions/docs/ko.md) |
@@ -95,6 +95,7 @@
 | **EKF** | extended Kalman filter로 로봇이 어디 있는지 추적하며 현재 추정값에서 직선 규칙을 쓰는 프로그램입니다. | [07-05](phases/07-state-estimation/05-extended-kalman-filter/docs/ko.md) |
 | **Elbow down / elbow up** | 같은 목표에 닿는 두 가지 팔 모양입니다. 팔꿈치가 아래에 있거나 위에 있습니다. | [02-02](phases/02-manipulator-kinematics/02-inverse-kinematics-2link/docs/ko.md) |
 | **Encoder** | 축이 얼마나 돌았는지 정수 단계로 알려 주는 센서입니다. | [04-03](phases/04-actuators-and-sensors/03-encoders-and-quantisation/docs/ko.md) |
+| **Energy check** | 팔 모델을 시험하는 방법입니다. 모터가 밀지 않고 마찰도 없으면 올바른 모델은 매번 비슷한 높이까지 흔들립니다. | [16-01](phases/16-capstones/01-arm-pick-and-place-sim/docs/ko.md) |
 | **Energy drift** | 시뮬레이션 속 상자나 진자가 원래 없어야 할 튐이나 흔들림을 얻는 현상입니다. | [12-02](phases/12-simulation-and-sim-to-real/02-timestep-and-solver/docs/ko.md) |
 | **Entropy** | 불확실성의 점수입니다. 모든 장소가 똑같이 그럴듯하면 큽니다. | [07-01](phases/07-state-estimation/01-bayes-filter/docs/ko.md) |
 | **Epsilon** | 쥐기가 실패에서 얼마나 떨어져 있는지입니다. 0이면 실패합니다. | [11-03](phases/11-contact-and-manipulation/03-grasp-quality/docs/ko.md) |
@@ -152,7 +153,7 @@
 | **Horizon (`N`)** | 계획 하나가 몇 step 앞을 내다보는지입니다. | [03-08](phases/03-dynamics-and-control/08-model-predictive-control/docs/ko.md) |
 | **Host** | 컨트롤러 loop를 돌리는 컴퓨터입니다. | [03-01](phases/03-dynamics-and-control/01-the-sampling-limit/docs/ko.md) |
 | **Hover** | 한 높이에 머무는 것입니다. | [10-03](phases/10-legged-and-aerial/03-quadrotor-model/docs/ko.md) |
-| **Hungarian method** | 전체 거리가 가장 낮은 배정을 차근차근 찾는 방법입니다. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/ko.md) |
+| **Hungarian method** | 전체 거리가 가장 낮은 배정을 차근차근 찾는 방법입니다. 테스트는 모든 짝짓기를 해 본 결과나 SciPy와 대조합니다. | [14-01](phases/14-multi-robot-and-swarms/01-task-allocation/docs/ko.md) |
 | **Hybrid control** | 어떤 축은 위치 제어로, 나머지 축은 힘 제어로 다루는 방식입니다. | [11-02](phases/11-contact-and-manipulation/02-force-and-hybrid-control/docs/ko.md) |
 | **Hypotenuse** | 빗변입니다. 직각삼각형에서 비스듬한 가장 긴 변입니다. | [00-02](phases/00-start-here/02-points-as-numbers/docs/ko.md) |
 | **ICP** | iterative closest point입니다. 가까운 점끼리 짝짓고 이동을 맞추는 일을 반복합니다. | [08-05](phases/08-mobile-robots/05-icp-scan-matching/docs/ko.md) |
@@ -214,7 +215,7 @@
 | **MDP** | 칸, 행동, 각 결과의 확률, reward를 적어 둔 목록입니다. 이름은 그냥 이름표입니다. | [13-05](phases/13-learning-for-robots/05-mdps-and-value-iteration/docs/ko.md) |
 | **Mean policy** | 가까운 시연의 움직임을 평균하는 규칙입니다. | [13-06](phases/13-learning-for-robots/06-multimodal-demos-and-action-chunks/docs/ko.md) |
 | **Measurement noise (`R`)** | 센서가 얼마나 들쭉날쭉한지로, 센서 오차의 퍼짐을 제곱한 값입니다. | [07-02](phases/07-state-estimation/02-kalman-filter/docs/ko.md) |
-| **Mock joint** | 잘못된 힘(torque)을 거부하는 가짜 팔입니다. 숫자가 아닌 값(NaN)으로 미는 경우가 그 예입니다. | [15-04](phases/15-safety-and-deployment/04-testing-robot-code/docs/ko.md) |
+| **Mock joint** | 한계를 넘거나 숫자가 아닌(NaN) 힘(torque)을 거부하는 가짜 팔입니다. | [15-04](phases/15-safety-and-deployment/04-testing-robot-code/docs/ko.md) |
 | **Model predictive control (MPC)** | 한계를 지키며 짧은 미래를 계획하고 첫 명령만 쓴 뒤 다시 계획하는 방법입니다. | [03-08](phases/03-dynamics-and-control/08-model-predictive-control/docs/ko.md) |
 | **Monitor** | controller가 볼 수 있는 신호로 경보를 내는 값싼 검사입니다. | [15-01](phases/15-safety-and-deployment/01-failure-modes/docs/ko.md) |
 | **Motor lag** | 모터의 힘이 명령을 따라잡기까지 걸리는 지연입니다. | [12-01](phases/12-simulation-and-sim-to-real/01-what-a-simulator-approximates/docs/ko.md) |
@@ -354,7 +355,7 @@
 | **Tick (`dt`)** | 제어 한 단계로 00/06의 time step과 같습니다. | [03-01](phases/03-dynamics-and-control/01-the-sampling-limit/docs/ko.md) |
 | **Time constant** | 오차가 약 3분의 2만큼 줄어드는 데 걸리는 시간입니다. | [11-02](phases/11-contact-and-manipulation/02-force-and-hybrid-control/docs/ko.md) |
 | **Time constant (`tau`)** | 가속도계가 넘겨받기 전까지 gyro를 믿는 시간입니다. | [07-04](phases/07-state-estimation/04-complementary-filter/docs/ko.md) |
-| **Time constant (`Tc`)** | 몸이 얼마나 빨리 기우는지입니다. 01 레슨과 같은 값입니다. | [10-02](phases/10-legged-and-aerial/02-walking-by-foot-placement/docs/ko.md) |
+| **Time constant (`Tc`)** | 몸이 얼마나 빨리 기우는지입니다. 10/01과 같은 값입니다. | [10-02](phases/10-legged-and-aerial/02-walking-by-foot-placement/docs/ko.md) |
 | **Time stamp** | 값을 잰 컴퓨터의 시계가 그 값에 적어 넣은 시각입니다. | [05-04](phases/05-robot-software/04-time-sync-and-traces/docs/ko.md) |
 | **Time step** | loop를 한 번 시작한 뒤 다음 번을 시작할 때까지 지난 시간입니다. 여기서는 0.1초입니다. | [00-01](phases/00-start-here/01-what-is-a-robot/docs/ko.md) |
 | **Time step (`dt`)** | 시간 스텝입니다. 컴퓨터가 한 번에 앞으로 넘기는 작은 시간 조각입니다. | [00-06](phases/00-start-here/06-time-steps/docs/ko.md) |

@@ -21,53 +21,80 @@ Cascaded attitude control adds a memory, the integral: a running total of the er
 
 ## The Problem
 
-Picture a hovering drone pushed by a gust for a second. A simple rule leans and stays leaning for the whole gust, so the drone drifts. A larger angle gain shrinks the lean, but the torque that holds against the gust stays the same.
+Picture a drone pushed by a one-second gust. A simple rule leans and stays leaning for the whole gust, so the drone drifts. A larger angle gain shrinks the lean, but the torque that holds against the gust stays the same.
 
 ## The Concept
 
-A real drone fights wind all day, so it must resist the push and still stay level.
+A gust twists the drone with 0.1 Nm. The simple rule pushes back 0.9 Nm for each radian of lean, so it needs a lean:
 
-Plain control leans 0.1 / 0.9 = 0.11 rad: gust torque over `kp`.
+```text
+0.9 x lean = 0.1
+lean = 0.1 / 0.9 = 0.11 rad = 6.4 degrees
+```
 
-The fix is the memory: while the drone is not level, it keeps adding push until the push matches the gust.
+Add a memory that grows while the drone leans. It takes over part of the work:
+
+```text
+memory   left for the lean   lean
+0        0.10 / 0.9          6.4 degrees
+0.05     0.05 / 0.9          3.2 degrees
+0.10     0                   0, level
+```
+
+At level the memory stops growing and holds the gust. Real drones cap the memory (windup).
 
 ![Single PD loop on angle leaves a steady lean](../assets/diagram-single-pd.png)
 
-*Plain control: the lean stays.*
+*Blue: the lean. Purple: the push. Yellow: the drone in the gust. No memory, so 6.4 degrees stay.*
 
 ![Cascade: outer angle loop around an inner rate loop](../assets/diagram-cascade.png)
 
-*Two loops, angle outside and turning speed inside, plus a memory.*
+*Purple: the outer loop asks for a turning speed, the inner one, with the memory ("PI"), delivers it.*
 
 [![Push back](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Both push back equally, but only green is level.*
-
-When the gust stops, the memory still holds the push, so the drone swings a little the other way. A real drone limits the memory so it cannot grow without bound (windup).
+*Red: the gust. Amber: the push back, equal on both. Blue, no memory, leans. Green, with memory, is level.*
 
 ![Gust response](../assets/fig-gust-response.png)
 
-*Plain control stays tilted. The memory returns to level.*
+*Orange: no memory. Blue: with memory. Grey band: the gust. Afterwards blue swings the other way: the memory still pushes.*
 
 <details><summary>The math (optional)</summary>
 
-The outer loop turns angle error `e` into a turn-rate command `omega_ref = k_theta * e`; the inner loop turns rate error into torque. With P inside, `tau = k_w (k_theta e - omega)`: exactly PD with `kp = k_w k_theta` and `kd = k_w`. A steady gust torque `d` leaves plain PD with error `d / kp`. The integral (gain `k_i`) of the rate error stops growing only at zero error, so it ends equal to the gust. Stable needs every root of `I s^3 + k_w s^2 + (k_w k_theta + k_i) s + k_i k_theta = 0` to have a negative real part. With `I = 0.004`, `kp = 0.9`, `kd = 0.084`, `k_i = 0.5`, a 0.1 Nm gust holds the PD loop at 0.11 rad (6.4 degrees). The cascade peaks near 4 degrees and pushes back 0.1 Nm at 0.5 degrees by 0.5 s. Setting `k_i = 0` gives plain PD again.
+The outer loop asks for a turning speed `k_theta e`, the inner one pushes `k_w (k_theta e - omega)`. That alone is the simple rule, with `kp = k_w k_theta` and `kd = k_w`. The memory adds `k_i` times the summed rate error. Too much memory with a weak `k_w` swings out of control.
 
 </details>
 
 ## Build It
 
 ```python
-def cascade(k_theta, k_w, k_i):
-    z = [0.0]
-    def ctrl(ref, th, w, dt):
-        e_w = k_theta * (ref - th) - w
-        z[0] += e_w * dt
-        return k_w * e_w + k_i * z[0]
-    return ctrl
-```
+# kp 0.9, leaning 0.111 rad, not turning -> pushes back 0.1 Nm
+def pd(kp, kd):
+    return lambda ref, th, w, dt: kp * (ref - th) - kd * w
 
-With the memory switched off this is plain PD.
+# the same lean -> 0.1 Nm at first, then a little more at every tick
+def cascade(k_theta, k_w, k_i):
+    z = [0.0]                                   # the memory
+
+    def ctrl(ref, th, w, dt):
+        e_w = k_theta * (ref - th) - w          # outer loop: how fast it should turn, minus how fast it does
+        z[0] += e_w * dt
+        return k_w * e_w + k_i * z[0]           # inner loop: push on that error, plus the memory
+
+    return ctrl
+
+# gust 0.1 Nm at 0.5 s -> after 1 s of it pd leans 6.4 degrees, cascade 0.05
+def simulate(ctrl, I, dt, t_end, disturbance, ref):
+    n = int(round(t_end / dt))
+    t = np.arange(n + 1) * dt
+    th, w, tau = np.zeros(n + 1), np.zeros(n + 1), np.zeros(n + 1)
+    for i in range(n):
+        tau[i] = ctrl(ref(t[i]), th[i], w[i], dt)
+        w[i + 1] = w[i] + (tau[i] + disturbance(t[i])) / I * dt
+        th[i + 1] = th[i] + w[i + 1] * dt
+    tau[n] = tau[n - 1]
+    return t, th, w, tau
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -85,9 +112,16 @@ The last test checks stability against a ready-made SciPy tool.
 
 ## Exercises
 
-1. Change the memory `ki` from `0.5` to `2.0`. The swing after the gust shrinks: the lowest tilt goes from -3.91 to -2.1 degrees. Why?
-2. Clip the torque: use this as `ctrl`'s `return` line, then use 0.10. Watch the peak.
-   ```python
-   return float(np.clip(k_w * e_w + k_i * z[0], -0.12, 0.12))
-   ```
-3. Try `kd = 0.04`, `ki = 2.0`: the drone swings out of control.
+1. The gust is 0.1 Nm and the simple rule's gain doubles to 1.8. How large are the lean and push?
+2. The gust is 0.2 Nm and the memory holds 0.11. What lean is left at gain 0.9?
+3. In `code/main.py` change `0.084, 0.5` to `0.084, 2.0`, a faster memory. How does the peak lean of the cascade change?
+
+<details><summary>Answers</summary>
+
+1. 0.1 / 1.8 = 0.056 rad, 3.2 degrees. It still pushes 0.1 Nm.
+2. 0.09 / 0.9 = 0.1 rad, 5.7 degrees.
+3. From 3.93 to 2.1 degrees. The swing afterwards shrinks too, from -3.91 to -2.1.
+
+Site mission: the same as plain PD, 6.65 degrees at the peak and 6.37 at 1.5 s. Without memory the two loops are the simple rule.
+
+</details>

@@ -13,7 +13,7 @@ wrapper는 정책과 모터 사이에 끼우는 평범한 코드예요. 화면�
 ## 핵심 용어
 
 - **Learned policy**: 로봇이 본 것을 행동으로 바꾸는 학습된 모델입니다.
-- **Safety wrapper**: 정책과 모터 사이에서 모든 명령을 제한하는 평범한 코드입니다.
+- **Safety wrapper**: 정책과 모터 사이에서 모든 명령을 제한하는 평범한 코드입니다. 숫자가 아닌 출력(NaN)은 0으로 바꾸고 고친 횟수를 셉니다.
 - **Clip**: 값을 범위 안으로 잘라 넣는 것입니다.
 - **Rate limit**: step 한 번에 명령이 바뀔 수 있는 크기의 상한입니다.
 - **Stale observation**: wrapper가 허용하는 것보다 오래된 카메라 화면입니다.
@@ -24,45 +24,70 @@ wrapper는 정책과 모터 사이에 끼우는 평범한 코드예요. 화면�
 
 ## 개념
 
-학습된 모델은 한계를 시험할 수 있는 평범한 코드로 감쌉니다. 여기 모델은 시연을 따라 합니다. 가장 가까운 시연 5개의 미는 힘을 평균합니다. wrapper에는 단순한 규칙이 세 개 있습니다. 화면이 너무 오래됐거나 모델의 출력이 숫자가 아니면 미는 힘을 서서히 0으로 줄입니다. 안전한 최댓값보다 세게 밀지 않습니다.
-미는 힘을 너무 빨리 바꾸지 않습니다. 이 규칙들은 미는 힘만 제한하고 팔이 어디까지 가는지는 막지 못합니다. policy가 계속 3 Nm를 요청하면 안전한 각도를 훨씬 넘어갑니다. 규칙마다 몇 번 작동했는지 세므로 wrapper가 무엇을 고쳐야 했는지 알 수 있습니다.
+엉뚱한 출력 하나에 규칙 두 개가 작동합니다.
+
+```text
+모델이 요구한 힘                39.9 Nm
+3을 넘지 않기                    3.0 Nm
+마지막 힘 0.31, 변화 0.5까지     0.81 Nm
+```
+
+팔은 거의 느끼지 못합니다. 세 번째 규칙은 얼어붙은 카메라를 위한 것입니다. 화면이 3 step보다 오래되면 0을 요구합니다. 변화 규칙이 힘을 서서히 줄입니다.
+
+```text
+3.0  2.5  2.0  1.5  1.0  0.5  0.0
+```
+
+모델은 가장 비슷한 시연 다섯 개의 힘을 평균합니다. 다음에 무엇을 말할지는 아무도 모릅니다. wrapper의 규칙은 시험할 수 있습니다.
+
+하지만 이 규칙은 힘을 제한할 뿐 위치를 제한하지는 않습니다. 모델이 3 Nm를 계속 요구하면 팔은 한계를 넘어갑니다.
 
 ![정책 시스템](../assets/diagram-policy-system.png)
 
-*action은 wrapper를 지나고 wrapper는 화면이 얼마나 오래됐는지도 확인합니다.*
+*번호를 따라가세요. 파랑은 시연(Expert demos), 보라는 모델(Policy), 초록은 wrapper입니다. 노랑은 팔(Arm joint)과 팔을 보는 카메라(Camera picture)입니다.*
 
 ![고장 둘](../assets/diagram-policy-broken.png)
 
-*갑자기 튀는 큰 출력은 잘리고 변화율이 제한됩니다. 낡은 화면은 힘 0을 요청하는 hold가 되고 변화율 제한 때문에 서서히 줄어듭니다.*
+*빨강은 고장 두 가지입니다. 튀는 출력(Spike)과 끊긴 카메라(Camera lost)입니다. 초록은 wrapper가 바꾸어 놓은 결과입니다.*
 
 [![팔 둘](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*갑자기 튀는 출력이 파란 팔을 빨간 한계 막대 너머로 던집니다. wrapper를 두른 초록 팔은 거의 영향을 받지 않습니다.*
+*빨간 화살표는 미는 힘이고 빨간 막대는 한계입니다. 파란 팔은 wrapper가 없어서 막대를 넘습니다. 초록 팔에는 wrapper가 있습니다.*
 
 ![깨끗한 실행에서 wrapper가 거의 바꾸지 않는 그래프](../assets/fig-policy-result.png)
 
-*깨끗한 실행에서 wrapper는 거의 아무것도 바꾸지 않습니다.*
+*고장이 없는 실행입니다. 회색 점선은 전문가(expert), 파랑은 모델(cloned policy)입니다. 주황 점선은 wrapper를 두른 것(cloned + wrapper)이고 거의 같습니다.*
 
 ![고장 뒤에도 wrapper가 joint를 한계 아래로 두는 그래프](../assets/fig-policy-faults.png)
 
-*wrapper가 있으면 spike나 화면 유실 뒤에도 관절이 한계 아래에 머뭅니다. 없으면 한계를 넘습니다.*
+*주황은 wrapper가 없을 때(no wrapper), 파랑은 있을 때(with wrapper)입니다. 점선은 한계(joint limit)인 1.3 rad입니다. 회색은 고장이 난 때입니다.*
 
 <details><summary>The math (optional)</summary>
 
-이 규칙은 명령을 제한하지만 관절 위치의 안전까지 보장하지는 않습니다. 항상 3 Nm를 요청하는 정책은 이 wrapper 안에서도 관절을 8.5 rad까지 보냅니다.
-규칙은 이렇습니다. 화면이 3 step보다 오래되었거나 action이 숫자가 아니면 토크 0을 요청하고(1 step은 0.02초) 토크는 3 Nm로 clip하고 step당 변화는 최대 0.5 Nm로 제한합니다.
-step 30에서 spike 때문에 정책이 39.9 Nm를 요구합니다. clip하면 3 Nm인데 직전 토크가 0.31 Nm였으므로 변화율 제한이 0.81 Nm까지만 허용합니다.
-spike에서는 최대 토크가 wrapper 없이 약 40 Nm, 있으면 3 Nm이고 관절 최대각은 1.36 rad 대 1.01 rad입니다. 관측 유실에서는 1.47 rad 대 1.01 rad입니다. 한계는 1.3 rad입니다.
-튀는 출력으로 파란 팔은 한계를 0.056 rad 지나칩니다(4배로 크게 그렸습니다). 깨끗한 실행은 clip과 hold가 0회이지만 변화율 제한은 19회 작동합니다. spike 실험은 clip 1회, 관측 유실 실험은 토크 0을 요청한 step이 23개입니다.
+한 step은 0.02초입니다. 마지막 힘이 `u`일 때 출력은 `u + clip(clip(raw, -3, 3) - u, -0.5, 0.5)`입니다. 힘이 0이 되면 마찰이 팔을 세웁니다. 중력을 받는 팔이라면 0 대신 받치는 힘이 필요합니다.
 
 </details>
 
 ## 만들기
 
 ```python
-if age > self.max_age or not np.isfinite(raw): raw = 0.0
-c = np.clip(raw, -self.umax, self.umax)
-r = self.u + np.clip(c - self.u, -self.du, self.du)
+# the model: average the pushes of the 5 closest demonstrations
+def fit(X, Y, k=5):
+    def policy(obs):
+        d = ((X - obs) ** 2).sum(1)
+        return float(Y[np.argpartition(d, k)[:k]].mean())
+    return policy
+
+# the wrapper, last push 0.31: (39.9, age 0) -> 0.81. Last push 3.0: (3.0, age 4) -> 2.5
+def __call__(self, raw, age):
+    if age > self.max_age or not np.isfinite(raw):                # old picture or NaN: ask for zero
+        raw, self.n["hold"] = 0.0, self.n["hold"] + 1
+    c = float(np.clip(raw, -self.umax, self.umax))                # never harder than 3
+    r = self.u + float(np.clip(c - self.u, -self.du, self.du))    # never change by more than 0.5
+    self.n["clip"] += c != raw
+    self.n["rate"] += r != c
+    self.u = r
+    return r
 ```
 
 ```bash
@@ -79,10 +104,20 @@ ROS 2의 로봇 하드웨어 구동 패키지인 ros2_control도 joint 명령을
 
 ## 결과물
 
-`outputs/skill-policy-wrapper-audit.md`는 범위, 변화율, 낡은 관측을 점검합니다.
+`outputs/skill-policy-wrapper-audit.md`는 범위, 변화율, 낡은 관측을 살피는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. 허용하는 화면 나이를 올려서 화면 유실 실험이 한계를 넘는 때를 찾으세요.
-2. 네 번째 규칙으로 위치 제한이나 속도 제한을 넣으세요.
+1. 힘은 한 step에 0.5까지만 바뀝니다. 마지막 힘이 0.81이고 모델이 3을 요구합니다. 모터에는 얼마가 갈까요?
+2. 화면이 너무 오래됐을 때 힘이 2 Nm입니다. 몇 step 뒤에 0이 될까요?
+3. `code/main.py`에서 `umax=UMAX`를 `umax=1.0`으로 바꾸세요. 고장이 없는 실행의 `clip` 횟수는 무엇을 말해 줄까요?
 
+<details><summary>정답</summary>
+
+1. 0.81 + 0.5 = 1.31 Nm입니다.
+2. 2 / 0.5 = 4 step입니다.
+3. 0에서 53으로 뜁니다. 멀쩡한 실행에도 wrapper가 끼어들므로 이 한계는 너무 빡빡합니다.
+
+사이트 미션: `hold`는 0이고 peak q는 1.55로 wrapper가 없을 때의 1.47보다 나쁩니다. 팔이 낡은 화면을 믿고 변화 규칙 때문에 미는 힘을 늦게 멈춥니다.
+
+</details>

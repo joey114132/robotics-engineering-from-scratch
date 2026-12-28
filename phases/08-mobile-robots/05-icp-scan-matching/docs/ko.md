@@ -25,60 +25,77 @@ ICP는 새 점마다 가장 가까운 옛 점을 짝지어요. 그다음 새 점
 
 ## 개념
 
-로봇은 이 방법으로 바퀴 기록에서 나온 추측을 스캐너가 실제로 본 것에 맞춰 바로잡습니다.
+한 줄 위의 1, 2, 3 m에 옛 벽 점 세 개가 있습니다. 새 점이 가까이에서 시작하면 이렇게 됩니다.
 
-ICP는 새 점마다 가장 가까운 옛 점을 짝지은 뒤 새 스캔 전체를 밀고 돌려서 짝 사이를 가깝게 합니다. 짝 사이가 더는 가까워지지 않을 때까지 이것을 반복합니다.
+```text
+새 점:            1.2   2.2   3.2
+가장 가까운 점:   1     2     3
+차이:            -0.2  -0.2  -0.2
+이동: 평균인 -0.2.  꼭 맞음
+```
+
+이번에는 더 멀리서 시작합니다. 옳은 이동은 -0.7입니다.
+
+```text
+새 점:            1.7   2.7   3.7
+가장 가까운 점:   2     3     3    틀린 짝
+차이:             0.3   0.3  -0.7
+이동: -0.1 / 3 = -0.03.  다음부터 멈춤
+```
+
+방에서는 ICP가 미는 것에 더해 스캔을 돌리기도 합니다. 직선 벽 하나만 보이면 벽을 따라 얼마나 미끄러졌는지는 알 수 없습니다.
 
 ![ICP 반복](../assets/diagram-icp-loop.png)
 
-*짝짓고 옮기고 반복합니다.*
-
-가깝게 시작하면 가장 가까운 점이 진짜 짝이라서 스캔이 맞물립니다. 멀리서 시작하면 가장 가까운 점이 엉뚱한 벽에 속해서 스캔이 갇힙니다.
+*번호를 따라가세요. 노랑은 스캔 두 장(Two scans)입니다. 보라는 짝을 짓고(Pair) 이동을 맞추는 것(Fit)이고 파랑은 옮기는 것(Move)입니다. 회색은 오차가 아직 줄어드는지(Error still falling?) 묻습니다. 초록은 끝(Done)입니다.*
 
 [![가깝게 시작과 멀리 시작](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*초록은 자리를 잡습니다. 파랑은 엉뚱한 벽과 짝이 되어 갇힙니다.*
+*초록은 0.2 rad 틀어져 시작해서 벽에 딱 붙습니다. 파랑은 2.6 rad 틀어져 시작해서 틀린 자리에 갇힙니다.*
 
 ![큰 offset이 실패하는 이유](../assets/diagram-icp-failure.png)
 
-*큰 어긋남은 점을 엉뚱한 벽과 짝짓습니다.*
+*번호를 따라가세요. 빨강은 먼 시작(Scan starts far off)과 틀린 짝(not the true twin)입니다. 보라는 그 틀린 짝에 가장 잘 맞는 이동입니다. 노랑은 갇힌 상태(Stuck)이고 오차가 0.54 m로 남습니다.*
 
 ![ICP를 네 장으로 본 모습](../assets/fig-icp-basin.png)
 
-*작은 시작 오차에서는 괜찮고 큰 시작 오차에서는 갇힙니다.*
+*회색은 첫 스캔(reference scan)이고 주황은 두 번째 스캔(moving scan)입니다. 오른쪽 아래에서 시작 각도가 70도쯤을 넘으면 오차가 갑자기 뜁니다.*
 
 <details><summary>The math (optional)</summary>
 
-두 점 집합의 중심을 각자의 평균에 맞춥니다.
-짝지은 점들이 어떻게 겹치는지를 SVD(표준 행렬 도구)로 분해하면 가장 좋은 회전 `R`이 나옵니다.
-거울상은 부호를 바로잡아 막습니다.
-이동은 `t = q_mean - R p_mean`입니다.
-점은 0.05 m 간격입니다.
-0.2 rad 어긋나게 시작하면 가장 가까운 옛 점까지의 평균 거리가 0.39 m이고 12번 반복하면 0.016 m가 됩니다.
-2.6 rad 어긋나게 시작하면 4.07 m이고 25번 반복해도 0.54 m에서 멈추며 스캔은 여전히 2.5 rad 틀어져 있습니다.
-오차는 오르지 않습니다.
-각 맞춤이 그때의 짝에서 최적이기 때문입니다.
-이 방에서는 시작 회전이 약 65~70도까지는 결과가 좋고 100도에서는 local minimum에 빠집니다.
-직선 벽 하나로는 벽을 따라 미끄러지는 이동을 정할 수 없습니다.
+두 점 묶음에서 각자의 평균을 뺍니다. 짝지은 점의 SVD가 가장 좋은 회전 `R`을 주고 부호를 고쳐서 거울상을 막습니다. 이동은 `t = q_mean - R p_mean`입니다. 어느 차례에도 오차가 커지지 않지만 틀린 답에서 멈출 수 있습니다.
 
 </details>
 
 ## 만들기
 
 ```python
+# new dot 1.7 against old dots 1, 2, 3 -> index 1, the dot at 2
+def nearest(A, B):
+    return np.argmin(((A[:, None, :] - B[None, :, :]) ** 2).sum(-1), axis=1)
+
+# (0, 0), (1, 0) onto (0, 0), (0, 1) -> R turns 90 degrees left, t = (0, 0)
 def kabsch(P, Q):
     pc, qc = P.mean(0), Q.mean(0)
     U, _, Vt = np.linalg.svd((P - pc).T @ (Q - qc))
-    D = np.diag([1.0, np.sign(np.linalg.det(Vt.T @ U.T))])
+    D = np.diag([1.0, np.sign(np.linalg.det(Vt.T @ U.T))])  # forbid a mirror image
     R = Vt.T @ D @ U.T
     return R, qc - R @ pc
 
-match = dst[nearest(cur, dst)]
-dR, dt = kabsch(cur, match)
-cur = cur @ dR.T + dt
+# dots 1.2, 2.2, 3.2 onto 1, 2, 3 -> t = -0.2
+def icp(src, dst, iters=60, tol=1e-12):
+    R, t, cur = np.eye(2), np.zeros(2), src.copy()
+    errs = []
+    for _ in range(iters):
+        match = dst[nearest(cur, dst)]                      # pair
+        errs.append(np.sqrt(((cur - match) ** 2).sum(1).mean()))
+        dR, dt = kabsch(cur, match)                         # fit one move
+        cur, R, t = cur @ dR.T + dt, dR @ R, dR @ t + dt    # move
+        if len(errs) > 1 and errs[-2] - errs[-1] < tol:
+            break
+    errs.append(np.sqrt(((cur - dst[nearest(cur, dst)]) ** 2).sum(1).mean()))
+    return R, t, np.array(errs)
 ```
-
-`icp()`는 이것을 반복하고 전체 회전, 이동, 오차 기록을 돌려줍니다.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -88,21 +105,26 @@ python3 phases/08-mobile-robots/05-icp-scan-matching/code/main.py
 
 ## 실제 도구로 보기
 
-Open3D는 3D 라이브러리입니다. 여기에는 대략적인 시작 추측을 받는 완성된 ICP가 있습니다. `icp()`와 비교해 보세요.
+Open3D는 3D 라이브러리입니다. 여기에는 대략적인 시작 추측을 받는 완성된 ICP가 있습니다. 시작 추측으로는 바퀴 기록을 쓸 수 있습니다.
 
 출처는 Open3D의 ICP registration tutorial입니다(https://www.open3d.org/docs/latest/tutorial/pipelines/icp_registration.html, 2026년 11월 10일 확인).
 
 ## 결과물
 
-`outputs/skill-icp-check.md`는 스캔 정합 단계의 나쁜 시작, 평평한 벽, 근거 없는 확신을 점검합니다.
+`outputs/skill-icp-check.md`는 스캔 정합에서 나쁜 시작, 평평한 벽, 근거 없는 확신을 찾는 점검표입니다. 영어로 되어 있습니다.
 
 ## 연습 문제
 
-1. `for` 반복문 위에 두 스캔의 노이즈를 넣으세요. 남는 간격은 두 배가 되지만 회전 0.2와 1.0은 여전히 맞춰집니다.
+1. 옛 점은 1, 2, 3에 있고 새 점이 1.4, 2.4, 3.4에 있습니다. 첫 이동은 얼마이고 맞는 이동일까요?
+2. 옛 점은 그대로이고 새 점이 1.9, 2.9, 3.9에 있습니다. 첫 이동은 얼마일까요?
+3. `code/main.py`에서 `[0.3, -0.2]`를 `[1.3, -0.2]`로 바꾸세요. 1 m 더 밀린 채 시작합니다. 회전 0.2와 1.0은 그래도 맞을까요?
 
-   ```python
-   rng = np.random.default_rng(0)
-   ref, cur = ref + rng.normal(0, 0.02, ref.shape), cur + rng.normal(0, 0.02, cur.shape)
-   ```
-2. `(0.2, 1.0, 2.6)`을 원하는 회전으로 바꾸고 ICP가 실패하는 곳을 찾으세요.
-3. 벽 하나만 남기세요. `ROOM = np.array(...)` 안의 점 목록만 `[[0, 0], [6, 0]]`으로 바꾸고 회전은 `(0.2,)`만 쓰며 `icp` 뒤에 `print(t.round(2))`를 넣습니다. 옆 이동이 0.28이 아니라 -0.02로 틀립니다. 스캔이 벽을 따라 미끄러지기 때문입니다.
+<details><summary>정답</summary>
+
+1. 가장 가까운 점이 1, 2, 3이므로 -0.4이고 맞는 이동입니다.
+2. 가장 가까운 점이 2, 3, 3입니다. (0.1 + 0.1 - 0.9) / 3 = -0.23이고 -0.9가 아닙니다. 1.67에서 멈추고 계속 틀립니다.
+3. 네. 둘 다 0.016 m로 끝납니다. 다만 16번과 30번으로 더 오래 걸립니다.
+
+사이트 미션: 1.4가 처음으로 실패하고 0.601 m가 남습니다. 1.0과 1.2는 0.016 m로 끝납니다.
+
+</details>

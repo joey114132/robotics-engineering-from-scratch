@@ -23,43 +23,79 @@ You drop a simulated ball and it bounces higher than where it fell, or a simulat
 
 ## The Concept
 
-Every simulator moves time forward in steps, so a wrong step can make robot tests lie. The old-speed update creates extra bounce (energy) out of nowhere. The speed-first update drifts far less. Even then a step that is too big can make the result blow up, so shrink the step until the answer stops changing.
+A 1 kg weight hangs on a spring that pulls back with 1 N per metre. It starts 1 m out, at rest. Take one step of 0.5 s in two ways:
+
+```text
+old speed:    x = 1 + 0.5 x 0     = 1.0
+              v = 0 - 0.5 x 1     = -0.5
+speed first:  v = 0 - 0.5 x 1     = -0.5
+              x = 1 + 0.5 x -0.5  = 0.75
+```
+
+The energy, half of x squared plus half of v squared, should stay at 0.50:
+
+```text
+              start  1 step  2 steps  12 steps
+old speed     0.50   0.63    0.78     7.28
+speed first   0.50   0.41    0.43     0.56
+```
+
+The old-speed update makes energy out of nothing. The other one only wobbles.
 
 ![Update order](../assets/diagram-update-order.png)
 
-*Left: move with the old speed. Right: update the speed first, then move.*
+*Red: old speed (explicit Euler), energy grows. Green: speed first (semi-implicit), it stays bounded.*
 
-![Step sizes](../assets/diagram-dt-sweep.png)
-
-*Start from a tiny step and make it bigger until the result changes.*
-
-![Drift and rebound](../assets/fig-dt-sweep.png)
-
-*Left: worst pendulum energy drift by step size, far smaller with the speed-first update. Right: first bounce height by step size.*
+A hard pad needs small steps:
 
 [![Three crates](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Same drop, three step sizes. Only the smallest step (green) bounces back to the drop height.*
+*All use the old speed. Blue: 3 ms and 1 ms steps, too high. Green: 0.1 ms. Amber: the drop height.*
+
+![Drift and rebound](../assets/fig-dt-sweep.png)
+
+*Orange: old speed. Blue: speed first. Right: at big steps both miss the dashed line.*
+
+![Step sizes](../assets/diagram-dt-sweep.png)
+
+*Blue and green: a tiny step gives the reference. Yellow: raise the step. Red: the answer moves, go back.*
 
 <details><summary>The math (optional)</summary>
 
-The old-speed update is called explicit Euler and the speed-first update semi-implicit Euler. A mass on a spring has position `x`, speed `v` and frequency `w`. Explicit Euler multiplies its energy by `1 + (w*dt)^2` each step. Semi-implicit Euler stays stable while `w*dt < 2`. At `dt` 0.01 s explicit Euler drifts 39% in 10 s and semi-implicit 0.95%. A 1 kg mass dropped 0.1 m onto a 10 kN/m contact should return to 0.1 m. Explicit Euler returns 0.274 m at 3 ms (2.7 times too high) and 0.103 m at 0.1 ms. Semi-implicit stays within 5% up to 3 ms and returns 0.65 m at 19 ms, 6 times too high.
+A weight `m` on a spring `K` swings with `w = sqrt(K / m)`. The old-speed update multiplies its energy by `1 + (w dt)^2` each step, here 1.25. Speed first stays stable while `w dt < 2`. The pad has `w` = 100, so `dt` must stay below 0.02 s.
 
 </details>
 
 ## Build It
 
-One step function covers both methods. The contact is a spring that pushes up only below the floor.
-
 ```python
+# x 1, v 0, pull back -x, dt 0.5: "euler" -> (1.0, -0.5), anything else -> (0.75, -0.5)
 def step(method, x, v, acc, dt):
     if method == "euler":
-        return x + dt * v, v + dt * acc(x)
-    v = v + dt * acc(x)
+        return x + dt * v, v + dt * acc(x)      # old speed
+    v = v + dt * acc(x)                         # speed first
     return x + dt * v, v
-```
 
-`pendulum_drift()` measures the worst energy error of a pendulum, and `rebound_height()` the top of the first bounce.
+# 10 s with dt 0.01: "euler" -> 0.39, "semi" -> 0.0095
+def pendulum_drift(method, dt, T=10.0, q0=1.0) -> float:
+    q, w, e0, worst = q0, 0.0, pendulum_energy(q0, 0.0), 0.0
+    for _ in range(round(T / dt)):
+        q, w = step(method, q, w, lambda a: -K_GRAV / J * math.sin(a), dt)
+        worst = max(worst, abs(pendulum_energy(q, w) - e0) / e0)
+    return worst
+
+# dropped from 0.1 m with dt 0.003: "euler" -> 0.274, "semi" -> 0.099
+def rebound_height(method, dt, h0=H0, T=0.6) -> float:
+    acc = lambda x: -G + K_CONTACT * max(-x, 0.0)       # the pad pushes only below x = 0
+    x, v, hit, apex = h0, 0.0, False, 0.0
+    for _ in range(round(T / dt)):
+        x, v = step(method, x, v, acc, dt)
+        if abs(x) > 1e6:
+            return math.inf
+        hit = hit or x < 0
+        apex = max(apex, x) if hit and x > 0 else apex
+    return apex
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -79,6 +115,16 @@ Sources: MuJoCo XML reference, `option/timestep` and `option/integrator` (https:
 
 ## Exercises
 
-1. Halve the contact stiffness. How much bigger can the step be?
-2. Find the biggest step where the pendulum energy drifts under 1%.
-3. The 19 ms run bounces far too high but does not blow up. Why?
+1. The old-speed update with `w dt` = 0.1. How much energy is added in one step?
+2. A pad has `w` = 200. Below which step is the speed-first update stable?
+3. In `code/main.py` change `K_CONTACT, G, H0 = 1e4` to `K_CONTACT, G, H0 = 4e4`, a pad four times harder. How high does "semi" bounce at 3 ms and at 19 ms?
+
+<details><summary>Answers</summary>
+
+1. 1 + 0.1^2 = 1.01, so 1%.
+2. 2 / 200 = 0.01 s.
+3. 0.108 m and 7.757 m. Now `w` is 200, and 19 ms is far above the limit of 10 ms.
+
+Site mission: 0.105 m, close to 0.1. The euler column says 0.502 m, five times too high.
+
+</details>

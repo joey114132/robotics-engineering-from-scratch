@@ -11,7 +11,7 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "assets"
 def tunnel():
     d = Diagram()
     d.title("How the car drives through a post")
-    a = d.box("Post is 0.5 wide\n(2r)", 0, 0, "red")
+    a = d.box("Post is 0.2 wide\n(2r)", 0, 0, "red")
     b = d.box("Pegs 1.0 apart,\nwider than the post", 0, 1, "yellow")
     c = d.box("Pegs land before\nand after the post", 0, 2, "purple")
     e = d.box("All pegs say free,\ncar hits the post", 0, 3, "red")

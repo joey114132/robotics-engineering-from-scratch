@@ -24,42 +24,72 @@ Average the left demos with the right ones and the rover drives into the pillar.
 
 ## The Concept
 
-People solve one task in different ways, and a robot copying them must still pick one. Picking one demonstration avoids the bad average, but picking again every step can flip sides and wobble. So the robot follows a short chunk of the next few moves and picks new chunks matching the old plan.
+One demonstration steers 0.054 left, its mirror image 0.054 right. The average is 0: straight at the pillar. So pick one.
+
+Picking again at every step would wobble. So the rover copies chunks of 8 steps, a new one every 4. Where two overlap, the new one's share grows. The old plan steers 0.05 left:
+
+```text
+new chunk's share      0.2   0.4   0.6   0.8
+new one flips side     0.03  0.01 -0.01 -0.03
+new one agrees         0.05  0.05  0.05  0.05
+```
+
+Flipped, it adds up to 0: the pillar again. So each new chunk must agree with the old one.
 
 ![Average or commit](../assets/diagram-average-or-commit.png)
 
-*Both answers are right at the start, but their average is wrong.*
+*Red: averaging hits the pillar. Green: picking one side clears it.*
 
 ![Chunk overlap](../assets/diagram-chunk-overlap.png)
 
-*A new chunk starts before the old one ends, and the overlap blends from old to new.*
+*Blue: two chunks. Purple: the blend. Green: both on the same side.*
 
 ![Chunk fan](../assets/fig-chunk-fan.png)
 
-*Left: the average goes straight through the pillar. Middle: sampling splits both ways round. Right: longer chunks wobble less.*
+*Left, orange: the average. Middle, blue: 40 sampled drives. Right: longer chunks wobble less (blue) and clear it more often (orange).*
 
 [![Steps vs chunks](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue picks a demonstration every step and wobbles. Green follows chunks and glides.*
+*Blue picks again at every step and wobbles. Green follows chunks and glides.*
 
 <details><summary>The math (optional)</summary>
 
-At the start the two demonstrations steer +0.054 and -0.054 sideways, so the mean is 0. Over 50 runs, one-step sampling clears the pillar 98% of the time with jitter 0.034 per step. Chunks of 8 steps, a new one every 4, clear it 100% with jitter 0.011. With chunks of 2 or more, jitter falls under half and all 60 rollouts clear the pillar. Each demonstration's weight comes from a Gaussian kernel (a weight larger for demonstrations closer to where the robot is) on how close it passes. Without a `prefix` (the part of the old chunk the new one must match), the blend can head at the pillar. `SIGMA_A` sets how strongly a new chunk must agree with the old one. If the split is 5 to 1, the sampler goes left about five times in six.
+A demonstration's weight shrinks with its squared distance from the rover (scale `SIGMA`) and with the squared gap between its chunk and the steps already planned, the `prefix` (scale `SIGMA_A`). A small `SIGMA_A` means a new chunk must agree closely.
 
 </details>
 
 ## Build It
 
 ```python
-j = ((P[:, :-1] - x) ** 2).sum(2).argmin(1)            # nearest state in each demo
-logw -= ((chunks[:, :len(prefix)] - prefix) ** 2).sum((1, 2)) / (2 * SIGMA_A**2)
-a = w * new[k] + (1 - w) * old[k + stride]             # blend while chunks overlap
+# at the start with H=8 -> the next 8 moves of one demonstration, left or right
+def sample_chunk(P, A, x, H, rng, prefix=None):
+    j = ((P[:, :-1] - x) ** 2).sum(2).argmin(1)                       # nearest spot on each demo
+    pad = np.concatenate([A, np.zeros((len(A), H, 2))], 1)
+    chunks = np.array([pad[d, j[d]:j[d] + H] for d in range(len(P))])
+    logw = -((P[np.arange(len(P)), j] - x) ** 2).sum(1) / (2 * SIGMA**2)
+    if prefix is not None:                                            # must agree with the old plan
+        logw -= ((chunks[:, :len(prefix)] - prefix) ** 2).sum((1, 2)) / (2 * SIGMA_A**2)
+    w = np.exp(logw - logw.max())
+    return chunks[rng.choice(len(P), p=w / w.sum())]                  # pick one, never average
+
+# H=8, overlap=4 -> a new chunk every 4 steps, the new one's share is 0.2, 0.4, 0.6, 0.8, then 1
+def rollout_chunks(P, A, x0, H, overlap, rng, steps=60):
+    x, path, stride, new = np.array(x0, float), [np.array(x0, float)], H - overlap, None
+    for t in range(steps):
+        if t % stride == 0:
+            old, new, t1 = new, sample_chunk(P, A, x, H, rng, None if new is None else new[stride:]), t
+        k = t - t1
+        w = (k + 1) / (overlap + 1) if old is not None and k < overlap else 1.0
+        a = w * new[k] + (1 - w) * old[k + stride] if w < 1 else new[k]
+        x = x + a
+        path.append(x)
+    return np.array(path)
 ```
 
 ```bash
 cd robotics-engineering-from-scratch
 python3 -m pytest phases/13-learning-for-robots/06-multimodal-demos-and-action-chunks -q
-python3 phases/13-learning-for-robots/06-multimodal-demos-and-action-chunks/code/figure.py
+python3 phases/13-learning-for-robots/06-multimodal-demos-and-action-chunks/code/main.py
 ```
 
 ## Use It
@@ -74,6 +104,16 @@ Sources (abstracts, 2026-11-10): Zhao et al., arXiv:2304.13705; Chi et al., arXi
 
 ## Exercises
 
-1. Split the demos 5 left to 1 right: in `code/main.py`, under the `demos(6, ...)` line, add `P, A = P[[0, 2, 4, 6, 8, 1]], A[[0, 2, 4, 6, 8, 1]]`, indented. The average clears the pillar. Why is an even split dangerous?
-2. Make `SIGMA_A` large, so chunks may disagree, and count test drives that hit the pillar.
-3. Add noise to the actions. At which chunk length does the wobble stop falling?
+1. Five demonstrations steer +0.06, one steers -0.06. What is the average? Is it still 0?
+2. A new chunk starts every 4 steps. How many start in 40 steps?
+3. In `code/main.py` change `0.3, 0.15, 0.01, 40` to `0.3, 0.15, 0.2, 40`, so chunks may disagree. How many of the 50 chunk drives hit the pillar?
+
+<details><summary>Answers</summary>
+
+1. (5 x 0.06 - 0.06) / 6 = 0.04. No: it leans to the busy side. An even split is the dangerous one.
+2. 40 / 4 = 10.
+3. Two: clear falls from 1.00 to 0.96.
+
+Site mission: it falls a little, from 0.0108 to 0.0099. Longer chunks change plans less often.
+
+</details>

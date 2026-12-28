@@ -7,7 +7,7 @@
   "ko": {
     "hook": "forward kinematics는 제 팔을 따라 걷는 일이에요. 돌고 걷고 돌고 걷다가 한 번만 셈을 놓쳐도 제 손은 딴 곳에 가 있어요.",
     "mission": "link가 2 m와 1.5 m인 팔이 있습니다. 손은 base에 얼마나 가까이, 또 얼마나 멀리 갈 수 있을까요? 먼저 계산하고 `(cd phases/01-math-foundations/02-forward-kinematics/code && python3 -c \"from main import *; print(reach_bounds([2.0, 1.5]))\")`를 실행해 확인하세요. 가장 가까운 거리와 가장 먼 거리가 차례로 나옵니다.",
-    "clip": "두 팔이 정확히 같은 관절 각도를 받고 손끝이 닿은 자리마다 주황 점이 남습니다. link [1, 1] 팔은 원판 전체를 채웁니다. link [3, 1] 팔은 긴 link가 짧은 link보다 2만큼 길어서 안쪽 회색 고리보다 가까이 오지 못합니다."
+    "clip": "두 팔이 정확히 같은 관절 각도를 받고 손끝이 닿은 자리마다 호박색 점이 남습니다. link [1, 1] 팔은 원판 전체를 채웁니다. link [3, 1] 팔은 긴 link가 짧은 link보다 2만큼 길어서 안쪽 회색 고리보다 가까이 오지 못합니다."
   },
   "toy": null,
   "three": "planar-fk-reach-3d"

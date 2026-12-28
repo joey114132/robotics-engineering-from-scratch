@@ -24,40 +24,66 @@ Your controller works on the simulated arm and fails on the real one, which is a
 
 ## The Concept
 
-No two real robots are identical, so tuning on one perfect copy is a gamble. Instead we tune on many simulated arms whose weight, friction and delay are randomly changed. Too narrow a range misses real differences. Too wide guards against arms that never occur, so the arm settles slowly.
+Take a plain arm, one 30% lighter and one 30% heavier. Each steps to a target at 1 rad. It passes if it settles by 0.8 s and never swings past 1.05 rad. A pass costs its settling time, a fail 2 s:
+
+```text
+arm         gains A        gains B
+light       0.50           0.53
+plain       0.40           0.58
+heavy       2.00 (fails)   0.46
+average     0.97           0.52
+```
+
+Gains A were tuned on the plain arm alone. The heavy arm swings to 1.1 rad. Gains B, tuned across many arms, win on average.
 
 ![Test loop](../assets/diagram-dr-loop.png)
 
-*Change every number a little, run the same controller on each arm, and count how many succeed.*
+*Blue: pick a width. Yellow: random arms. Purple: the same gains on each. Green: the score.*
 
 ![Randomisation ranges too narrow, well matched, and too wide](../assets/diagram-dr-widths.png)
 
-*Too narrow is brittle, the right width is reliable and fast, too wide is slow and over-cautious.*
+*Red: too narrow, fails. Green: matches, reliable and fast. Yellow: too wide, reliable but slow.*
 
 ![Width results](../assets/fig-dr-width.png)
 
-*Left: gains tuned on the average arm often fail on arms that differ from it, gains tuned on many arms rarely do. Right: tuning wider than needed costs speed.*
+*Orange: tuned on the average arm. Blue: across width 0.3. Green: across 0.6. Right: cost is lowest at the real spread (dashed).*
 
 [![Same 12 arms](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Lamps light as arms settle. The green set, tuned on the right width, settles first.*
+*Green: tuned across 0.3. Blue: 0.6. White lamps light as arms settle, green first.*
 
 <details><summary>The math (optional)</summary>
 
-Each number is scaled by `1 +- w`. A PD controller with a torque limit and sensor delay steps a joint by 1 rad. It succeeds if it settles within 0.05 rad by 0.8 s and peaks below 1.05 rad. A failure costs 2 s. `tune()` keeps the `kp`, `kd` pair with the lowest mean cost. At width 0.3 inertia 0.05 becomes anything from 0.035 to 0.065. On 300 such test arms (seed 7), gains tuned on the average arm (`kp` 4.5, `kd` 0.70) succeed 57% of the time. Gains tuned across 0.3 (`kp` 7.7, `kd` 1.35) reach 99% with mean cost 0.53 s. Gains tuned across 0.6 (`kp` 4.5, `kd` 0.88) reach 100% but cost 0.59 s on average, about 10% more. In the opening clip, the average-arm gains fail on 6 of 12 separately sampled arms.
+Every number is multiplied by `1 + w * U`, with `U` random between -1 and 1. `tune()` tries 18 x 18 pairs of `kp` and `kd` and keeps the lowest mean cost. On 300 test arms, gains tuned across 0.3 cost 0.53 s on average. Gains tuned across 0.6 cost 0.59 s.
 
 </details>
 
 ## Build It
 
-`simulate()` runs many arms at once. `tune()` tries every pair of gains on the same random arms and keeps the best.
-
 ```python
-def sample(width, n, rng):
+# width 0.3, plain inertia (heaviness) 0.05 -> random values from 0.035 to 0.065
+def sample(width, n, rng) -> dict:
     return {k: v * (1 + width * rng.uniform(-1, 1, n)) for k, v in NOM.items()}
-```
 
-Width 0 gives the average arm.
+# one column of angles per arm -> passed or not, and the settling time
+def score(q):
+    out = np.abs(q - REF) > BAND                                    # further than 0.05 rad from the target
+    settle = (len(q) - np.argmax(out[::-1], 0)) * DT * out.any(0)   # the last moment it was outside
+    return (settle <= SETTLE) & (q.max(0) < OVERSHOOT), settle
+
+# evaluate(4.508, 0.705, 0.3, 300, 7) -> about (0.57, 1.10): 57% pass, mean cost 1.10 s
+def evaluate(kp, kd, width, n, seed):
+    ok, st = score(simulate(sample(width, n, np.random.default_rng(seed)), np.full(n, kp), np.full(n, kd)))
+    return float(ok.mean()), float(np.where(ok, st, FAIL).mean())
+
+# tune(0.3, 40, 1) -> about (7.7, 1.35): the pair of gains with the lowest mean cost on 40 random arms
+def tune(width, n, seed, kps=KPS, kds=KDS):
+    kp, kd = (g.ravel() for g in np.meshgrid(kps, kds, indexing="ij"))
+    P = sample(width, n, np.random.default_rng(seed))
+    ok, st = score(simulate({k: np.tile(v, len(kp)) for k, v in P.items()}, np.repeat(kp, n), np.repeat(kd, n)))
+    cost = np.where(ok, st, FAIL).reshape(len(kp), n).mean(1)
+    return float(kp[cost.argmin()]), float(kd[cost.argmin()])
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -77,6 +103,16 @@ Sources: MuJoCo 3.11.0 Python bindings (2026-11-09).
 
 ## Exercises
 
-1. Randomise one number at a time (weight, friction, delay). Which one matters most?
-2. Make the real arms differ less (width 0.15). What tuning width is best?
-3. Score the worst arm instead of the average.
+1. An arm's friction is 0.05 and the width is 0.2. What are the smallest and largest friction?
+2. Two arms settle in 0.5 s and 0.6 s, one fails (2 s). What is the average cost?
+3. In `code/main.py` change `kd, 0.3, 300, 7)` to `kd, 0.6, 300, 7)`, so the test arms differ twice as much (the printed text still says 0.3). Which gains win?
+
+<details><summary>Answers</summary>
+
+1. 0.05 x 0.8 = 0.04 and 0.05 x 1.2 = 0.06.
+2. (0.5 + 0.6 + 2) / 3 = 1.03 s.
+3. Width 0.6 with 0.91, against 0.74 and 0.48. Match the width to the real spread.
+
+Site mission: yes. Tuning on 0.15 gives 0.88, on 0.0 only 0.57. Tuning on 0.3 gives 0.99.
+
+</details>

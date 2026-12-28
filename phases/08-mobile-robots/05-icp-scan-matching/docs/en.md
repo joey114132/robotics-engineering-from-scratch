@@ -24,50 +24,77 @@ Picture a robot that scans a room, drives a little, and scans again. Its wheel c
 
 ## The Concept
 
-A robot uses this to correct its wheel-based guess with what its scanner sees.
+Three old wall dots sit at 1, 2 and 3 m on a line. Start the new dots close:
 
-ICP pairs each new dot with the nearest old dot, then slides and turns the whole new scan to bring the pairs closer. It repeats until the pairs stop getting closer.
+```text
+new dots:     1.2   2.2   3.2
+nearest old:  1     2     3
+gaps:        -0.2  -0.2  -0.2
+move: the average, -0.2.  A perfect fit.
+```
+
+Now start them farther off. The right move is -0.7:
+
+```text
+new dots:     1.7   2.7   3.7
+nearest old:  2     3     3     wrong partners
+gaps:         0.3   0.3  -0.7
+move: -0.1 / 3 = -0.03.  Stuck next time.
+```
+
+In a room, ICP also turns the scan. One straight wall alone cannot fix sliding along it.
 
 ![ICP loop](../assets/diagram-icp-loop.png)
 
-*Pair, move, repeat.*
-
-Starting close, the nearest dots are the true partners and the scans lock together. Starting far away, nearest dots belong to the wrong walls and the scans get stuck.
+*Yellow: two scans. Purple: pair and fit. Blue: move. Grey: go on while the error falls. Green: done.*
 
 [![Near start, far start](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Green settles. Blue pairs wrong walls and gets stuck.*
+*Green: started 0.2 rad off, settles on the walls. Blue: 2.6 rad off, stuck.*
 
 ![Why a big offset fails](../assets/diagram-icp-failure.png)
 
-*A big offset pairs dots with the wrong wall.*
+*Red: a far start and wrong partners. Purple: the best fit for them. Yellow: stuck, 0.54 m off.*
 
 ![ICP in four views](../assets/fig-icp-basin.png)
 
-*Fine for small starting errors, stuck for big ones.*
+*Grey: the first scan. Orange: the second. Bottom right: past about 70 degrees the error jumps.*
 
 <details><summary>The math (optional)</summary>
 
-Centre both dot sets on their averages. The SVD (a standard matrix tool) of how paired dots line up gives the best turn `R`, with a sign fix that forbids a mirror image; the shift is `t = q_mean - R p_mean`. The dots sit 0.05 m apart. Started 0.2 rad off, the average distance to the nearest old dot is 0.39 m and 12 iterations bring it to 0.016 m. Started 2.6 rad off, it is 4.07 m and 25 iterations stop at 0.54 m, still 2.5 rad off. The error never rises: each fit is optimal for its pairs. The result is good up to a start rotation of about 65 to 70 degrees for this room; at 100 degrees it is a local minimum. One straight wall cannot fix sliding along it.
+Subtract each set's average. The SVD of the paired dots gives the best turn `R`, with a sign fix against mirror images. The shift is `t = q_mean - R p_mean`. No round raises the error, but the loop can stop at a wrong answer.
 
 </details>
 
 ## Build It
 
 ```python
+# new dot 1.7 against old dots 1, 2, 3 -> index 1, the dot at 2
+def nearest(A, B):
+    return np.argmin(((A[:, None, :] - B[None, :, :]) ** 2).sum(-1), axis=1)
+
+# (0, 0), (1, 0) onto (0, 0), (0, 1) -> R turns 90 degrees left, t = (0, 0)
 def kabsch(P, Q):
     pc, qc = P.mean(0), Q.mean(0)
     U, _, Vt = np.linalg.svd((P - pc).T @ (Q - qc))
-    D = np.diag([1.0, np.sign(np.linalg.det(Vt.T @ U.T))])
+    D = np.diag([1.0, np.sign(np.linalg.det(Vt.T @ U.T))])  # forbid a mirror image
     R = Vt.T @ D @ U.T
     return R, qc - R @ pc
 
-match = dst[nearest(cur, dst)]
-dR, dt = kabsch(cur, match)
-cur = cur @ dR.T + dt
+# dots 1.2, 2.2, 3.2 onto 1, 2, 3 -> t = -0.2
+def icp(src, dst, iters=60, tol=1e-12):
+    R, t, cur = np.eye(2), np.zeros(2), src.copy()
+    errs = []
+    for _ in range(iters):
+        match = dst[nearest(cur, dst)]                      # pair
+        errs.append(np.sqrt(((cur - match) ** 2).sum(1).mean()))
+        dR, dt = kabsch(cur, match)                         # fit one move
+        cur, R, t = cur @ dR.T + dt, dR @ R, dR @ t + dt    # move
+        if len(errs) > 1 and errs[-2] - errs[-1] < tol:
+            break
+    errs.append(np.sqrt(((cur - dst[nearest(cur, dst)]) ** 2).sum(1).mean()))
+    return R, t, np.array(errs)
 ```
-
-`icp()` repeats this and returns the total turn, shift and the error history.
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -77,7 +104,7 @@ python3 phases/08-mobile-robots/05-icp-scan-matching/code/main.py
 
 ## Use It
 
-Open3D, a 3D library, has a ready-made ICP that takes a rough starting guess. Compare it with `icp()`.
+Open3D, a 3D library, has a ready-made ICP that takes a rough starting guess, such as the one from the wheels.
 
 Sources: Open3D ICP registration tutorial, https://www.open3d.org/docs/latest/tutorial/pipelines/icp_registration.html (opened 2026-11-10).
 
@@ -87,11 +114,16 @@ Sources: Open3D ICP registration tutorial, https://www.open3d.org/docs/latest/tu
 
 ## Exercises
 
-1. Add noise to both scans above the `for` loop. The gap doubles, but turns 0.2 and 1.0 line up:
+1. The old dots are at 1, 2 and 3, the new dots at 1.4, 2.4 and 3.4. What is the first move, and is it right?
+2. Same old dots, new dots at 1.9, 2.9 and 3.9. What is the first move?
+3. In `code/main.py` change `[0.3, -0.2]` to `[1.3, -0.2]`, one metre more shift. Do turns 0.2 and 1.0 still line up?
 
-   ```python
-   rng = np.random.default_rng(0)
-   ref, cur = ref + rng.normal(0, 0.02, ref.shape), cur + rng.normal(0, 0.02, cur.shape)
-   ```
-2. Change `(0.2, 1.0, 2.6)` to your own turns and find where ICP fails.
-3. Keep one wall: change only the point list in `ROOM` to `[[0, 0], [6, 0]]`, use turn `(0.2,)`, and add `print(t.round(2))` after `icp`. Sideways gives -0.02, not 0.28: the scan slides.
+<details><summary>Answers</summary>
+
+1. The nearest are 1, 2 and 3, so -0.4. That is right.
+2. The nearest are 2, 3 and 3. (0.1 + 0.1 - 0.9) / 3 = -0.23, not -0.9. It stops at 1.67 and stays wrong.
+3. Yes, both end at 0.016 m. They need more rounds: 16 and 30.
+
+Site mission: 1.4 is the first that fails, at 0.601 m. 1.0 and 1.2 end at 0.016 m.
+
+</details>

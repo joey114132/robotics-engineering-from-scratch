@@ -25,50 +25,74 @@ Your control program crashes while the arm is moving, and the arm keeps its last
 
 ## The Concept
 
-The arm keeps moving during the timeout, then needs more distance to brake. Both together must fit in the room left before the hard stop. Braking takes `v x v / (2a)`: at 2 rad/s with `a = 8` that is 0.25 rad. With 0.5 rad of room, 0.25 rad is left: at most 0.125 s of timeout. A long timeout is dangerous, and a very short one stops the arm for no reason.
+The arm swings at 2 rad/s, and the hard stop is 0.5 rad ahead when the program dies. The brakes take off 8 rad/s every second. How long may the watchdog wait?
+
+```text
+braking     2 x 2 / (2 x 8) = 0.25 rad
+left over   0.5 - 0.25      = 0.25 rad
+timeout     0.25 / 2        = 0.125 s
+```
+
+Try two timeouts:
+
+```text
+0.05 s   2 x 0.05 + 0.25 = 0.35   stops short
+0.2 s    2 x 0.2  + 0.25 = 0.65   hits it
+```
+
+Do not go too short either. If messages come every 0.01 s and one is late, a tiny timeout stops the arm for nothing.
 
 ![Watchdog flow](../assets/diagram-watchdog-flow.png)
 
-*A quiet heartbeat past the timeout triggers a stop.*
+*Blue: the program and its heartbeat. Yellow: the arm. Purple: the watchdog. Green: the brake takes over.*
 
 ![Stop budget](../assets/diagram-stop-budget.png)
 
-*Distance during the timeout plus braking distance must fit in the room left.*
+*Red: the program dies. Yellow: travel while waiting. Purple: travel while braking. Green: at rest before the stop.*
 
 [![Two timeouts](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Green trips quickly and stops short. Blue waits too long and hits the stop.*
+*Amber lamp: the watchdog acts. Green waits 0.05 s and stops short. Blue waits 0.2 s and hits the black stop.*
 
 ![Cut vs ramp](../assets/fig-cut-vs-ramp.png)
 
-*Switching the motor off lets the joint coast through the limit. A steady brake stops it short.*
+*Orange: power cut, the arm coasts past the limit (black). Blue: a steady brake stops it in time.*
 
 ![Timeout budget](../assets/fig-timeout-budget.png)
 
-*A longer timeout means the arm ends further past the limit, growing evenly.*
+*Blue: simulated travel. Dashed: the sum above. Black: the room. Orange: the longest safe timeout.*
 
 <details><summary>The math (optional)</summary>
 
-Braking at constant deceleration `a` from speed `v` covers `v^2 / (2a)`. The timeout must satisfy `v T + v^2 / (2a) <= room`, so `max_timeout = (room - v^2/(2a)) / v`. Example: the joint is at 1.0 rad moving at 2 rad/s and the stop is at 1.5 rad, so the room is 0.5 rad. Braking at 8 rad/s^2 needs 2^2 / (2 * 8) = 0.25 rad, leaving 0.25 rad for the timeout: T <= 0.25 / 2 = 0.125 s. A 0.05 s timeout stops at 1.30 rad in simulation. A 0.2 s timeout travels 0.4 rad first and hits the stop. Each 10 ms of timeout adds 0.02 rad. A timeout must also exceed the heartbeat period plus jitter, or one late message stops the joint.
+Braking from speed `v` at deceleration `a` takes `v / a` seconds at average speed `v / 2`, so `v^2 / (2a)` in all. The rule is `v T + v^2 / (2a) <= room`. Friction helps a little, so the simulated arm stops slightly sooner.
 
 </details>
 
 ## Build It
 
-`stop_distance` gives the braking distance and `max_timeout` the longest timeout that still fits the room left.
-
 ```python
+# timeout 0.05, last message at 0.49 s -> not tripped at 0.53 s, tripped at 0.55 s
+class Watchdog:
+    def __init__(self, timeout):
+        self.timeout, self.last = timeout, 0.0
+
+    def beat(self, t):                          # a heartbeat arrived
+        self.last = t
+
+    def tripped(self, t):
+        return t - self.last > self.timeout
+
+# speed 2, braking 8 -> 0.25 rad
 def stop_distance(v, a):
     return v * v / (2.0 * a)
 
+# room 0.5, speed 2, braking 8 -> 0.125 s
 def max_timeout(room, v, a):
     t = (room - stop_distance(v, a)) / v
-    if t <= 0:
+    if t <= 0:                                  # even with no waiting it cannot stop in time
         raise ValueError(f"braking alone needs {stop_distance(v, a):.3f} but only {room:.3f} is free")
     return t
 ```
-
-`simulate()` kills the command program at 0.5 s, then either switches the motor off (`"cut"`) or brakes steadily (`"ramp"`).
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -86,6 +110,16 @@ Put a real drive's documented brake values into `max_timeout`.
 
 ## Exercises
 
-1. Double the speed. Does the same room still work?
-2. Lower the braking until `max_timeout` raises an error. What does that mean?
-3. Add heartbeat jitter. What timeout avoids false stops?
+1. Brakes 8 rad/s^2, room 0.5 rad, speed 1 rad/s. What is the longest timeout?
+2. At 2 rad/s with a 0.1 s timeout, braking takes 0.25 rad. How much of the 0.5 rad is left?
+3. In `code/main.py` change `v0=2.0, a=8.0` to `v0=2.0, a=4.0`, half the braking. Does `ramp` still stop in time?
+
+<details><summary>Answers</summary>
+
+1. Braking 1 / 16 = 0.0625, then (0.5 - 0.0625) / 1 = 0.44 s. Half the speed, 3.5 times the timeout.
+2. 0.5 - 0.2 - 0.25 = 0.05 rad.
+3. No, it prints `True`. Braking alone needs 4 / 8 = 0.5 rad, the whole room.
+
+Site mission: no timeout works. It prints `braking alone needs 1.000 but only 0.500 is free`.
+
+</details>

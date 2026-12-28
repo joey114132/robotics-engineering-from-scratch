@@ -25,52 +25,71 @@ Picture a delivery robot crossing a grid map. Change the guess and the route can
 
 ## The Concept
 
-A robot must plan fast and well; the guess trades one for the other.
+Two walls stand between rover and flag. The first has a top and a low gap, the second a low one. A search took the top gap and is down at the second wall. A square near the first low gap waits:
 
-Both searches always try the best-scoring square next. That score is the priority. Dijkstra scores a square by the steps spent reaching it, so it spreads everywhere. A* adds a guess of the steps left, so it leans toward the goal.
+```text
+              spent  guess  A*: sum  guess x 4
+via the top   25     11     36       69
+low gap        9     17     26       77
+```
+
+The lowest score goes next. A* turns to the low gap and finds the shortest walk, 26 steps. With guess x 4, the search keeps its long way: 36. Dijkstra uses only the steps spent.
 
 ![A* scores each cell as steps so far plus guess](../assets/diagram-astar-priority.png)
 
-*The score of a square: steps so far, plus the guess for A*.*
-
-A guess that is never too big keeps the best route and skips many squares. An exaggerated one rushes toward the goal but may take a longer way.
+*Blue: steps spent. Yellow: the guess. Purple: add, try the lowest. Green: fewer squares.*
 
 ![A guess that never overestimates keeps the best route](../assets/diagram-astar-promise.png)
 
-*A guess that never exaggerates keeps the best route.*
+*Blue, green: an honest guess, 26 steps. Red: exaggerated, 36. Grey: no guess.*
 
 ![Heavier guess weight expands fewer cells but lengthens the path](../assets/fig-astar-expansions.png)
 
-*A bigger guess expands fewer squares but gives a longer route.*
-
-On the trap map, the top gap leads to a longer detour, and the exaggerating search takes it.
+*Light blue: squares tried. Orange: the route. Bottom right: a bigger guess, fewer squares, then a longer route.*
 
 [![Two rovers](../assets/clip-example.jpg)](../assets/clip-example.mp4)
 
-*Blue exaggerates, walks farther; green wins.*
+*Tiles: squares tried. Blue: guess x 4, leaves first, walks farther. Green: A\*, arrives first.*
 
 <details><summary>The math (optional)</summary>
 
-Dijkstra expands squares in order of `g`, the cost from the start. A* uses `f = g + w * h`, where `w` scales the guess `h`: `w = 0` is Dijkstra, `w = 1` is A*, `w > 1` exaggerates. With up, down, left and right moves the Manhattan distance (squares across plus squares down) never overestimates, so A* returns Dijkstra's cost; a move changes it by at most 1 while `g` grows by 1, so `f` never falls. With `w > 1` the path costs at most `w` times the best. Trap map: `w = 1` expands 115 squares and finds the 26-step low walk; `w = 4` dives into the top gap and reaches the flag after 95 squares with a 36-step walk (cost jumps from 26 to 36 between weights 2 and 3). On the demo's random 40 by 40 map, Dijkstra expands 1202 squares and A* 152 for the same cost 78.
+The score is `f = g + w h`: steps spent plus `w` times the guess. `w = 0` is Dijkstra, `w = 1` is A*. If `h` never exceeds the true rest, the route is the shortest. With `w > 1` it costs at most `w` times the best.
 
 </details>
 
 ## Build It
 
 ```python
-heap = [(w * manhattan(start, goal), 0, start)]
-while heap:
-    _, _, cell = heapq.heappop(heap)
-    if cell in closed:
-        continue
-    closed.add(cell)
-    for n in neighbours(cell):
-        if g[cell] + 1 < g.get(n, 1e9):
-            g[n] = g[cell] + 1
-            heapq.heappush(heap, (g[n] + w * manhattan(n, goal), -g[n], n))
-```
+# (5, 0) to (5, 16) -> 16
+def manhattan(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
-The only difference is the order squares are tried in. Dijkstra tries cheapest-so-far first; A* adds the guess.
+# empty 5 x 5 grid, corner to corner: 9 squares tried with w=1, all 25 with w=0
+def search(grid, start, goal, w=1.0):
+    for name, cell in (("start", start), ("goal", goal)):
+        if not (0 <= cell[0] < grid.shape[0] and 0 <= cell[1] < grid.shape[1]) or grid[cell]:
+            raise ValueError(f"{name} must be a free cell inside the grid")
+    g, parent, closed, expanded = {start: 0}, {start: None}, set(), []
+    heap = [(w * manhattan(start, goal), 0, start)]             # waiting squares, lowest score first
+    while heap:
+        _, _, cell = heapq.heappop(heap)
+        if cell in closed:
+            continue
+        closed.add(cell)
+        expanded.append(cell)
+        if cell == goal:                                        # walk back to the start
+            path = []
+            while cell is not None:
+                path.append(cell)
+                cell = parent[cell]
+            return path[::-1], expanded
+        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (cell[0] + d[0], cell[1] + d[1])
+            if 0 <= n[0] < grid.shape[0] and 0 <= n[1] < grid.shape[1] and not grid[n] and g[cell] + 1 < g.get(n, 1e9):
+                g[n], parent[n] = g[cell] + 1, cell
+                heapq.heappush(heap, (g[n] + w * manhattan(n, goal), -g[n], n))
+    return None, expanded
+```
 
 ```bash
 cd robotics-engineering-from-scratch
@@ -90,6 +109,16 @@ Sources: A* search algorithm, Wikipedia, https://en.wikipedia.org/wiki/A*_search
 
 ## Exercises
 
-1. Turn the guess off and on; compare squares expanded.
-2. Make the guess bigger and watch the route get longer.
-3. Allow diagonal moves costing one step. Can Manhattan distance exceed the true cost?
+1. A square cost 6 steps. The flag is 3 across and 2 down. Scores for Dijkstra, A*, guess x 4?
+2. Diagonal moves now cost one step. The flag is 3 across, 3 down. Is the Manhattan guess safe?
+3. In `code/main.py` change `< 0.25` to `< 0.0`: no walls on the big map. How many squares does A* try?
+
+<details><summary>Answers</summary>
+
+1. 6, 6 + 5 = 11 and 6 + 20 = 26.
+2. No. It says 6, but 3 diagonal steps are enough. It exaggerates.
+3. 79, only the walk itself: 78 steps and the start. Dijkstra tries all 1600.
+
+Site mission: `w = 4` misses it, 36 steps. `w = 2` still finds 26, with 111 squares. That was luck: only `w` up to 1 is safe.
+
+</details>

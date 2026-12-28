@@ -1,74 +1,8 @@
 [
- {
-  "id": 1,
-  "stage": "pre",
-  "question": "Your command program crashes while a bench joint moves at constant speed. What does the joint do without a watchdog?",
-  "options": [
-   "Slows down and stops by itself",
-   "Drives back to its home position",
-   "Keeps running the last command"
-  ],
-  "answer": 2,
-  "explanation": "Without a watchdog nothing tells the drive to stop, so it holds the last command and the joint keeps its last speed."
- },
- {
-  "id": 2,
-  "stage": "check",
-  "question": "A joint moving at speed v brakes with constant deceleration a. What is the stopping distance?",
-  "options": [
-   "v^2 / (2a)",
-   "v^2 / (2a^2)",
-   "v / (2a)"
-  ],
-  "answer": 0,
-  "explanation": "Braking takes t = v / a, and putting that into x = v t - a t^2 / 2 gives v^2 / (2a)."
- },
- {
-  "id": 3,
-  "stage": "check",
-  "question": "You cut the torque on a bench joint that has no brake. Why is that not a stop?",
-  "options": [
-   "Zero torque locks the joint in place",
-   "Cutting torque also removes the friction",
-   "Only friction slows it, so it coasts"
-  ],
-  "answer": 2,
-  "explanation": "With no torque only friction slows the joint, so it coasts far past where a steady brake would stop it."
- },
- {
-  "id": 4,
-  "stage": "check",
-  "question": "You pick a watchdog timeout T for your bench joint. Which inequality keeps it short of the hard stop?",
-  "options": [
-   "v T + v^2 / (4a) <= room",
-   "v T + v^2 / (2a) <= room",
-   "v T + v^2 / (2a) <= 2 room"
-  ],
-  "answer": 1,
-  "explanation": "The arm moves v T during the timeout and then v^2 / (2a) while braking, and the two together must fit in the room left."
- },
- {
-  "id": 5,
-  "stage": "post",
-  "question": "Your watchdog timeout is shorter than the heartbeat period plus jitter. What breaks?",
-  "options": [
-   "The heartbeat messages stop being sent",
-   "One late message trips the watchdog falsely",
-   "The brake grips too softly to stop in time"
-  ],
-  "answer": 1,
-  "explanation": "A heartbeat can arrive a little late, and if the timeout is shorter than the period plus jitter, one late message already counts as silence and stops the joint for no reason."
- },
- {
-  "id": 6,
-  "stage": "post",
-  "question": "A joint's speed doubles with the same deceleration. What happens to the braking distance?",
-  "options": [
-   "It becomes twice as large",
-   "It becomes half as large",
-   "It becomes four times larger"
-  ],
-  "answer": 2,
-  "explanation": "Braking distance is v^2 / (2a), so doubling v makes it 2^2 = 4 times larger."
- }
+  {"id": 1, "stage": "pre", "question": "Your command program crashes while a bench joint moves at constant speed. What does the joint do without a watchdog?", "options": ["Slows down and stops by itself", "Drives back to its home position", "Keeps running the last command"], "answer": 2, "explanation": "Without a watchdog nothing tells the drive to stop, so it holds the last command and the joint keeps its last speed."},
+  {"id": 2, "stage": "check", "question": "A joint moving at speed v brakes with constant deceleration a. What is the stopping distance?", "options": ["v^2 / (2a)", "v^2 / (2a^2)", "v / (2a)"], "answer": 0, "explanation": "Braking takes t = v / a, and putting that into x = v t - a t^2 / 2 gives v^2 / (2a)."},
+  {"id": 3, "stage": "check", "question": "You cut the torque on a bench joint that has no brake. Why is that not a stop?", "options": ["Zero torque locks the joint in place", "Cutting torque also removes the friction", "Only friction slows it, so it coasts"], "answer": 2, "explanation": "With no torque only friction slows the joint, so it coasts far past where a steady brake would stop it."},
+  {"id": 4, "stage": "check", "question": "You pick a watchdog timeout T for your bench joint. Which inequality keeps it short of the hard stop?", "options": ["v T + v^2 / (4a) <= room", "v T + v^2 / (2a) <= room", "v T + v^2 / (2a) <= 2 room"], "answer": 1, "explanation": "The arm moves v T during the timeout and then v^2 / (2a) while braking, and the two together must fit in the room left."},
+  {"id": 5, "stage": "post", "question": "Your watchdog timeout is shorter than the heartbeat period plus jitter. What breaks?", "options": ["The heartbeat messages stop being sent", "One late message trips the watchdog falsely", "The brake grips too softly to stop in time"], "answer": 1, "explanation": "A heartbeat can arrive a little late, and if the timeout is shorter than the period plus jitter, one late message already counts as silence and stops the joint for no reason."},
+  {"id": 6, "stage": "post", "question": "A joint's speed doubles with the same deceleration. What happens to the braking distance?", "options": ["It becomes four times larger", "It becomes half as large", "It becomes twice as large"], "answer": 0, "explanation": "Braking distance is v^2 / (2a), so doubling v makes it 2^2 = 4 times larger."}
 ]
